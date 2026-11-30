@@ -36,6 +36,12 @@ Record what each run cost.
 ## Do this
 
 1. **Wind heat.** The user chose on 28 November 2026 that a wind farm outline keeps its card and its true `area_m2`, and gives the heatmap nothing but the 1 ha floor. For an `outline_only` plant, `energy/tiles.py` writes `area_<g>` as 0 and `n_<g>` as 1. Its turbine points carry the heat. Add this to the recipe's tiles comment and to the tests.
+
+   After the sites pilot, the user chose on 28 and 30 November 2026 to change the clustering:
+   - each site's weight is stored as `w_<g>` and summed by merged points;
+   - every point is kept at every zoom (`-r1`), and points merge only within 2 px;
+   - points to zoom 9 carry only `group` and `w_<g>`;
+   - the client draws them as dots, since the heatmap popped on zoom-in.
 2. **Power-lines job.** Run the roads shard and merge flow on the `power-lines` recipe, through `energy/batch.py` (`submit tiles`, `--pilot <shard>`, `submit merge`). Where `roads/batch.py` or `roads/tiles.py` hard-codes the roads name, the scratch path or the `level` and `surface` metadata, give it a parameter, keeping the roads output the same. The archive metadata names the voltage classes, the release and the attribution.
 3. **Power-sites job.** One Batch task on the Tippecanoe image:
    - copy the seed blocks with power rows;
@@ -52,7 +58,7 @@ Record what each run cost.
 8. **Check the published archives.**
    - A Range request answers 206, and a GET with `Origin: http://localhost:5173` returns `Access-Control-Allow-Origin`.
    - The metadata names the release and the attribution.
-   - In `energy/preview.py`, pointed at the public URLs, look at the Karoo, Gironde and the North Sea in Chrome and Safari. Check the heatmap to zoom 9, the shapes and the card from zoom 10, and a wind farm.
+   - In `energy/preview.py`, pointed at the public URLs, look at the Karoo, Gironde and the North Sea in Chrome and Safari. Check the dots to zoom 9, the shapes and the card from zoom 10, and a wind farm.
 9. **Records.** In `energy/README.md`: how to run the jobs, and the run record with tiles, features, bytes, the largest tile per zoom, task-hours, peak memory and the cost against the estimate. Update the energy rows in `docs/pipelines.md`. Delete the shard and pilot scratch after the archives are checked. Tests in `energy/` cover the wind heat, the sites plan and the metadata, without network.
 
 ## Do not
@@ -67,7 +73,7 @@ Record what each run cost.
 ## Done when
 
 - Both archives are under `gs://nature-watch-tiles/energy/2026-10/v1/`. Each has the immutable cache header, answers 206 with CORS, and passed the sample and window checks.
-- They draw without artefacts in Chrome and Safari, and the heatmap shows wind by its turbines.
+- They draw without artefacts in Chrome and Safari, and wind shows by its turbines.
 - `energy/README.md` holds the run records and costs, and `docs/pipelines.md` names the archives. No virtual machine is left running, and the scratch is deleted.
 - `python -m pytest cookbook energy roads tiles` passes.
 - One pull request into `main` in naturewatch-analysis, and one into `develop` here with this file. Each links the other. Claude merges neither.

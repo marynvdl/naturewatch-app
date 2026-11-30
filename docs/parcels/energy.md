@@ -6,7 +6,7 @@ The first [Threat Layers](threat-layers.md) parcel. One Energy layer in the Pres
 
 ## Goal
 
-A person can turn on Energy and see power lines as a share zoomed out and by voltage class zoomed in. Power plants, solar and wind farms, and substations show as a heatmap zoomed out and as shapes zoomed in. Clicking a site shows its name, operator, source, and output where the data records them. The layer names its sources, release, and attribution.
+A person can turn on Energy and see power lines as a share zoomed out and by voltage class zoomed in. Power plants, solar and wind farms, and substations show as dots zoomed out and as shapes zoomed in. Clicking a site shows its name, operator, source, and output where the data records them. The layer names its sources, release, and attribution.
 
 Each kind has a sprout, so the ledger and the pressure sandbox read power lines and generation footprints separately.
 
@@ -21,18 +21,19 @@ Task 01 compared Global Renewables Watch with OpenStreetMap and left it out: it 
 The shared design is in [Threat Layers](threat-layers.md#shared-design). For Energy:
 
 - **Sprouts.** `power-lines`, with the cells a line touches and its voltage class, and `power-sites`, with the cells inside a site and its source group. The group of a site with several sources is the dirtiest, so the sandbox can weight cleaner and dirtier power apart. A wind farm marks only its turbines' cells: its outline holds the land or sea between them, and offshore outlines were nearly half the global site cells in task 02.
-- **Tiles.** Power lines raster, like Roads. Power sites vector: a point per site to zoom 9 for a heatmap, then the shape with the feature card. Crowded points merge but keep their summed area and count, in total and per group.
-- **Wind farms in the heatmap.** A wind farm outline keeps its card and true area, but adds only the 1 ha floor to the heat; its turbines carry the rest.
-- **Map.** One Energy toggle that draws both archives. The heatmap's colours and weights are set in the client.
+- **Tiles.** Power lines raster, like Roads. Power sites vector: every site is a point to zoom 9, drawn as a dot, then its shape with the feature card. Only points within 4 screen px merge, summing a weight per group, `w_<group>`, that a later display can use.
+- **Wind farms.** A wind farm outline keeps its card and true area, but weighs only the 1 ha floor; its turbines carry the rest.
+- **Map.** One Energy toggle that draws both archives. To zoom 9, power sites are dots of 2 px radius in their group's colour, with no outline. The user chose these on 30 November 2026 as the display for now.
 
 The rules, encodings, and sample figures are in the two recipes and `energy/README.md` in naturewatch-analysis.
 
 ## Open questions
 
-- How one catalog entry draws a raster and a vector archive together, and the heatmap's palette and weight. To settle in task 04.
+- How one catalog entry draws a raster and a vector archive together, and the dot colours. To settle in task 04.
 
 ## Deferred
 
+- **A better low-zoom display for power sites.** A heatmap of merged points popped on zoom-in, because a merged point sits on one of its sites and the others appear when it splits. Task 03 also tried a max-resampled vector grid of 4 px squares, which nests from zoom to zoom. A heatmap or sized dots can be drawn from `w_<group>` without new tiles. A grid needs a rebuild of the power-sites archive. The demos are in `energy/README.md` in naturewatch-analysis.
 - **Global Renewables Watch** as a gap-fill for solar and wind where OpenStreetMap is thin, once its data licence is stated and it is checked in such a region.
 
 ## Tasks
