@@ -29,7 +29,7 @@ The rules, encodings, and sample figures are in the two recipes and `energy/READ
 
 ## Open questions
 
-- How one catalog entry draws a raster and a vector archive together, and the dot colours. To settle in task 04.
+- How one catalog entry draws a raster and a vector archive together, and the dot colours. Task 04: an optional `tiles.features` block beside the raster, chosen by the user on 2 December 2026; colours from a browser comparison.
 
 ## Deferred
 
@@ -46,7 +46,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* After approval, write the global seed and both sprouts with their VRT and STAC files. Check the sample windows against task 01. Record the run cost.
 - [x] [Task 03 — Energy: PMTiles](../archive/tasks/task-03-energy-pmtiles.md) — naturewatch-analysis
   - *Goal:* After approval, build the raster and vector archives, verify them, upload them with the immutable cache header, and record the run cost.
-- [ ] Task 04 — Energy on the map — naturewatch-app
+- [ ] [Task 04 — Energy on the map](../tasks/task-04-energy-on-the-map.md) — naturewatch-app
   - *Goal:* Add the Energy layer to `layers.json` with the feature card, and add its entries to `docs/user/data.md` and `docs/blueprint.md`. Run the catalog tests and a browser check.
 
 ## Done when
