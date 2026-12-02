@@ -50,6 +50,8 @@ export interface CatalogLayer {
     };
     sourceLayer?: string;
     circle?: { radius: number; colorSatellite: string; colorStreets: string };
+    /** A vector archive drawn above the raster while the layer is on. */
+    features?: CatalogFeatures;
   };
   years: {
     available: number[];
@@ -59,6 +61,50 @@ export interface CatalogLayer {
   source?: { name: string; version?: string; url?: string };
   info?: { subtitle?: string; content?: string; image?: string };
   corrections?: CatalogCorrections;
+}
+
+/** One group of features, coloured alike. */
+export interface CatalogFeatureGroup {
+  id: string;
+  label: string;
+  color: string;
+  /** Colour on the satellite basemap. Leave out to use color. */
+  colorSatellite?: string;
+  /** Plural label, used where groups that share a colour are named together. Leave out to use label. */
+  pluralLabel?: string;
+}
+
+/** One row of the feature card. */
+export interface CatalogFeatureRow {
+  property: string;
+  label: string;
+  /** group shows the group's label, area shows square metres as hectares. Leave out to show the value as stored. */
+  format?: 'group' | 'area';
+}
+
+/**
+ * Vector features drawn with a raster layer. To pointMaxZoom each feature is a
+ * dot; from the next zoom it is its shape, and a click opens its card.
+ */
+export interface CatalogFeatures {
+  /** One vector PMTiles archive. */
+  url: string;
+  sourceLayer: string;
+  minzoom: number;
+  maxzoom: number;
+  /** Last zoom drawn as dots. A merged dot carries w_<group> for each group it holds. */
+  pointMaxZoom: number;
+  /** Property that holds a feature's group id. */
+  groupProperty: string;
+  /** In order of precedence: a merged dot takes the first group it holds. */
+  groups: CatalogFeatureGroup[];
+  card: {
+    /** Property used as the card title. Without a value the title is the group label. */
+    title: string;
+    rows: CatalogFeatureRow[];
+    /** Property holding an OpenStreetMap id such as w123, linked from the card. */
+    osmId?: string;
+  };
 }
 
 export type CatalogCorrectionAction = 'remove' | 'add' | 'reclassify';

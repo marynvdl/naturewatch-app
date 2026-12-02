@@ -8,7 +8,7 @@ Notes for a family of parcels that add pressure layers in the [Roads](../archive
 
 Do one parcel at a time, in this order. The ones after the first are notes until they start.
 
-1. [Energy](energy.md): power lines, power plants, and solar and wind farms.
+1. [Energy](../archive/parcels/energy.md): power lines, power plants, and solar and wind farms.
 2. [Water](water.md): dams and reservoirs, water pipelines and canals, treatment plants, and pumping stations. Replaces the current Dams layer.
 3. [Mines](mines.md): mine and quarry footprints. Replaces the Mines placeholder.
 4. [Oil and Gas](oil-and-gas.md): pipelines, wells, and facilities.

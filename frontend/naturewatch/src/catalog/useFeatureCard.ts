@@ -1,0 +1,144 @@
+import { ref, watch } from 'vue';
+import type * as mapboxgl from 'mapbox-gl';
+import { useMeasureStore } from '@/store/MeasureStore';
+import useMapLayerStore from '@/store/MapLayerStore';
+import useTimelineStore from '@/store/TimelineStore';
+import {
+  featureAt,
+  featureCard,
+  type FeatureCardContent,
+} from '@/catalog/featureLayers';
+
+/** An open feature card, at a point on the map in pixels. */
+export interface OpenFeatureCard extends FeatureCardContent {
+  base: string;
+  /** The feature's group, so turning it off in the filter closes the card. */
+  group: string;
+  x: number;
+  y: number;
+}
+
+/** A tap moves less than this, in pixels, and lasts less than this, in ms. */
+const TAP_SLOP = 10;
+const TAP_TIME = 500;
+
+/**
+ * The card of a clicked catalog feature, such as a power site.
+ * A click or tap on a feature opens it. A click elsewhere, a map move,
+ * Escape, or turning the layer off closes it.
+ * @param readMap - The map, once it exists.
+ */
+export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
+  const measureStore = useMeasureStore();
+  const mapLayerStore = useMapLayerStore();
+  const timelineStore = useTimelineStore();
+  const card = ref<OpenFeatureCard | null>(null);
+
+  /** Close the card. */
+  function close() {
+    card.value = null;
+  }
+
+  /** Open the card of the feature under a point, or close the open one. */
+  function choose(point: mapboxgl.Point) {
+    const map = readMap();
+    // A click while measuring or editing places a point. It opens no card.
+    if (!map || measureStore.busy) return;
+    const hit = featureAt(map, point);
+    const layer = hit
+      ? mapLayerStore.MapLayers.find(
+          entry =>
+            entry.visible &&
+            entry.features &&
+            entry.title + timelineStore.activeYear === hit.base
+        )
+      : undefined;
+    if (!hit || !layer?.features) {
+      close();
+      return;
+    }
+    card.value = {
+      ...featureCard(layer.features, hit.properties),
+      base: hit.base,
+      group: String(hit.properties[layer.features.groupProperty] ?? ''),
+      x: point.x,
+      y: point.y,
+    };
+  }
+
+  let touchStart: { x: number; y: number; time: number } | null = null;
+  let lastTap = -Infinity;
+
+  /** Open the card of a clicked feature. */
+  function onClick(event: mapboxgl.MapMouseEvent) {
+    // A click just after a tap is the browser's copy of that tap.
+    if (event.originalEvent.timeStamp - lastTap < 800) return;
+    choose(event.point);
+  }
+
+  /** Note where a one-finger touch began. */
+  function onTouchStart(event: mapboxgl.MapTouchEvent) {
+    touchStart =
+      event.originalEvent.touches.length === 1
+        ? {
+            x: event.point.x,
+            y: event.point.y,
+            time: event.originalEvent.timeStamp,
+          }
+        : null;
+  }
+
+  /** Mapbox Draw, which Measure uses, cancels the click a tap makes, so a tap is read from the touch. */
+  function onTouchEnd(event: mapboxgl.MapTouchEvent) {
+    const start = touchStart;
+    touchStart = null;
+    if (!start) return;
+    const time = event.originalEvent.timeStamp;
+    const moved = Math.hypot(event.point.x - start.x, event.point.y - start.y);
+    if (moved > TAP_SLOP || time - start.time > TAP_TIME) return;
+    lastTap = time;
+    choose(event.point);
+  }
+
+  /** Close on Escape. */
+  function onKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape') close();
+  }
+
+  /** Listen on the map. Call once, after the map is made. */
+  function bind(map: mapboxgl.Map) {
+    map.on('click', onClick);
+    map.on('touchstart', onTouchStart);
+    map.on('touchend', onTouchEnd);
+    map.on('movestart', close);
+  }
+
+  watch(card, (open, was) => {
+    if (open && !was) document.addEventListener('keydown', onKeydown);
+    if (!open && was) document.removeEventListener('keydown', onKeydown);
+  });
+
+  // Turning the layer or the card's group off, or moving the timeline, closes the card.
+  watch(
+    () =>
+      mapLayerStore.MapLayers.filter(entry => entry.visible && entry.features)
+        .map(
+          entry =>
+            `${entry.title + timelineStore.activeYear}:${(entry.feature_groups_off ?? []).join(',')}`
+        )
+        .join('|'),
+    () => {
+      const open = card.value;
+      if (!open) return;
+      const layer = mapLayerStore.MapLayers.find(
+        entry =>
+          entry.visible &&
+          entry.features &&
+          entry.title + timelineStore.activeYear === open.base
+      );
+      if (!layer || layer.feature_groups_off?.includes(open.group)) close();
+    }
+  );
+
+  return { card, close, bind };
+}

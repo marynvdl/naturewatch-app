@@ -1,6 +1,6 @@
 # Task 03 — Energy: PMTiles
 
-Parcel: [Energy](../../parcels/energy.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Energy](../parcels/energy.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. Task 02 is merged.
 

@@ -364,6 +364,167 @@
       }
     },
     {
+      "id": "energy",
+      "title": "Energy",
+      "group": "threats",
+      "status": "published",
+      "display": {
+        "buttonType": "small",
+        "icon": "mdi-flash",
+        "color": "#7a4a1e",
+        "tooltip": "Overture 2026-10-21.0"
+      },
+      "tiles": {
+        "type": "raster",
+        "url": "https://storage.googleapis.com/nature-watch-tiles/energy/2026-10/v1/power-lines.pmtiles",
+        "maxzoom": 11,
+        "tileSize": 512,
+        "resampling": "nearest",
+        "sharePaint": {
+          "color": "#7a4a1e",
+          "colorSatellite": "#e8cfa8",
+          "steps": 8,
+          "solidZoom": 11,
+          "minOpacity": 0.1,
+          "solidClasses": [
+            {
+              "value": 4,
+              "opacity": 0.45
+            },
+            {
+              "value": 8,
+              "opacity": 0.65
+            },
+            {
+              "value": 12,
+              "opacity": 0.85
+            },
+            {
+              "value": 16,
+              "opacity": 1.0
+            }
+          ]
+        },
+        "features": {
+          "url": "https://storage.googleapis.com/nature-watch-tiles/energy/2026-10/v1/power-sites.pmtiles",
+          "sourceLayer": "sites",
+          "minzoom": 2,
+          "maxzoom": 14,
+          "pointMaxZoom": 9,
+          "groupProperty": "group",
+          "groups": [
+            {
+              "id": "coal",
+              "label": "Coal",
+              "color": "#111111"
+            },
+            {
+              "id": "fossil",
+              "label": "Oil and gas",
+              "color": "#404040"
+            },
+            {
+              "id": "nuclear",
+              "label": "Nuclear",
+              "color": "#707070"
+            },
+            {
+              "id": "bio_waste",
+              "label": "Bioenergy and waste",
+              "color": "#9a9a9a"
+            },
+            {
+              "id": "hydro",
+              "label": "Hydro",
+              "color": "#1f4e79"
+            },
+            {
+              "id": "wind",
+              "label": "Wind",
+              "color": "#4a86c5"
+            },
+            {
+              "id": "solar",
+              "label": "Solar",
+              "color": "#d19a00"
+            },
+            {
+              "id": "other",
+              "label": "Other",
+              "color": "#c4c4c4"
+            },
+            {
+              "id": "storage",
+              "label": "Storage",
+              "color": "#c4c4c4"
+            },
+            {
+              "id": "substation",
+              "label": "Substation",
+              "color": "#c4c4c4",
+              "pluralLabel": "Substations"
+            }
+          ],
+          "card": {
+            "title": "name",
+            "rows": [
+              {
+                "property": "group",
+                "label": "Kind",
+                "format": "group"
+              },
+              {
+                "property": "operator",
+                "label": "Operator"
+              },
+              {
+                "property": "source",
+                "label": "Energy source"
+              },
+              {
+                "property": "method",
+                "label": "Method"
+              },
+              {
+                "property": "output",
+                "label": "Output"
+              },
+              {
+                "property": "voltage",
+                "label": "Voltage"
+              },
+              {
+                "property": "start_date",
+                "label": "Start date"
+              },
+              {
+                "property": "area_m2",
+                "label": "Area",
+                "format": "area"
+              }
+            ],
+            "osmId": "osm_id"
+          }
+        }
+      },
+      "years": {
+        "available": [2025],
+        "meaning": "snapshot"
+      },
+      "source": {
+        "name": "Overture Maps base, infrastructure",
+        "version": "v1",
+        "url": "https://docs.overturemaps.org/guides/base/"
+      },
+      "info": {
+        "subtitle": "Overture release 2026-10-21.0",
+        "content": "Power lines and power sites from the <a href=\"https://docs.overturemaps.org/guides/base/\" target=\"_blank\">Overture Maps base</a> infrastructure theme, which comes from OpenStreetMap, in one global snapshot. Below zoom 11 the brown shade is how much of the area is crossed by a power line, counted in cells of about 28 m: faint where lines are sparse, strongest where a tenth or more of the cells hold a line. From zoom 11 each cell shows its highest-voltage line, darker for higher voltage. Underground and underwater lines are left out. Power plants, generators such as wind turbines, and substations are dots to zoom 9, coloured by their energy source. Dots closer than about 4 px merge, and a merged dot takes the colour highest in the list below. From zoom 10 each site is drawn as its shape, and a click on it shows its name, operator, source and output where OpenStreetMap records them. A wind farm is shown by its turbines and its outline. A timeline year before 2025 does not show this layer.\n    <ul>\n    <li>Clear: no mapped power line or site, or ocean</li>\n    <li>Faint to strong: few to many power lines</li>\n    <li>From zoom 11: darker is higher voltage, from under 50 kV to 330 kV and above</li>\n    </ul>\n    Sites, in this order:\n    <ul style=\"list-style: none; padding-left: 0\">\n    <li><span style=\"color:#111111\">&#9679;</span> Coal</li>\n    <li><span style=\"color:#404040\">&#9679;</span> Oil and gas</li>\n    <li><span style=\"color:#707070\">&#9679;</span> Nuclear</li>\n    <li><span style=\"color:#9a9a9a\">&#9679;</span> Bioenergy and waste</li>\n    <li><span style=\"color:#1f4e79\">&#9679;</span> Hydro</li>\n    <li><span style=\"color:#4a86c5\">&#9679;</span> Wind</li>\n    <li><span style=\"color:#d19a00\">&#9679;</span> Solar</li>\n    <li><span style=\"color:#c4c4c4\">&#9679;</span> Other, storage and substations</li>\n    </ul>\n    © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap contributors</a>, Overture Maps Foundation. Licence <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\">ODbL</a>."
+      },
+      "corrections": {
+        "actions": ["remove", "add"]
+      }
+    },
+    {
       "id": "rivers",
       "title": "Rivers",
       "group": "threats",

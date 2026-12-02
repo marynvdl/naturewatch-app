@@ -10,6 +10,7 @@ import {
   Square,
   TreePine,
   Wheat,
+  Zap,
 } from '@lucide/vue';
 
 /**
@@ -27,6 +28,7 @@ const layerIcons: Record<string, Component> = {
   'mdi-water': Droplets,
   'mdi-bridge': Bridge,
   'mdi-road-variant': Road,
+  'mdi-flash': Zap,
 };
 
 /** Lucide icon for a catalog Material name, when one is mapped. */

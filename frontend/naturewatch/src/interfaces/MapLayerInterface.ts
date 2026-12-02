@@ -1,4 +1,4 @@
-import type { CatalogYearMeaning } from '@/catalog/types';
+import type { CatalogFeatures, CatalogYearMeaning } from '@/catalog/types';
 import type { MapLayerType, MapLayerButtonType } from '../types/MapLayerType';
 
 /** Map Layer Interface */
@@ -60,4 +60,8 @@ export default interface MapLayer {
     minOpacity?: number;
     solidClasses?: { value: number; opacity: number }[];
   };
+  /** A vector archive drawn above the raster while the layer is on. */
+  features?: CatalogFeatures;
+  /** Feature group ids turned off in the settings card. Kept for the session. */
+  feature_groups_off?: string[];
 }

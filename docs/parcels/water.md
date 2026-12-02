@@ -2,7 +2,7 @@
 
 A [Threat Layers](threat-layers.md) parcel. One Water layer in the Pressures group shows dams and reservoirs, water pipelines and canals, water and sewage treatment plants, and pumping stations, each with its operator and attributes on click.
 
-*Started 27 November 2026 as notes. Not defined yet. It follows [Energy](energy.md).*
+*Started 27 November 2026 as notes. Not defined yet. It follows [Energy](../archive/parcels/energy.md).*
 
 ## Notes
 

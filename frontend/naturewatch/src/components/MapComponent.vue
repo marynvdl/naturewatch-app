@@ -32,6 +32,15 @@ import {
   shareRasterPaint,
 } from '@/catalog/rasterColor';
 import { rasterSourceSpec } from '@/catalog/rasterSource';
+import {
+  applyFeatureFilter,
+  featureLayerSpecs,
+  featureMapIds,
+  featureOpacityPaint,
+  featureSourceId,
+} from '@/catalog/featureLayers';
+import { useFeatureCard } from '@/catalog/useFeatureCard';
+import FeatureCard from '@/components/FeatureCard.vue';
 import usePlacesStore from '@/store/PlacesStore';
 import { usePlaceBoundaries } from '@/places/usePlaceBoundaries';
 import { useCorrectionOutlines } from '@/corrections/outlines';
@@ -106,6 +115,9 @@ const { zoomToSelectedPlace, followPanels, flyToBox } = usePlaceBoundaries(
 useCorrectionOutlines(map as Ref<mapboxgl.Map | null>, flyToBox);
 useBoundaryPreview(map as Ref<mapboxgl.Map | null>, flyToBox);
 useBoundaryEdit(map as Ref<mapboxgl.Map | null>, flyToBox);
+const featureCard = useFeatureCard(
+  () => (map as Ref<mapboxgl.Map | null>).value
+);
 
 /** Rendered profile width. The closed Places circle parks beside it. */
 const profileWidth = ref(0);
@@ -320,6 +332,28 @@ watch(
     });
   }
 );
+// Apply the feature filter from a layer's settings card
+watch(
+  () =>
+    mapLayerStore.MapLayers.map(layer =>
+      (layer.feature_groups_off ?? []).join(',')
+    ),
+  () => {
+    const mapInstance = map.value as mapboxgl.Map | null;
+    if (!mapInstance) return;
+    mapLayerStore.MapLayers.forEach(layer => {
+      if (!layer.features || !layer.visible) return;
+      applyFeatureFilter(
+        mapInstance,
+        layer.title + activeYear.value,
+        layer.features,
+        currentBasemap.value.title === 'Satellite',
+        layer.feature_groups_off ?? []
+      );
+    });
+  }
+);
+
 const mapLayersForWatching = computed(() => {
   return mapLayerStore.MapLayers.map(layer => {
     return { title: layer.title, opacity: layer.opacity };
@@ -355,6 +389,13 @@ function updateLayerOpacityOnMap(
   for (const fullLayerId of rasterMapIds(layerTitle, activeYear.value, map)) {
     const layer = map.getLayer(fullLayerId);
     if (!layer) continue;
+    const featurePaint = featureOpacityPaint(fullLayerId, opacityValue);
+    if (featurePaint) {
+      Object.entries(featurePaint).forEach(([name, value]) =>
+        map.setPaintProperty(fullLayerId, name as 'circle-opacity', value)
+      );
+      continue;
+    }
     let opacityProperty: 'raster-opacity' | 'circle-opacity' | '' = '';
     if (layer.type === 'raster') {
       opacityProperty = 'raster-opacity';
@@ -367,14 +408,16 @@ function updateLayerOpacityOnMap(
   }
 }
 
-/** Mapbox layer ids for a catalog layer in a given year, including the solid share companion. */
+/** Mapbox layer ids for a catalog layer in a given year, including the solid share companion and any features. */
 function rasterMapIds(
   layerTitle: string,
   year: number,
   map: mapboxgl.Map
 ): string[] {
   const base = layerTitle + year;
-  return [base, `${base}-solid`].filter(id => map.getLayer(id));
+  return [base, `${base}-solid`, ...featureMapIds(base)].filter(id =>
+    map.getLayer(id)
+  );
 }
 
 /** Remove the map layers for a catalog layer in a given year. */
@@ -435,6 +478,8 @@ onMounted(() => {
   mapInstance.on('movestart', () =>
     coordinatesComponentRef.value?.closePopup()
   );
+
+  featureCard.bind(mapInstance);
 
   timelineStore.bindTileWait(() => waitForVisibleTiles(mapInstance));
 });
@@ -621,6 +666,16 @@ function addSourceToMap(
           rasterSourceSpec(layerUrl, layer.max_zoom, layer.tile_size)
         );
       }
+      const features = layer.features;
+      const featureSource = featureSourceId(layer.title + activeYear.value);
+      if (features && !map.getSource(featureSource)) {
+        map.addSource(featureSource, {
+          type: 'vector',
+          url: features.url,
+          minzoom: features.minzoom,
+          maxzoom: features.maxzoom,
+        });
+      }
     } else if (layer.type === 'circle' || layer.type === 'line') {
       if (!map?.getSource(layer.title + activeYear.value)) {
         map.addSource(layer.title + activeYear.value, {
@@ -706,6 +761,19 @@ function addLayerToMap(layer: MapLayer, map: mapboxgl.Map | null) {
         if (onStandard) spec.slot = 'middle';
         map.addLayer(spec, onStandard ? undefined : firstLineId);
       });
+      // Features draw above the raster, below the place boundaries.
+      if (layer.features) {
+        featureLayerSpecs(
+          layerId,
+          layer.features,
+          currentBasemap.value.title === 'Satellite',
+          currentOpacity,
+          layer.feature_groups_off ?? []
+        ).forEach(spec => {
+          if (onStandard) spec.slot = 'middle';
+          map.addLayer(spec, onStandard ? undefined : firstLabelId);
+        });
+      }
     } else if (layer.type === 'circle') {
       const spec: mapboxgl.CircleLayer = {
         id: layerId,
@@ -775,6 +843,11 @@ function addSourceAndLayer(
         >
           {{ placesStore.mapTip.name }}
         </p>
+        <FeatureCard
+          v-if="featureCard.card.value"
+          :card="featureCard.card.value"
+          @close="featureCard.close()"
+        />
         <div class="map-logo">
           <img :src="mark" alt="Nature Watch" />
         </div>
