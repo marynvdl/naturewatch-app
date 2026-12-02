@@ -48,8 +48,24 @@ const useMapLayerStore = defineStore('mapLayer', () => {
     }
   }
 
+  /**
+   * Turn a set of feature groups on or off, such as the groups behind one colour.
+   * @param title - The title of the layer
+   * @param ids - Feature group ids
+   * @param on - Whether to show them
+   */
+  function setFeatureGroups(title: string, ids: string[], on: boolean): void {
+    const layer = MapLayers.value.find(entry => entry.title === title);
+    if (!layer) return;
+    const off = (layer.feature_groups_off ?? []).filter(
+      id => !ids.includes(id)
+    );
+    layer.feature_groups_off = on ? off : [...off, ...ids];
+  }
+
   return {
     MapLayers,
+    setFeatureGroups,
     getVisibleLayers,
     getLayerOpacity,
     toggleLayerVisibility,

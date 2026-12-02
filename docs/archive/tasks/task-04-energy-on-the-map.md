@@ -66,6 +66,13 @@ Add an Energy layer to the threats group. It draws two archives: power lines as 
 
    Look once in Safari on Mac.
 
+9. **Kind filter and click target.** Added on 2 December 2026, after the user looked at the map.
+   - The settings card gets **Kinds**: one toggle per site colour, so other, storage and substations are one toggle. The toggles come from `tiles.features.groups`.
+   - A kind that is off is hidden. A merged dot stays while it holds a kind that is on, in the colour of the dirtiest kind that is on, read from its `w_<group>` weights. Power lines are not filtered.
+   - The choice lasts for the session. A site card closes when its kind is turned off.
+   - From zoom 10, site points grow from 4 px to 7 px radius at zoom 14. A click within 6 px of a site opens its card.
+   - The OpenStreetMap link on the card is as small as a place's source line.
+
 ## Do not
 
 - Do not change the archives, the recipes or the encodings. If the paint cannot work with them, stop and ask.
@@ -78,6 +85,7 @@ Add an Energy layer to the threats group. It draws two archives: power lines as 
 
 - Energy turns on in the threats group. It draws power lines as a share below zoom 11 and by voltage at zoom 11, and sites as coloured dots to zoom 9 and shapes from zoom 10. The ocean stays clear.
 - A click on a site from zoom 10 opens its card, which wins over a place under it.
+- Site kinds turn on and off from the settings card, and merged dots keep the colours of the kinds that are on.
 - The colours are the ones I picked from the comparison.
 - The info card and the user doc name release `2026-10-21.0` and the attribution.
 - Roads, Crops and Built look the same as before.

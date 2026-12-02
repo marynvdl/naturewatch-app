@@ -70,6 +70,8 @@ export interface CatalogFeatureGroup {
   color: string;
   /** Colour on the satellite basemap. Leave out to use color. */
   colorSatellite?: string;
+  /** Plural label, used where groups that share a colour are named together. Leave out to use label. */
+  pluralLabel?: string;
 }
 
 /** One row of the feature card. */

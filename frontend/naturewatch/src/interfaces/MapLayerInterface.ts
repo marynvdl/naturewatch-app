@@ -62,4 +62,6 @@ export default interface MapLayer {
   };
   /** A vector archive drawn above the raster while the layer is on. */
   features?: CatalogFeatures;
+  /** Feature group ids turned off in the settings card. Kept for the session. */
+  feature_groups_off?: string[];
 }

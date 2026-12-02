@@ -12,6 +12,8 @@ import {
 /** An open feature card, at a point on the map in pixels. */
 export interface OpenFeatureCard extends FeatureCardContent {
   base: string;
+  /** The feature's group, so turning it off in the filter closes the card. */
+  group: string;
   x: number;
   y: number;
 }
@@ -58,6 +60,7 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
     card.value = {
       ...featureCard(layer.features, hit.properties),
       base: hit.base,
+      group: String(hit.properties[layer.features.groupProperty] ?? ''),
       x: point.x,
       y: point.y,
     };
@@ -115,14 +118,25 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
     if (!open && was) document.removeEventListener('keydown', onKeydown);
   });
 
-  // Turning the layer off, or moving the timeline, closes the card.
+  // Turning the layer or the card's group off, or moving the timeline, closes the card.
   watch(
     () =>
       mapLayerStore.MapLayers.filter(entry => entry.visible && entry.features)
-        .map(entry => entry.title + timelineStore.activeYear)
+        .map(
+          entry =>
+            `${entry.title + timelineStore.activeYear}:${(entry.feature_groups_off ?? []).join(',')}`
+        )
         .join('|'),
-    shown => {
-      if (card.value && !shown.split('|').includes(card.value.base)) close();
+    () => {
+      const open = card.value;
+      if (!open) return;
+      const layer = mapLayerStore.MapLayers.find(
+        entry =>
+          entry.visible &&
+          entry.features &&
+          entry.title + timelineStore.activeYear === open.base
+      );
+      if (!layer || layer.feature_groups_off?.includes(open.group)) close();
     }
   );
 

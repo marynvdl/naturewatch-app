@@ -33,6 +33,7 @@ import {
 } from '@/catalog/rasterColor';
 import { rasterSourceSpec } from '@/catalog/rasterSource';
 import {
+  applyFeatureFilter,
   featureLayerSpecs,
   featureMapIds,
   featureOpacityPaint,
@@ -331,6 +332,28 @@ watch(
     });
   }
 );
+// Apply the feature filter from a layer's settings card
+watch(
+  () =>
+    mapLayerStore.MapLayers.map(layer =>
+      (layer.feature_groups_off ?? []).join(',')
+    ),
+  () => {
+    const mapInstance = map.value as mapboxgl.Map | null;
+    if (!mapInstance) return;
+    mapLayerStore.MapLayers.forEach(layer => {
+      if (!layer.features || !layer.visible) return;
+      applyFeatureFilter(
+        mapInstance,
+        layer.title + activeYear.value,
+        layer.features,
+        currentBasemap.value.title === 'Satellite',
+        layer.feature_groups_off ?? []
+      );
+    });
+  }
+);
+
 const mapLayersForWatching = computed(() => {
   return mapLayerStore.MapLayers.map(layer => {
     return { title: layer.title, opacity: layer.opacity };
@@ -744,7 +767,8 @@ function addLayerToMap(layer: MapLayer, map: mapboxgl.Map | null) {
           layerId,
           layer.features,
           currentBasemap.value.title === 'Satellite',
-          currentOpacity
+          currentOpacity,
+          layer.feature_groups_off ?? []
         ).forEach(spec => {
           if (onStandard) spec.slot = 'middle';
           map.addLayer(spec, onStandard ? undefined : firstLabelId);

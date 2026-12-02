@@ -273,6 +273,11 @@
                       "colorSatellite": {
                         "type": "string",
                         "pattern": "^#[0-9A-Fa-f]{6}$"
+                      },
+                      "pluralLabel": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Used where groups that share a colour are named together, such as one filter toggle. Leave out to use label."
                       }
                     }
                   }

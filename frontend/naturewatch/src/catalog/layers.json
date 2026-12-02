@@ -461,7 +461,8 @@
             {
               "id": "substation",
               "label": "Substation",
-              "color": "#c4c4c4"
+              "color": "#c4c4c4",
+              "pluralLabel": "Substations"
             }
           ],
           "card": {

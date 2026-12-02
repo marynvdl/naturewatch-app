@@ -12,6 +12,8 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Slider } from '@/components/ui/slider';
+import { featureFilterOptions } from '@/catalog/featureLayers';
+import type MapLayer from '@/interfaces/MapLayerInterface';
 
 const mapLayerStore = useMapLayerStore();
 const timelineStore = useTimelineStore();
@@ -32,6 +34,18 @@ const layerGroups = computed(() =>
 const toggleLayerVisibility = mapLayerStore.toggleLayerVisibility;
 const visibleMapLayers = computed(() => mapLayerStore.getVisibleLayers());
 const toggleTimelineVisibility = timelineStore.toggleTimelineVisibility;
+
+/** Filter toggles for a layer's features, one per colour. */
+const filterOptions = new Map(
+  catalog.layers
+    .filter(layer => layer.tiles.features)
+    .map(layer => [layer.title, featureFilterOptions(layer.tiles.features!)])
+);
+
+/** Whether a toggle's groups are on. */
+function filterOn(item: MapLayer, ids: string[]): boolean {
+  return !ids.some(id => item.feature_groups_off?.includes(id));
+}
 
 const infoByTitle = new Map(
   catalog.layers.map(layer => [layer.title, layer.info])
@@ -258,6 +272,36 @@ function onOpacity(title: string, value: unknown) {
                       "
                     />
                   </div>
+                  <div
+                    v-if="filterOptions.get(item.title)"
+                    class="nw:flex nw:flex-col nw:gap-2"
+                  >
+                    <p class="nw:text-xs nw:text-muted-foreground">Kinds</p>
+                    <div class="kind-filter">
+                      <button
+                        v-for="option in filterOptions.get(item.title)"
+                        :key="option.color"
+                        type="button"
+                        class="kind-toggle map-control"
+                        :class="{ 'is-on': filterOn(item, option.ids) }"
+                        :aria-pressed="filterOn(item, option.ids)"
+                        @click="
+                          mapLayerStore.setFeatureGroups(
+                            item.title,
+                            option.ids,
+                            !filterOn(item, option.ids)
+                          )
+                        "
+                      >
+                        <span
+                          class="kind-dot"
+                          :style="{ background: option.color }"
+                          aria-hidden="true"
+                        />
+                        {{ option.label }}
+                      </button>
+                    </div>
+                  </div>
                   <div class="nw:flex nw:flex-col nw:gap-1">
                     <p class="nw:text-xs nw:text-muted-foreground">Years</p>
                     <p class="nw:text-sm">
@@ -294,6 +338,26 @@ function onOpacity(title: string, value: unknown) {
 </template>
 
 <style scoped>
+.kind-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kind-toggle {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* A light ring keeps a light or dark dot visible on either button state. */
+.kind-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 70%);
+}
 .layer-column {
   display: flex;
   flex-direction: column;

@@ -130,10 +130,12 @@ watch(() => props.card, place, { immediate: true });
   overflow-wrap: anywhere;
 }
 
+/* As small as a place's source line. */
 .feature-card-link {
   display: inline-block;
-  margin-top: 12px;
-  font-size: 13px;
-  color: var(--map-control-text);
+  margin-top: 8px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
 }
 </style>

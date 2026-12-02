@@ -110,7 +110,9 @@ The map button is Energy. Catalog layer id `energy`.
 
 **Groups.** A site's group comes from its `plant:source` or `generator:source` tag. A site with several sources takes the first in this order, so the dirtiest wins. The map colours them coal `#111111`, oil and gas `#404040`, nuclear `#707070`, bioenergy and waste `#9a9a9a`, hydro `#1f4e79`, wind `#4a86c5`, solar `#d19a00`, and other, storage and substations `#c4c4c4`. A wind farm shows by its turbines and by its outline.
 
-**Site card.** From zoom 10 a click on a site shows its name, group, operator, source, method, output, voltage, start date and area, where OpenStreetMap records them, with a link to the OpenStreetMap feature.
+**Kinds.** The layer's settings card has a toggle per colour: coal, oil and gas, nuclear, bioenergy and waste, hydro, wind, solar, and other, storage and substations together. A kind that is off is hidden. A merged dot stays while it holds a kind that is on, in the colour of the first such kind in the order above. The power lines are not filtered. The choice lasts until the page is reloaded.
+
+**Site card.** From zoom 10, where a site mapped as a point grows from 4 to 7 px radius at zoom 14, a click on or within a few pixels of a site shows its name, group, operator, source, method, output, voltage, start date and area, where OpenStreetMap records them, with a link to the OpenStreetMap feature.
 
 **Year.** Listed as 2025, the last timeline year, although the release is from October 2026. A year before 2025 does not request the layer.
 
