@@ -42,15 +42,14 @@ const settingsSideOffset = ref(8);
 const isNarrow = useMediaQuery('(max-width: 720px)');
 /** Sit next to the gear while info is open so the wider card can use the viewport. */
 const popoverSideOffset = computed(() =>
-  infoTitle.value ? 8 : settingsSideOffset.value
+  infoTitle.value || isNarrow.value ? 8 : settingsSideOffset.value
 );
-/** On a small screen the wide card drops under the gear instead of clipping left. */
-const popoverSide = computed(() =>
-  infoTitle.value && isNarrow.value ? 'bottom' : 'left'
-);
-const popoverAlign = computed(() =>
-  infoTitle.value && isNarrow.value ? 'end' : 'start'
-);
+/**
+ * On a small screen there is no room left of the panel, so the card, with or
+ * without its info, drops under the gear instead of clipping left.
+ */
+const popoverSide = computed(() => (isNarrow.value ? 'bottom' : 'left'));
+const popoverAlign = computed(() => (isNarrow.value ? 'end' : 'start'));
 
 /** Keep the settings card to the left of the layers panel, clear of the buttons. */
 function placeSettingsBesidePanel() {
