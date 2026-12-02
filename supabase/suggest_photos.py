@@ -39,6 +39,13 @@ task 05) and ecoregions (Ecoregions task 06, Wayfinding task 05b).
           place. Print how many it would withdraw, by reason and place type,
           with a few titles. With --write, set them to withdrawn in one
           transaction.
+  restore [--write]
+          Read the links withdrawn as a later search result, and find those
+          whose file is the place's Wikidata image (P18) or the lead image of
+          its English Wikipedia article. Print how many, by origin and place
+          type, with a few titles. With --write, set them back to suggested as
+          suggest_photos/2, scored as fetch scores that origin, in one
+          transaction.
 
 Pipelines only suggest. An admin approves (decisions.md record 23).
 
@@ -941,11 +948,90 @@ def withdraw(conn, work: Path, write: bool = False, client: Client | None = None
     return result
 
 
+# The links withdrawn as a later search result, with the place's WDPA id or item.
+WITHDRAWN_SEARCH = """
+select place_images.place_id::text, place_images.image_id::text, places.place_type_id,
+  coalesce(curations.display_name, places.name) as place_name,
+  images.source_record_id as title, sites.source_record_id as site_id,
+  items.source_record_id as wikidata_item
+from public.place_images
+join public.images on images.id = place_images.image_id and images.source_id = %s
+join public.places on places.id = place_images.place_id
+left join public.place_curations as curations on curations.place_id = places.id
+left join public.place_source_ids as sites
+  on sites.place_id = places.id and sites.source_id = 'wdpca'
+  and sites.id_kind = 'wdpa_site_id' and sites.match_status = 'confirmed'
+left join public.place_source_ids as items
+  on items.place_id = places.id and items.source_id = 'wikidata'
+  and items.id_kind = 'wikidata_item' and items.match_status = 'confirmed'
+where place_images.status = 'withdrawn'
+  and place_images.review_note = %s
+order by place_name, images.source_record_id
+"""
+
+
+def to_restore(links: list[dict], by_wdpa: dict[str, dict], by_item: dict[str, dict],
+               leads: dict[str, str]) -> list[tuple[dict, str]]:
+    """The withdrawn links whose file is the place's Wikidata image or the lead image
+    of its Wikipedia article, each with that origin. `withdraw` read these as search
+    results by their score, though version 2 finds them first."""
+    found: list[tuple[dict, str]] = []
+    for link in links:
+        if excluded_title(link["title"], link["place_type_id"]):
+            continue
+        entry = (by_wdpa.get(link["site_id"] or "")
+                 or by_item.get(link["wikidata_item"] or "") or {})
+        if link["title"] in entry.get("images", []):
+            found.append((link, "wikidata"))
+        elif link["title"] in {leads[a] for a in entry.get("articles", []) if a in leads}:
+            found.append((link, "lead"))
+    return found
+
+
+def restore(conn, work: Path, write: bool = False, client: Client | None = None) -> dict:
+    """Read, or with `write` set back to suggested, the links `withdraw` took as a
+    later search result whose file is the place's Wikidata image or lead image."""
+    links = conn.execute(WITHDRAWN_SEARCH, (SOURCE_ID, f"{PIPELINE}: search")).fetchall()
+    conn.rollback()
+    client = client or Client(work / CACHE_NAME)
+    by_wdpa = wikidata_items(client, sorted({l["site_id"] for l in links if l["site_id"]}))
+    by_item = items_by_id(client, sorted({
+        l["wikidata_item"] for l in links if l["wikidata_item"] and not l["site_id"]
+    }))
+    leads = lead_images(client, sorted({
+        a for entry in (*by_wdpa.values(), *by_item.values()) for a in entry.get("articles", [])
+    }))
+    found = to_restore(links, by_wdpa, by_item, leads)
+    result: dict = {"withdrawn": len(links), "restore": len(found), "by_origin": {},
+                    "by_type": {}, "samples": [], "requests": client.requests}
+    for link, origin in found:
+        result["by_origin"][origin] = result["by_origin"].get(origin, 0) + 1
+        result["by_type"][link["place_type_id"]] = result["by_type"].get(link["place_type_id"], 0) + 1
+        if len(result["samples"]) < SAMPLES:
+            result["samples"].append(f"{link['place_name']}: {link['title']}")
+    if not write:
+        return result
+    with conn.transaction():
+        restored = 0
+        for link, origin in found:
+            restored += conn.execute(
+                """
+                update public.place_images
+                set status = 'suggested', suggested_by_pipeline = %s, suggestion_score = %s,
+                    reviewed_by = null, reviewed_at = null, review_note = null
+                where place_id = %s::uuid and image_id = %s::uuid and status = 'withdrawn'
+                """,
+                (PIPELINE, ORIGIN_SCORES[origin], link["place_id"], link["image_id"]),
+            ).rowcount
+    result["restored"] = restored
+    return result
+
+
 def main() -> None:
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     args = sys.argv[2:]
     place_types = tuple(args) or tuple(PLACE_QUERIES)
-    if command == "withdraw":
+    if command in ("withdraw", "restore"):
         valid = args in ([], ["--write"])
     elif command == "fetch":
         valid = all(t in PLACE_QUERIES for t in place_types)
@@ -954,15 +1040,16 @@ def main() -> None:
     if not valid:
         raise SystemExit(
             "usage: suggest_photos.py fetch [world_heritage_site | ecoregion] | counts | load"
-            " | withdraw [--write]"
+            " | withdraw [--write] | restore [--write]"
         )
     conn = import_wdpa.open_connection()
     try:
         work = work_dir()
         if command == "fetch":
             result = fetch(conn, work, place_types=place_types)
-        elif command == "withdraw":
-            result = withdraw(conn, work, write=args == ["--write"])
+        elif command in ("withdraw", "restore"):
+            run = {"withdraw": withdraw, "restore": restore}[command]
+            result = run(conn, work, write=args == ["--write"])
         else:
             result = {"counts": counts, "load": load}[command](conn, work)
         print(json.dumps(result, indent=2), flush=True)

@@ -285,6 +285,31 @@ class WithdrawTest(unittest.TestCase):
                           ("File:S2.jpg", "search")])
 
 
+class RestoreTest(unittest.TestCase):
+    def link(self, title, site_id=None, item="Q1", type_id="ecoregion"):
+        return {"place_id": "p", "image_id": title, "place_type_id": type_id,
+                "place_name": "Marsh", "title": title, "site_id": site_id,
+                "wikidata_item": item}
+
+    def test_only_the_wikidata_or_lead_image(self):
+        links = [
+            self.link("File:Capybara.jpg"),
+            self.link("File:P18.jpg"),
+            self.link("File:Other search.jpg"),
+            self.link("File:Ecoregion NT0909.png"),
+            self.link("File:Falls.jpg", site_id="2010", item=None, type_id="world_heritage_site"),
+            self.link("File:No item.jpg", item=None),
+        ]
+        by_item = {"Q1": {"images": ["File:P18.jpg", "File:Ecoregion NT0909.png"],
+                          "articles": ["Marsh"]}}
+        by_wdpa = {"2010": {"images": [], "articles": ["Falls"]}}
+        leads = {"Marsh": "File:Capybara.jpg", "Falls": "File:Falls.jpg"}
+        found = suggest_photos.to_restore(links, by_wdpa, by_item, leads)
+        self.assertEqual([(l["title"], origin) for l, origin in found],
+                         [("File:Capybara.jpg", "lead"), ("File:P18.jpg", "wikidata"),
+                          ("File:Falls.jpg", "lead")])
+
+
 class FakeClient:
     """Answers from stored responses: Wikidata by the request's form, Commons
     by its list or prop."""
@@ -568,6 +593,46 @@ class LoadLocalTest(unittest.TestCase):
         self.assertEqual(statuses, {"File:Test search 1.jpg": "suggested",
                                     "File:Test search 2.jpg": "withdrawn",
                                     "File:Test entrance sign.jpg": "withdrawn"})
+
+    def test_restore_writes_only_with_write(self):
+        self.write([
+            self.row(self.falls, "File:Namib lead.jpg", 0.39),
+            self.row(self.falls, "File:Test search 2.jpg", 0.38),
+        ])
+        suggest_photos.load(self.conn, self.work)
+        # FakeClient answers for Q131377. The local ecoregion that has it lets it go,
+        # until the rollback.
+        self.conn.execute(
+            "delete from public.place_source_ids where source_id = 'wikidata' "
+            "and source_record_id = 'Q131377'"
+        )
+        self.conn.execute(
+            "insert into public.place_source_ids (place_id, source_id, id_kind, "
+            "source_record_id, match_status) values (%s, 'wikidata', 'wikidata_item', "
+            "'Q131377', 'confirmed')",
+            (self.falls,),
+        )
+        self.conn.execute(
+            "update public.place_images set status = 'withdrawn', reviewed_at = now(), "
+            "review_note = %s where place_id = %s",
+            (f"{suggest_photos.PIPELINE}: search", self.falls),
+        )
+        client = FakeClient({})
+        with mock.patch.object(suggest_photos, "WITHDRAWN_SEARCH", suggest_photos.WITHDRAWN_SEARCH
+                               .replace("where place_images.status", "where place_images.place_id = '"
+                                        + self.falls + "' and place_images.status")):
+            read = suggest_photos.restore(self.conn, self.work, client=client)
+            self.assertEqual((read["withdrawn"], read["restore"], read["by_origin"]),
+                             (2, 1, {"lead": 1}))
+            self.assertEqual({l["status"] for l in self.links()}, {"withdrawn"})
+            written = suggest_photos.restore(self.conn, self.work, write=True, client=client)
+        self.assertEqual(written["restored"], 1)
+        links = {l["source_record_id"]: (l["status"], l["suggested_by_pipeline"],
+                                         l["suggestion_score"]) for l in self.links()}
+        self.assertEqual(links, {
+            "File:Namib lead.jpg": ("suggested", suggest_photos.PIPELINE, 1.0),
+            "File:Test search 2.jpg": ("withdrawn", suggest_photos.PIPELINE, 0.38),
+        })
 
     def test_missing_place_is_skipped(self):
         self.write([self.row("00000000-0000-0000-0000-00000000dead", "File:Test x.jpg")])
