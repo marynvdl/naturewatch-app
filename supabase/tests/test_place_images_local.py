@@ -292,6 +292,41 @@ class PlaceImagesLocalTest(unittest.TestCase):
                   "status": "approved"}
         )
 
+    def test_adding_over_a_hidden_link_approves_it(self):
+        stored = [self.add(self.other, commons(name))["image_id"]
+                  for name in ("Zqx a.jpg", "Zqx b.jpg", "Zqx c.jpg")]
+        for image, status in zip(stored, ("suggested", "withdrawn", "rejected")):
+            self.suggest(self.park, image)
+            self.conn.execute(
+                "update public.place_images set status = %s, review_note = 'old', "
+                "reviewed_at = now() where place_id = %s and image_id = %s",
+                (status, self.park, image),
+            )
+        a, b, c = stored
+        first = self.add(self.park, commons("Zqx b.jpg", alt_text="Marsh", caption="Dawn"))
+        self.assertEqual(
+            {k: first[k] for k in ("image_id", "status", "is_primary", "gallery_position",
+                                   "alt_text", "caption", "reviewed_by")},
+            {"image_id": b, "status": "approved", "is_primary": True, "gallery_position": 1,
+             "alt_text": "Marsh", "caption": "Dawn", "reviewed_by": self.admin},
+        )
+        second = self.call(
+            "select status, is_primary, gallery_position from public.link_place_image(%s, %s)",
+            (self.park, c),
+        )[0]
+        self.assertEqual(second, {"status": "approved", "is_primary": False, "gallery_position": 2})
+        third = self.add(self.park, commons("Zqx a.jpg"))
+        self.assertEqual((third["status"], third["gallery_position"]), ("approved", 3))
+        kept = self.conn.execute(
+            "select count(*) filter (where review_note is null) as cleared, "
+            "count(*) filter (where suggested_by_pipeline = 'suggest_photos/1') as found "
+            "from public.place_images where place_id = %s",
+            (self.park,),
+        ).fetchone()
+        self.assertEqual(kept, {"cleared": 3, "found": 3})
+        # Only an approved link refuses a second one.
+        self.raises(self.errors.UniqueViolation, self.add, self.park, commons("Zqx b.jpg"))
+
     def test_only_an_admin_writes_to_the_bucket(self):
         insert = (
             "insert into storage.objects (bucket_id, name, owner_id) "
