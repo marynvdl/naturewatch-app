@@ -44,7 +44,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Add the `power-lines` and `power-sites` recipes: release, classes kept, sprout bands, tile encodings, and the attributes kept. On the laptop, build a sample for windows such as the Karoo and one European region. Check them against imagery, compare solar and wind farms with Global Renewables Watch, and choose the top zooms. Write the expected global cost and stop for approval.
 - [x] [Task 02 — Energy: global seed and sprouts](../archive/tasks/task-02-energy-seed-and-sprouts.md) — naturewatch-analysis
   - *Goal:* After approval, write the global seed and both sprouts with their VRT and STAC files. Check the sample windows against task 01. Record the run cost.
-- [ ] [Task 03 — Energy: PMTiles](../tasks/task-03-energy-pmtiles.md) — naturewatch-analysis
+- [x] [Task 03 — Energy: PMTiles](../archive/tasks/task-03-energy-pmtiles.md) — naturewatch-analysis
   - *Goal:* After approval, build the raster and vector archives, verify them, upload them with the immutable cache header, and record the run cost.
 - [ ] Task 04 — Energy on the map — naturewatch-app
   - *Goal:* Add the Energy layer to `layers.json` with the feature card, and add its entries to `docs/user/data.md` and `docs/blueprint.md`. Run the catalog tests and a browser check.
