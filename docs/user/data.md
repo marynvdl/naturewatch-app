@@ -97,6 +97,23 @@ The map button is Roads. Catalog layer id `roads`.
 
 **Year.** Listed as 2025, the last timeline year, although the release is from October 2026. A year before 2025 does not request the layer.
 
+## Energy
+
+The map button is Energy. Catalog layer id `energy`.
+
+**Source named in the catalog.** Overture Maps base, infrastructure, https://docs.overturemaps.org/guides/base/, release `2026-10-21.0`. One global snapshot. Overture's infrastructure comes from OpenStreetMap, so the layer shows mapped power lines and sites, not every one on the ground. Africa and much of Asia map fewer distribution lines than Europe. Underground, underwater and indoor lines are left out, and a cable is drawn only when it is overhead. Rooftop solar and solar panels mapped as points are left out. © OpenStreetMap contributors, Overture Maps Foundation. Licence ODbL.
+
+**Tile addresses.** Two PMTiles archives, drawn together.
+
+- Power lines: `https://storage.googleapis.com/nature-watch-tiles/energy/2026-10/v1/power-lines.pmtiles`. 512 px palette PNGs, zooms 0–11, index 0 transparent, the value in the red channel. Below zoom 11 a pixel holds the share of its cells of about 28 m that a line touches, in eight shades. The darkest shade means a tenth or more. From zoom 11 a pixel holds the highest voltage class of the lines in it: distribution (under 50 kV), sub-transmission (50–200 kV), transmission (200–330 kV), and extra-high (330 kV and up). A line without a voltage counts as sub-transmission when tagged a power line, and distribution when tagged a minor line. The map paints brown (`#7a4a1e` on the monochrome basemap, light tan `#e8cfa8` on satellite), darker for higher voltage. Beyond zoom 11 the map enlarges zoom 11 with nearest resampling.
+- Power sites: `https://storage.googleapis.com/nature-watch-tiles/energy/2026-10/v1/power-sites.pmtiles`. Vector tiles, layer `sites`, zooms 2–14. Plants, generators such as wind turbines and hydro units, and substations from 100 m². To zoom 9 each site is a dot of 2 px radius in its group's colour. Dots within about 4 px merge, and a merged dot takes the colour of the dirtiest group among its sites. From zoom 10 each site is its shape, a fill with no outline, or a dot for a site mapped as a point.
+
+**Groups.** A site's group comes from its `plant:source` or `generator:source` tag. A site with several sources takes the first in this order, so the dirtiest wins. The map colours them coal `#111111`, oil and gas `#404040`, nuclear `#707070`, bioenergy and waste `#9a9a9a`, hydro `#1f4e79`, wind `#4a86c5`, solar `#d19a00`, and other, storage and substations `#c4c4c4`. A wind farm shows by its turbines and by its outline.
+
+**Site card.** From zoom 10 a click on a site shows its name, group, operator, source, method, output, voltage, start date and area, where OpenStreetMap records them, with a link to the OpenStreetMap feature.
+
+**Year.** Listed as 2025, the last timeline year, although the release is from October 2026. A year before 2025 does not request the layer.
+
 ## Dams
 
 Circle tiles from the Mapbox tileset `nature-watch.dam-test-tiles`. The catalog marks the years 2016–2022 as `static`. A static layer stays on the map when the timeline is earlier than every listed year, using the latest listed year. The timeline starts in 2016, which is also the first year dams list, so that case does not arise for dams. The URL has no year, so the points stay the same as the timeline moves.

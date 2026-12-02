@@ -225,6 +225,82 @@
                 "colorSatellite": { "type": "string" },
                 "colorStreets": { "type": "string" }
               }
+            },
+            "features": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "url",
+                "sourceLayer",
+                "minzoom",
+                "maxzoom",
+                "pointMaxZoom",
+                "groupProperty",
+                "groups",
+                "card"
+              ],
+              "description": "A vector archive drawn above the raster while the layer is on. To pointMaxZoom each feature is a dot in its group colour; from the next zoom it is its shape, and a click opens its card.",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "pattern": "^https://[^?#]+\\.pmtiles$"
+                },
+                "sourceLayer": { "type": "string", "minLength": 1 },
+                "minzoom": { "type": "integer", "minimum": 0, "maximum": 22 },
+                "maxzoom": { "type": "integer", "minimum": 0, "maximum": 22 },
+                "pointMaxZoom": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 22,
+                  "description": "Last zoom drawn as dots. A merged dot carries w_<group> for each group among its features."
+                },
+                "groupProperty": { "type": "string", "minLength": 1 },
+                "groups": {
+                  "type": "array",
+                  "minItems": 1,
+                  "description": "In order of precedence: a merged dot takes the colour of the first group it holds.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "label", "color"],
+                    "properties": {
+                      "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+                      "label": { "type": "string", "minLength": 1 },
+                      "color": {
+                        "type": "string",
+                        "pattern": "^#[0-9A-Fa-f]{6}$"
+                      },
+                      "colorSatellite": {
+                        "type": "string",
+                        "pattern": "^#[0-9A-Fa-f]{6}$"
+                      }
+                    }
+                  }
+                },
+                "card": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["title", "rows"],
+                  "properties": {
+                    "title": { "type": "string", "minLength": 1 },
+                    "rows": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["property", "label"],
+                        "properties": {
+                          "property": { "type": "string", "minLength": 1 },
+                          "label": { "type": "string", "minLength": 1 },
+                          "format": { "enum": ["group", "area"] }
+                        }
+                      }
+                    },
+                    "osmId": { "type": "string", "minLength": 1 }
+                  }
+                }
+              }
             }
           },
           "if": {

@@ -30,6 +30,7 @@ Add an Energy layer to the threats group. It draws two archives: power lines as 
 
 1. **Catalog.** Add `energy` after `roads` in `layers.json`. It is titled Energy, in the threats group, published, and a small button. Its icon is Lucide `Zap`, mapped in `src/icons/layerIcon.ts`. Its years are `[2025]`, `snapshot`, as Roads. The tooltip and the info subtitle name release `2026-10-21.0`. The source is Overture Maps base, infrastructure, with its link.
    - `tiles` is the power-lines raster: `tileSize` 512, `maxzoom` 11, nearest resampling, and a `sharePaint` in one hue. It has `solidZoom` 11 and `solidClasses` for 4, 8, 12 and 16, darker for higher voltage, with a satellite variant. Tune `minOpacity` in the browser at zooms 2–6 over the Karoo and Gironde.
+   - A `corrections` block with the actions `remove` and `add` and no values, as every published threat layer has one. The user chose this on 2 December 2026.
    - Add an optional `tiles.features` block to the schema and the types for a vector archive drawn with the raster. It holds `url`, `sourceLayer`, `pointMaxZoom`, `groupProperty`, the group colours with labels in dirtiest-first order, and the card fields with their plain labels. Keep it general enough for Water and Oil and Gas, which will pair a raster network with vector facilities. Do not build anything they need beyond that.
 2. **Map.** While Energy is on, draw the raster as Roads is drawn. Above it, draw the sites:
    - To `pointMaxZoom`, 2 px dots with no outline. A merged dot takes the dirtiest group present among its `w_<group>` properties.
@@ -70,7 +71,7 @@ Add an Energy layer to the threats group. It draws two archives: power lines as 
 - Do not change the archives, the recipes or the encodings. If the paint cannot work with them, stop and ask.
 - Do not build the heatmap, sized dots or grid from the parcel's Deferred section.
 - Do not change how Roads, Crops, Built or any other layer looks.
-- Do not add a `corrections` block for Energy, register the sprouts in `sprouts`, or add a place stat.
+- Do not register the sprouts in `sprouts` or add a place stat.
 - Do not open a pull request from `develop` into `main`.
 
 ## Done when

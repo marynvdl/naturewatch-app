@@ -3,6 +3,7 @@ import type * as mapboxgl from 'mapbox-gl';
 import useBasemapStore from '@/store/BasemapStore';
 import usePlacesStore from '@/store/PlacesStore';
 import { useMeasureStore } from '@/store/MeasureStore';
+import { featureAt } from '@/catalog/featureLayers';
 import {
   PLACE_TYPE,
   PLACE_TILES_URL,
@@ -888,6 +889,9 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
   function choosePlace(event: mapboxgl.MapMouseEvent | mapboxgl.MapTouchEvent) {
     // A click while measuring or editing places a point. It does not choose a place.
     if (measureStore.busy) return;
+    // A power site, or another clickable layer feature, opens its own card instead.
+    const mapInstance = readMap();
+    if (mapInstance && featureAt(mapInstance, event.point)) return;
     // An ecoregion lies under the parks drawn inside it. A click on a park opens the park.
     if (event.features?.[0]?.layer?.id === ECOREGION_FILL && drawnAbove(event))
       return;

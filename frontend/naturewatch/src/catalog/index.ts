@@ -81,6 +81,7 @@ export function buildMapLayers(source: Catalog): MapLayer[] {
     if (tiles.colorClasses) mapLayer.color_classes = tiles.colorClasses;
     if (tiles.sharePaint) mapLayer.share_paint = tiles.sharePaint;
     if (tiles.sourceLayer) mapLayer.sourceLayer = tiles.sourceLayer;
+    if (tiles.features) mapLayer.features = tiles.features;
     if (tiles.circle) {
       mapLayer.circle_radius = tiles.circle.radius;
       mapLayer.layer_color_satellite = tiles.circle.colorSatellite;

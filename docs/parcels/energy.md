@@ -23,13 +23,9 @@ The shared design is in [Threat Layers](threat-layers.md#shared-design). For Ene
 - **Sprouts.** `power-lines`, with the cells a line touches and its voltage class, and `power-sites`, with the cells inside a site and its source group. The group of a site with several sources is the dirtiest, so the sandbox can weight cleaner and dirtier power apart. A wind farm marks only its turbines' cells: its outline holds the land or sea between them, and offshore outlines were nearly half the global site cells in task 02.
 - **Tiles.** Power lines raster, like Roads. Power sites vector: every site is a point to zoom 9, drawn as a dot, then its shape with the feature card. Only points within 4 screen px merge, summing a weight per group, `w_<group>`, that a later display can use.
 - **Wind farms.** A wind farm outline keeps its card and true area, but weighs only the 1 ha floor; its turbines carry the rest.
-- **Map.** One Energy toggle that draws both archives. To zoom 9, power sites are dots of 2 px radius in their group's colour, with no outline. The user chose these on 30 November 2026 as the display for now.
+- **Map.** One Energy toggle that draws both archives. The catalog entry is the power-lines raster with an optional `tiles.features` block for the power-sites archive. To zoom 9, power sites are dots of 2 px radius in their group's colour, with no outline. The user chose these on 30 November 2026 as the display for now. From zoom 10 they are shapes, also without outlines, and a click opens a card. On 2 December 2026 the user chose few hues told apart by shade: lines brown, fossil and nuclear sites in greys from coal black, hydro and wind in blues, solar in amber, and other, storage and substations in one light grey. The values are in `layers.json`.
 
 The rules, encodings, and sample figures are in the two recipes and `energy/README.md` in naturewatch-analysis.
-
-## Open questions
-
-- How one catalog entry draws a raster and a vector archive together, and the dot colours. Task 04: an optional `tiles.features` block beside the raster, chosen by the user on 2 December 2026; colours from a browser comparison.
 
 ## Deferred
 

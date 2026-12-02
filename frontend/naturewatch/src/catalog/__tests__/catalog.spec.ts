@@ -180,6 +180,7 @@ describe('layer catalog', () => {
       'mines',
       'cropland',
       'roads',
+      'energy',
       'rivers',
       'dams',
     ]);
@@ -393,6 +394,113 @@ describe('layer catalog', () => {
     expect(card?.content).toContain('OpenStreetMap contributors');
     expect(card?.content).toContain('Overture Maps Foundation');
     expect(card?.content).toContain('ODbL');
+  });
+
+  it('paints power lines like roads and draws power sites above them', () => {
+    const layer = catalog.layers.find(entry => entry.id === 'energy');
+    expect(layer?.title).toBe('Energy');
+    expect(layer?.group).toBe('threats');
+    expect(layer?.status).toBe('published');
+    expect(layer?.years).toEqual({ available: [2025], meaning: 'snapshot' });
+    expect(layer?.display.tooltip).toContain('2026-10-21.0');
+    expect(layer?.tiles).toMatchObject({
+      type: 'raster',
+      url: 'https://storage.googleapis.com/nature-watch-tiles/energy/2026-10/v1/power-lines.pmtiles',
+      maxzoom: 11,
+      tileSize: 512,
+      resampling: 'nearest',
+      sharePaint: { steps: 8, solidZoom: 11 },
+    });
+    const spec = layer?.tiles.sharePaint;
+    if (!spec) throw new Error('energy has no sharePaint');
+    expect(spec.colorSatellite).toBeDefined();
+    expect(spec.colorSatellite).not.toBe(spec.color);
+    // red = voltage class × 4, classes 1–4, darker for higher voltage
+    const classes = spec.solidClasses ?? [];
+    expect(classes.map(entry => entry.value)).toEqual([4, 8, 12, 16]);
+    classes.slice(1).forEach((entry, index) => {
+      expect(entry.opacity).toBeGreaterThan(classes[index].opacity);
+    });
+    expect(classes[3].opacity).toBe(1);
+    // Distinct from the other grey and black layers
+    const others = catalog.layers
+      .filter(entry => entry.id !== 'energy')
+      .flatMap(entry => [
+        entry.tiles.sharePaint?.color,
+        entry.tiles.sharePaint?.colorSatellite,
+      ]);
+    expect(others).not.toContain(spec.color);
+    expect(others).not.toContain(spec.colorSatellite);
+
+    const features = layer?.tiles.features;
+    if (!features) throw new Error('energy has no features');
+    expect(features).toMatchObject({
+      url: 'https://storage.googleapis.com/nature-watch-tiles/energy/2026-10/v1/power-sites.pmtiles',
+      sourceLayer: 'sites',
+      minzoom: 2,
+      maxzoom: 14,
+      pointMaxZoom: 9,
+      groupProperty: 'group',
+    });
+    // The recipe's group_order, dirtiest first, then substations
+    expect(features.groups.map(group => group.id)).toEqual([
+      'coal',
+      'fossil',
+      'nuclear',
+      'bio_waste',
+      'hydro',
+      'wind',
+      'solar',
+      'other',
+      'storage',
+      'substation',
+    ]);
+    // Few hues, told apart by shade: other, storage and substations share one grey
+    const colors = new Set(features.groups.map(group => group.color));
+    expect(colors.size).toBe(8);
+    expect(features.card.title).toBe('name');
+    expect(features.card.osmId).toBe('osm_id');
+    expect(features.card.rows.map(row => row.property)).toEqual([
+      'group',
+      'operator',
+      'source',
+      'method',
+      'output',
+      'voltage',
+      'start_date',
+      'area_m2',
+    ]);
+
+    const mapLayer = buildMapLayers(catalog).find(
+      entry => entry.title === 'Energy'
+    );
+    expect(mapLayer?.share_paint).toEqual(spec);
+    expect(mapLayer?.features).toEqual(features);
+    const card = buildInfoCards(catalog).find(
+      entry => entry.title === 'Energy'
+    );
+    expect(card?.subtitle).toContain('2026-10-21.0');
+    expect(card?.content).toContain('OpenStreetMap contributors');
+    expect(card?.content).toContain('Overture Maps Foundation');
+    expect(card?.content).toContain('ODbL');
+    ['Coal', 'Oil and gas', 'Nuclear', 'Hydro', 'Wind', 'Solar'].forEach(
+      label => expect(card?.content).toContain(label)
+    );
+    expect(card?.content).toContain('Other, storage and substations');
+  });
+
+  it('rejects a features block without its groups or with a bad colour', () => {
+    const ajv = new Ajv({ allErrors: true });
+    const validate = ajv.compile(schema);
+    const copy = () => JSON.parse(JSON.stringify(rawCatalog)) as Catalog;
+    const energy = (source: Catalog) =>
+      source.layers.find(entry => entry.id === 'energy')!;
+    const noGroups = copy();
+    delete (energy(noGroups).tiles.features as { groups?: unknown }).groups;
+    expect(validate(noGroups)).toBe(false);
+    const badColour = copy();
+    energy(badColour).tiles.features!.groups[0].color = 'black';
+    expect(validate(badColour)).toBe(false);
   });
 
   it('paints built share graded at every zoom from the buildings archive', () => {
