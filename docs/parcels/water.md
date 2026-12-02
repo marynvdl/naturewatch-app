@@ -34,7 +34,7 @@ The shared design is in [Threat Layers](threat-layers.md#shared-design). For Wat
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop` in naturewatch-app, or into `main` in naturewatch-analysis. Task files are written when a task starts.
 
-- [ ] Task 01 — Water: recipes and sample — naturewatch-analysis
+- [ ] [Task 01 — Water: recipes and sample](../tasks/task-01-water-recipes-and-sample.md) — naturewatch-analysis
   - *Goal:* Compare the dam datasets and their licences. Check Overture land use for treatment plants and pumping stations. Add the `dams` and `water-works` recipes. On the laptop, build a sample from the Energy seed and the chosen dam dataset for two windows, such as the Karoo with its farm dams and one river basin with large hydropower dams. Check the sample against imagery and choose the tiles and zooms. Write the expected global cost and stop for approval.
 - [ ] Task 02 — Water: global sprouts — naturewatch-analysis
   - *Goal:* After approval, write both sprouts with their VRT and STAC files, from the Energy seed and the dam dataset, on the laptop or on Batch as task 01 prices it. Check the sample windows against task 01. Record the run cost.
