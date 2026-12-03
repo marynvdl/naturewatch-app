@@ -56,10 +56,7 @@ const placesStore = usePlacesStore();
 const auth = useAuthStore();
 
 type PlaceTypeId =
-  | 'protected_area'
-  | 'ecoregion'
-  | 'country'
-  | RecognitionButtonType;
+  'protected_area' | 'ecoregion' | 'country' | RecognitionButtonType;
 
 const mainTypes: { id: PlaceTypeId; label: string }[] = [
   { id: 'protected_area', label: 'Conservation areas' },

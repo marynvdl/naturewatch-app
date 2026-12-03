@@ -37,10 +37,7 @@ const LINK_COLUMNS =
   'licence:licences(id, title, url), source:sources(title))';
 
 export type PlaceImageStatus =
-  | 'suggested'
-  | 'approved'
-  | 'rejected'
-  | 'withdrawn';
+  'suggested' | 'approved' | 'rejected' | 'withdrawn';
 
 /** One photograph linked to a place. */
 export interface PlaceImage {

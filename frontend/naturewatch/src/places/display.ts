@@ -151,11 +151,7 @@ export function placesMatching<T extends { name: string }>(
 
 /** How the places list is ordered. */
 export type PlaceSort =
-  | 'name'
-  | 'size-desc'
-  | 'size-asc'
-  | 'cropland-desc'
-  | 'cropland-asc';
+  'name' | 'size-desc' | 'size-asc' | 'cropland-desc' | 'cropland-asc';
 
 /** The list fields that sorting and filtering read. */
 export interface PlaceFigures {

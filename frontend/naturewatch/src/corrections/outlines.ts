@@ -44,17 +44,15 @@ export function outlineFeatures(
       : stored;
   return {
     type: 'FeatureCollection',
-    features: list.map(
-      (item): Feature<MultiPolygon, OutlineProps> => ({
-        type: 'Feature',
-        geometry: item.geometry,
-        properties: {
-          id: item.id,
-          status: item.status,
-          chosen: item.id === chosen?.id,
-        },
-      })
-    ),
+    features: list.map((item): Feature<MultiPolygon, OutlineProps> => ({
+      type: 'Feature',
+      geometry: item.geometry,
+      properties: {
+        id: item.id,
+        status: item.status,
+        chosen: item.id === chosen?.id,
+      },
+    })),
   };
 }
 
@@ -100,8 +98,7 @@ export function useCorrectionOutlines(
     }
     const data = outlineFeatures(stored, corrections.chosen);
     const source = instance.getSource(SOURCE) as
-      | mapboxgl.GeoJSONSource
-      | undefined;
+      mapboxgl.GeoJSONSource | undefined;
     if (source) {
       source.setData(data);
       return;

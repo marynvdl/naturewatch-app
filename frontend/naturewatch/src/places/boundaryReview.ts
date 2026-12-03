@@ -10,11 +10,7 @@ import { placesClient } from '@/places/api';
 export const REVIEW_NOTE_MAX = 1000;
 
 export type QcStatus =
-  | 'unchecked'
-  | 'passed'
-  | 'flagged'
-  | 'accepted'
-  | 'rejected';
+  'unchecked' | 'passed' | 'flagged' | 'accepted' | 'rejected';
 export type StatsEligibility = 'pending' | 'eligible' | 'excluded';
 /** The places list's boundary review views. */
 export type BoundaryReviewView = 'to_review' | 'needs_fixing' | 'left_out';

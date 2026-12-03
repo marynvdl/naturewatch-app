@@ -55,8 +55,7 @@ export interface CommonsFile {
 }
 
 export type CommonsFileResult =
-  | { status: 'ok'; file: CommonsFile }
-  | { status: 'error'; message: string };
+  { status: 'ok'; file: CommonsFile } | { status: 'error'; message: string };
 
 /**
  * A short licence label for a credit line.

@@ -3,10 +3,7 @@ import type { MapLayerButtonType, MapLayerType } from '@/types/MapLayerType';
 /** Shape of src/catalog/layers.json. The JSON schema (layers.schema.json) is the strict check. */
 export type CatalogLayerStatus = 'published' | 'coming-soon';
 export type CatalogYearMeaning =
-  | 'annual'
-  | 'cumulative'
-  | 'snapshot'
-  | 'static';
+  'annual' | 'cumulative' | 'snapshot' | 'static';
 
 export interface CatalogGroup {
   id: string;

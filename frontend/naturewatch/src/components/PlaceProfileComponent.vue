@@ -88,12 +88,7 @@ const auth = useAuthStore();
 const placesStore = usePlacesStore();
 
 type TabId =
-  | 'overview'
-  | 'related'
-  | 'landscape'
-  | 'species'
-  | 'photos'
-  | 'status';
+  'overview' | 'related' | 'landscape' | 'species' | 'photos' | 'status';
 
 const status = ref<'loading' | 'ok' | 'missing' | 'unconfigured' | 'error'>(
   'loading'
