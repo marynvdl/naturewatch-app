@@ -608,7 +608,7 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
     prepare: () => Promise<boolean>
   ): Promise<boolean> {
     flightsPending += 1;
-    let flew = false;
+    let flew: boolean;
     try {
       flew = await prepare();
     } finally {
