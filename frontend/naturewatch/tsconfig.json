@@ -4,10 +4,9 @@
   "compilerOptions": {
     "module": "ESNext",
     "target": "ESNext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "esModuleInterop": true,
     "newLine": "lf",
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     }
