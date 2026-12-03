@@ -42,7 +42,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Compare the dam datasets and their licences. Check Overture land use for treatment plants and pumping stations. Add the `dams` and `water-works` recipes. On the laptop, build a sample from the Energy seed and the chosen dam dataset for two windows, such as the Karoo with its farm dams and one river basin with large hydropower dams. Check the sample against imagery and choose the tiles and zooms. Write the expected global cost and stop for approval.
 - [x] [Task 02 — Water: global sprouts](../archive/tasks/task-02-water-global-sprouts.md) — naturewatch-analysis
   - *Goal:* After approval, write the `base/water` seed and the Global Dam Watch seed, then both sprouts with their VRT and STAC files, on Batch as task 01 prices it. Check the sample windows against task 01. Record the run cost.
-- [ ] Task 03 — Water: PMTiles — naturewatch-analysis
+- [ ] [Task 03 — Water: PMTiles](../tasks/task-03-water-pmtiles.md) — naturewatch-analysis
   - *Goal:* After approval, build the archive, verify it, upload them with the immutable cache header, and record the run cost.
 - [ ] Task 04 — Water on the map — naturewatch-app
   - *Goal:* Replace the Dams entry with the Water layer in `layers.json`, with the feature card and a `corrections` block, and update `docs/user/data.md` and `docs/blueprint.md`. Run the catalog tests and a browser check.
