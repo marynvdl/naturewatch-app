@@ -45,7 +45,12 @@ Do one task at a time, in this order. Start a task only after the one above it h
 - [x] [Task 03 — Water: PMTiles](../archive/tasks/task-03-water-pmtiles.md) — naturewatch-analysis
   - *Goal:* After approval, build the archive, verify it, upload them with the immutable cache header, and record the run cost.
 - [ ] Task 03b — Water: reservoirs behind dams — naturewatch-analysis
-  - *Goal:* Count as a reservoir every OpenStreetMap water polygon, pond or lake that an OpenStreetMap dam touches, besides the tagged reservoirs, leaving rivers out. The user chose this on 3 December 2026, after the archive showed Kruger dams without water behind them: OpenStreetMap tags Jones-se-Dam and Mlondozi Dam only `natural=water`, and in Kruger 212 of 281 dams touch only such polygons. Rewrite the water seed, rerun the `dams` sprout, and publish the archive as `water/2026-10/v2/`, with a pilot and cost approval first.
+  - *Goal:* Count as a reservoir every OpenStreetMap water polygon, pond or lake that an OpenStreetMap dam touches, besides the tagged reservoirs, leaving rivers out. The user chose this on 3 December 2026, after the archive showed Kruger dams without water behind them: OpenStreetMap tags Jones-se-Dam and Mlondozi Dam only `natural=water`, and in Kruger 212 of 281 dams touch only such polygons. Also, as the user chose the same day, draw each Global Dam Watch card once:
+    - Where a dam has a reservoir, the reservoir polygon carries the full card, including the OpenStreetMap name.
+    - The dam point is only an unlabelled dot to zoom 9, and is not drawn from zoom 10.
+    - The 5,850 dams without a reservoir carry their card on the matched OpenStreetMap wall, or on the point where there is no wall.
+
+    Rewrite the water seed, rerun the `dams` sprout, and publish the archive as `water/2026-10/v2/`, with a pilot and cost approval first.
 - [ ] Task 04 — Water on the map — naturewatch-app
   - *Goal:* Replace the Dams entry with the Water layer in `layers.json`, with the feature card and a `corrections` block, and update `docs/user/data.md` and `docs/blueprint.md`. Run the catalog tests and a browser check.
 
