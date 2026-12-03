@@ -2,8 +2,6 @@ import {
   createRouter,
   createWebHistory,
   type Router,
-  type NavigationGuardNext,
-  type RouteLocationNormalized,
   type RouteRecordRaw,
 } from 'vue-router';
 import { nextTick } from 'vue';
@@ -75,22 +73,14 @@ const router: Router = createRouter({
 
 // Global before guards
 // https://router.vuejs.org/guide/advanced/navigation-guards.html#global-before-guards}
-router.beforeEach(
-  async (
-    _to: RouteLocationNormalized,
-    _from: RouteLocationNormalized,
-    next: NavigationGuardNext
-  ) => {
-    const globalStore = useGlobal();
-    // Show Loading
-    globalStore.setLoading(true);
-    // Hide snack bar
-    globalStore.setMessage('');
-    await nextTick();
-
-    next();
-  }
-);
+router.beforeEach(async () => {
+  const globalStore = useGlobal();
+  // Show Loading
+  globalStore.setLoading(true);
+  // Hide snack bar
+  globalStore.setMessage('');
+  await nextTick();
+});
 
 // Global After Hooks
 // https://router.vuejs.org/guide/advanced/navigation-guards.html#global-after-hooks}
