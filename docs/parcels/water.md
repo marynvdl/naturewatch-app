@@ -44,7 +44,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* After approval, write the `base/water` seed and the Global Dam Watch seed, then both sprouts with their VRT and STAC files, on Batch as task 01 prices it. Check the sample windows against task 01. Record the run cost.
 - [x] [Task 03 — Water: PMTiles](../archive/tasks/task-03-water-pmtiles.md) — naturewatch-analysis
   - *Goal:* After approval, build the archive, verify it, upload them with the immutable cache header, and record the run cost.
-- [ ] Task 03b — Water: reservoirs behind dams — naturewatch-analysis
+- [ ] [Task 03b — Water: reservoirs behind dams](../tasks/task-03b-water-reservoirs-behind-dams.md) — naturewatch-analysis
   - *Goal:* Count as a reservoir every OpenStreetMap water polygon, pond or lake that an OpenStreetMap dam touches, besides the tagged reservoirs, leaving rivers out. The user chose this on 3 December 2026, after the archive showed Kruger dams without water behind them: OpenStreetMap tags Jones-se-Dam and Mlondozi Dam only `natural=water`, and in Kruger 212 of 281 dams touch only such polygons. Also, as the user chose the same day, draw each Global Dam Watch card once:
     - Where a dam has a reservoir, the reservoir polygon carries the full card, including the OpenStreetMap name.
     - The dam point is only an unlabelled dot to zoom 9, and is not drawn from zoom 10.
