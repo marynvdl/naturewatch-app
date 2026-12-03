@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { effectScope, nextTick, shallowRef, type Ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import type * as mapboxgl from 'mapbox-gl';
@@ -75,7 +75,8 @@ function stubMap() {
 
 describe('useBoundaryEdit', () => {
   let stub: ReturnType<typeof stubMap>;
-  let flyToBox: ReturnType<typeof vi.fn>;
+  type FlyToBox = Parameters<typeof useBoundaryEdit>[1];
+  let flyToBox: Mock<FlyToBox>;
 
   beforeEach(() => {
     setActivePinia(createPinia());
@@ -85,7 +86,7 @@ describe('useBoundaryEdit', () => {
     tool.changeMode = [];
     tool.trash = 0;
     stub = stubMap();
-    flyToBox = vi.fn();
+    flyToBox = vi.fn<FlyToBox>();
     effectScope().run(() =>
       useBoundaryEdit(
         shallowRef(stub.map) as Ref<mapboxgl.Map | null>,

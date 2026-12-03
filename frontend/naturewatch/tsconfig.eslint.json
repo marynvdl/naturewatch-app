@@ -3,7 +3,7 @@
   "include": [
     "src/**/*",
     "vitest/**/*",
-    "vitest.config.ts",
+    "vitest.config.mts",
     "vite.config.mts",
     "env.d.ts",
     "scripts/**/*.mjs"

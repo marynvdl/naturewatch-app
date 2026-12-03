@@ -7,7 +7,7 @@ import { checker } from 'vite-plugin-checker';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 
-export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
+export default defineConfig(async ({ mode }): Promise<UserConfig> => {
   const config: UserConfig = {
     base: './',
     define: { 'process.env': {} },
@@ -37,11 +37,16 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
     },
     build: {
       target: 'esnext',
-      minify: 'esbuild',
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks: {
-            vue: ['vue', 'vue-router', 'pinia', 'pinia-plugin-persistedstate'],
+          minify: { compress: { dropConsole: true } },
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vue',
+                test: /node_modules[\\/](vue|@vue|vue-router|pinia|pinia-plugin-persistedstate)[\\/]/,
+              },
+            ],
           },
           plugins: [
             mode === 'analyze'
@@ -53,9 +58,6 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
           ].filter(Boolean),
         },
       },
-    },
-    esbuild: {
-      drop: command === 'serve' ? [] : ['console'],
     },
   };
 
