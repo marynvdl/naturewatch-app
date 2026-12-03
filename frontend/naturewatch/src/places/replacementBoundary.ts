@@ -23,8 +23,7 @@ export interface BoundaryShape {
 }
 
 export type BoundaryFileResult =
-  | ({ ok: true } & BoundaryShape)
-  | { ok: false; message: string };
+  ({ ok: true } & BoundaryShape) | { ok: false; message: string };
 
 /** A place's proposed boundary. */
 export interface ProposedBoundary {

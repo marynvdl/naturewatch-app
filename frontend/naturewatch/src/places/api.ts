@@ -672,8 +672,7 @@ export async function curatePlace(
   });
   if (error) return { status: 'error', message: error.message };
   const row = (Array.isArray(data) ? data[0] : data) as
-    | (PlaceCuration & { place_id: string | null })
-    | null;
+    (PlaceCuration & { place_id: string | null }) | null;
   if (!row || !row.place_id) return { status: 'ok', curation: null };
   return {
     status: 'ok',

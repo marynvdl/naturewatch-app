@@ -56,8 +56,7 @@ export function useBoundaryPreview(
       properties: {},
     };
     const source = instance.getSource(SOURCE) as
-      | mapboxgl.GeoJSONSource
-      | undefined;
+      mapboxgl.GeoJSONSource | undefined;
     if (source) {
       source.setData(data);
       return;
