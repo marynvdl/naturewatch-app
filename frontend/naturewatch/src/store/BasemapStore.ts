@@ -2,7 +2,6 @@ import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import type Basemap from '@/interfaces/BasemapInterface';
 import type MapLayer from '@/interfaces/MapLayerInterface';
-import { useConfig } from '@/store';
 
 const SatelliteLayer: MapLayer = {
   title: 'Satellite',
@@ -28,9 +27,6 @@ const MonochromeBasemap: Basemap = {
 
 /** Basemap Store */
 const useBasemapStore = defineStore('basemap', () => {
-  // Access Config Store
-  const configStore = useConfig();
-
   // State
   const currentBasemap = ref(MonochromeBasemap);
   const labelsVisible = ref(true);
@@ -38,7 +34,6 @@ const useBasemapStore = defineStore('basemap', () => {
   // Actions
   /** Toggle basemap style between Satellite and Standard monochrome. */
   function toggleBasemap() {
-    configStore.toggleSatelliteTheme();
     currentBasemap.value =
       currentBasemap.value.title === 'Satellite'
         ? MonochromeBasemap
