@@ -20,8 +20,8 @@ export function nubShift(
 ): { x: number; y: number } {
   const reveal = -10;
   const corner = 16;
-  let cx = panel.left + panel.width / 2;
-  let cy = panel.top;
+  let cx: number;
+  let cy: number;
   if (edge === 'left') {
     cx = panel.left + panel.width + reveal;
   } else if (edge === 'right') {

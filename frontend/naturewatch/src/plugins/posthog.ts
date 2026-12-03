@@ -1,6 +1,6 @@
-/* eslint-disable import/no-named-as-default */
+/* eslint-disable import-x/no-named-as-default */
 import PostHog from 'posthog-js';
-/* eslint-enable import/no-named-as-default */
+/* eslint-enable import-x/no-named-as-default */
 import type { App } from 'vue';
 
 // Initialize PostHog and export the instance

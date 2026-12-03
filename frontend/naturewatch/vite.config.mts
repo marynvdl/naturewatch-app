@@ -15,11 +15,11 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
       vue(),
       tailwindcss(),
       checker({
-        typescript: true,
         vueTsc: true,
         eslint: {
           lintCommand:
-            'eslint . --ext .js,.ts,.vue --cache --cache-location ./node_modules/.vite/vite-plugin-eslint',
+            'eslint . --cache --cache-location ./node_modules/.vite/vite-plugin-eslint',
+          useFlatConfig: true,
         },
       }),
     ],
