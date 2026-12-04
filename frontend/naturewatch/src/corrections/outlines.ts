@@ -4,6 +4,7 @@ import type { Feature, FeatureCollection, MultiPolygon } from 'geojson';
 import turfBbox from '@turf/bbox';
 import useAuthStore from '@/store/AuthStore';
 import useCorrectionsStore from '@/store/CorrectionsStore';
+import usePlacesStore from '@/store/PlacesStore';
 import { loadCorrections, type StoredCorrection } from '@/corrections/api';
 import type { LngLatBounds } from '@/places/display';
 
@@ -57,8 +58,9 @@ export function outlineFeatures(
 }
 
 /**
- * Outline the submitted (dashed) and approved (solid) corrections for an
- * admin in Edit mode, draw the chosen one thicker, and fly to it.
+ * Outline the submitted (dashed) and approved (solid) corrections while an
+ * admin has the Corrections list open, draw the chosen one thicker, and fly
+ * to it.
  * @param map - The Mapbox map, once MapComponent has made it.
  * @param flyToBox - Flies to a box with room for the open panels.
  */
@@ -68,7 +70,11 @@ export function useCorrectionOutlines(
 ) {
   const auth = useAuthStore();
   const corrections = useCorrectionsStore();
-  const shown = computed(() => auth.isAdmin && auth.editMode);
+  const placesStore = usePlacesStore();
+  const shown = computed(
+    () =>
+      auth.isAdmin && auth.editMode && placesStore.adminList === 'corrections'
+  );
   let stored: StoredCorrection[] = [];
   let request = 0;
   let listening: mapboxgl.Map | null = null;
@@ -176,7 +182,7 @@ export function useCorrectionOutlines(
     }
   );
 
-  /** Leaving Edit mode lets go of the chosen correction. */
+  /** Closing the list, or leaving Edit mode, lets go of the chosen correction. */
   watch(shown, on => {
     if (!on) corrections.chosen = null;
   });

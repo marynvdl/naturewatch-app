@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
 import { Button } from '@/components/ui/button';
+import EditDialog from '@/components/EditDialog.vue';
 import PlaceBoundaryUpload from '@/components/PlaceBoundaryUpload.vue';
 import {
   REVIEW_NOTE_MAX,
@@ -20,8 +21,9 @@ import usePlacesStore from '@/store/PlacesStore';
  * The top of the Status tab, in Edit mode: one line on whether the place is
  * counted in Stats, then the Boundary section. It lists the shape check, and
  * takes one verdict on the current boundary: Shape is right, count it; Needs
- * fixing; or Leave out of Stats. Back to review undoes a verdict. It ends
- * with the upload of a replacement boundary.
+ * fixing; or Leave out of Stats. Leaving out, or counting a shape a check
+ * warned about, opens a form for the note it needs. Back to review undoes a
+ * verdict. It ends with the upload of a replacement boundary.
  */
 const props = defineProps<{
   placeId: string;
@@ -36,8 +38,32 @@ const uid = useId();
 const state = ref<'loading' | 'ok' | 'error'>('loading');
 const review = ref<BoundaryReview | null>(null);
 const note = ref('');
+/** The verdict whose note form is open, if any. */
+const noteFor = ref<'count' | 'leave_out' | null>(null);
 const busy = ref(false);
 const error = ref('');
+/** Why the last save from the note form failed. */
+const noteError = ref('');
+
+const NOTE_FORM = {
+  count: {
+    title: 'Count this shape',
+    description: 'A check warned about this shape. Say why it is right.',
+    submit: 'Count it',
+  },
+  leave_out: {
+    title: 'Leave out of Stats',
+    description: 'Say why this place is left out of Stats.',
+    submit: 'Leave out',
+  },
+} as const;
+
+const noteOpen = computed({
+  get: () => noteFor.value !== null,
+  set: open => {
+    if (!open && !busy.value) noteFor.value = null;
+  },
+});
 let request = 0;
 
 /** What each verdict is called, where the Stats line does not say it. */
@@ -112,7 +138,7 @@ watch(
   () => {
     state.value = 'loading';
     review.value = null;
-    note.value = '';
+    noteFor.value = null;
     error.value = '';
     void load();
   },
@@ -122,22 +148,57 @@ watch(
 /**
  * Give the boundary a verdict, then read it again and refresh the lists.
  * @param next - The verdict.
+ * @param text - The note, if the verdict takes one.
+ * @returns Why the verdict could not be saved, or an empty string.
  */
-async function give(next: BoundaryVerdict) {
+async function give(next: BoundaryVerdict, text: string | null = null) {
   const id = review.value?.boundaryId;
-  if (!id) return;
+  if (!id) return '';
   busy.value = true;
   error.value = '';
-  const message = await reviewBoundary(id, next, note.value.trim() || null);
+  const message = await reviewBoundary(id, next, text);
   if (message) {
     busy.value = false;
-    error.value = message;
-    return;
+    return message;
   }
-  note.value = '';
   await load();
   busy.value = false;
   placesStore.adminListVersion += 1;
+  return '';
+}
+
+/**
+ * Give a verdict from a button, showing any failure under the buttons.
+ * @param next - The verdict.
+ */
+async function giveNow(next: BoundaryVerdict) {
+  error.value = await give(next);
+}
+
+/** Count the shape, asking for a note first when a check warned about it. */
+function count() {
+  if (shapeWarns.value) openNote('count');
+  else void giveNow('count');
+}
+
+/**
+ * Open the note form for a verdict.
+ * @param next - Count, or Leave out of Stats.
+ */
+function openNote(next: 'count' | 'leave_out') {
+  note.value = '';
+  noteError.value = '';
+  error.value = '';
+  noteFor.value = next;
+}
+
+/** Save the verdict with its note. */
+async function submitNote() {
+  const next = noteFor.value;
+  const text = note.value.trim();
+  if (!next || !text) return;
+  noteError.value = await give(next, text);
+  if (!noteError.value) noteFor.value = null;
 }
 </script>
 
@@ -171,32 +232,14 @@ async function give(next: BoundaryVerdict) {
       <p v-if="shownNote" class="status-help">{{ shownNote }}</p>
 
       <template v-if="verdict === 'not_reviewed'">
-        <label class="status-field" :for="`${uid}-review-note`">
-          <span class="status-label">Note</span>
-          <textarea
-            :id="`${uid}-review-note`"
-            v-model="note"
-            class="status-input"
-            name="review-note"
-            rows="2"
-            :maxlength="REVIEW_NOTE_MAX"
-          />
-          <span class="status-label">
-            {{
-              shapeWarns
-                ? 'Needed to leave it out, or to count a shape the check warned about.'
-                : 'Needed to leave it out.'
-            }}
-          </span>
-        </label>
         <p v-if="error" class="status-error" role="alert">{{ error }}</p>
         <div class="status-actions">
           <Button
             v-if="canCount"
             type="button"
             size="sm"
-            :disabled="busy || (shapeWarns && !note.trim())"
-            @click="give('count')"
+            :disabled="busy"
+            @click="count"
           >
             Shape is right, count it
           </Button>
@@ -205,7 +248,7 @@ async function give(next: BoundaryVerdict) {
             size="sm"
             variant="outline"
             :disabled="busy"
-            @click="give('fix')"
+            @click="giveNow('fix')"
           >
             Needs fixing
           </Button>
@@ -213,8 +256,8 @@ async function give(next: BoundaryVerdict) {
             type="button"
             size="sm"
             variant="outline"
-            :disabled="busy || !note.trim()"
-            @click="give('leave_out')"
+            :disabled="busy"
+            @click="openNote('leave_out')"
           >
             Leave out of Stats
           </Button>
@@ -228,7 +271,7 @@ async function give(next: BoundaryVerdict) {
             size="sm"
             variant="outline"
             :disabled="busy"
-            @click="give('undo')"
+            @click="giveNow('undo')"
           >
             Back to review
           </Button>
@@ -236,6 +279,28 @@ async function give(next: BoundaryVerdict) {
       </template>
       <PlaceBoundaryUpload :place-id="placeId" @approved="load" />
     </template>
+    <EditDialog
+      v-model:open="noteOpen"
+      :title="noteFor ? NOTE_FORM[noteFor].title : ''"
+      :description="noteFor ? NOTE_FORM[noteFor].description : ''"
+      :submit-label="noteFor ? NOTE_FORM[noteFor].submit : ''"
+      :submit-disabled="!note.trim()"
+      :busy="busy"
+      :error="noteError"
+      @submit="submitNote"
+    >
+      <label class="status-field" :for="`${uid}-review-note`">
+        <span class="status-label">Note</span>
+        <textarea
+          :id="`${uid}-review-note`"
+          v-model="note"
+          class="status-input"
+          name="review-note"
+          rows="3"
+          :maxlength="REVIEW_NOTE_MAX"
+        />
+      </label>
+    </EditDialog>
   </section>
 </template>
 

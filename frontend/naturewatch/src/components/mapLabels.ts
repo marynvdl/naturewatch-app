@@ -1,21 +1,19 @@
-/** Layers Places draws and shows or hides itself: boundaries and outlines. */
-const PLACES_LAYER_PREFIXES = ['places-', 'recognitions-', 'ecoregions-'];
-
 /**
- * Whether the Labels toggle shows and hides a layer: the basemap's symbol and
- * line layers. Measure's labels and drawings, and the conservation-area,
- * recognition, and ecoregion layers, keep their own visibility.
+ * Whether the Labels toggle shows and hides a layer: the basemap's own symbol
+ * and line layers, which read Mapbox tilesets. The layers the app adds read
+ * its own GeoJSON or tiles, and keep their own visibility: Measure, the
+ * corrections, the places, and the catalog layers.
  * @param layer - A style layer.
- * @param layer.id - Its id.
  * @param layer.type - Its type, for example `symbol` or `line`.
+ * @param layer.source - The id of the source it reads, if any.
+ * @param sources - The style's sources, by id.
  * @returns True when Labels shows and hides it.
  */
-export function togglesWithLabels(layer: {
-  id: string;
-  type: string;
-}): boolean {
+export function togglesWithLabels(
+  layer: { type: string; source?: unknown },
+  sources: Record<string, { url?: string }>
+): boolean {
   if (layer.type !== 'symbol' && layer.type !== 'line') return false;
-  if (layer.id.includes('measure-label') || layer.id.includes('gl-draw'))
-    return false;
-  return !PLACES_LAYER_PREFIXES.some(prefix => layer.id.startsWith(prefix));
+  if (typeof layer.source !== 'string') return false;
+  return sources[layer.source]?.url?.startsWith('mapbox://') ?? false;
 }

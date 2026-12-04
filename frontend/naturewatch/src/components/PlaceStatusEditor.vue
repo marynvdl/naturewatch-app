@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useId, watch } from 'vue';
+import { computed, onMounted, ref, useId } from 'vue';
+import EditDialog from '@/components/EditDialog.vue';
 import PlaceBoundaryReview from '@/components/PlaceBoundaryReview.vue';
 import PlaceSuggestInput from '@/components/PlaceSuggestInput.vue';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,7 @@ import usePlacesStore from '@/store/PlacesStore';
  * The Status tab, in Edit mode: whether the place is counted in Stats, a
  * verdict on its current boundary, and for the place itself, hide it from the
  * map or show it again, and flag it for follow-up or clear the flag. Hiding
- * and flagging take a reason and an optional note.
+ * and flagging open a form for a reason and an optional note.
  */
 const props = defineProps<{
   placeId: string;
@@ -33,125 +34,138 @@ const emit = defineEmits<{
   changed: [placeStatus: PlaceStatus];
 }>();
 
+type Kind = 'withdrawal' | 'attention';
+
 const placesStore = usePlacesStore();
 /** Ties each label to its control. */
 const uid = useId();
 
-const withdrawalReason = ref('');
-const withdrawalNote = ref('');
-const attentionReason = ref('');
-const attentionNote = ref('');
-const busy = ref<'withdrawal' | 'attention' | null>(null);
-const error = ref<{ form: 'withdrawal' | 'attention'; text: string } | null>(
-  null
-);
+/** The form that is open, if any. */
+const form = ref<Kind | null>(null);
+const reason = ref('');
+const note = ref('');
+const busy = ref(false);
+/** Why the last save from the form failed. */
+const formError = ref('');
+/** Why the last Show on map or Clear flag failed. */
+const error = ref('');
 
 /** Reasons to suggest: those in use, most used first, then the presets. */
-const withdrawalReasons = ref<string[]>([...WITHDRAWAL_PRESETS]);
-const attentionReasons = ref<string[]>([...ATTENTION_PRESETS]);
+const reasons = ref<Record<Kind, string[]>>({
+  withdrawal: [...WITHDRAWAL_PRESETS],
+  attention: [...ATTENTION_PRESETS],
+});
 
-/** Read the reasons in use, for both fields. */
+/** Read the reasons in use, for both forms. */
 async function loadReasons() {
   const [withdrawal, attention] = await Promise.all([
     loadStatusReasons('withdrawal'),
     loadStatusReasons('attention'),
   ]);
-  withdrawalReasons.value = withdrawal;
-  attentionReasons.value = attention;
+  reasons.value = { withdrawal, attention };
 }
 
 onMounted(loadReasons);
 
-watch(
-  () => props.placeStatus,
-  current => {
-    withdrawalReason.value = current.withdrawalReason ?? '';
-    withdrawalNote.value = current.withdrawalNote ?? '';
-    attentionReason.value = current.attentionReason ?? '';
-    attentionNote.value = current.attentionNote ?? '';
-  },
-  { immediate: true }
+const FORM_TITLE: Record<Kind, string> = {
+  withdrawal: 'Hide from map',
+  attention: 'Flag for follow-up',
+};
+
+const FORM_DESCRIPTION: Record<Kind, string> = {
+  withdrawal:
+    'A hidden place leaves the map, the list, and search for everyone, and Stats does not count it.',
+  attention: 'A flagged place is listed under Follow-up.',
+};
+
+/** Whether the open form saves a change to a place already hidden or flagged. */
+const editingStored = computed(() =>
+  form.value === 'withdrawal'
+    ? props.placeStatus.withdrawn
+    : !!props.placeStatus.attentionReason
 );
 
-/** Whether the withdrawal form differs from what is stored. */
-const withdrawalEdited = computed(
-  () =>
-    withdrawalReason.value.trim() !==
-      (props.placeStatus.withdrawalReason ?? '') ||
-    withdrawalNote.value.trim() !== (props.placeStatus.withdrawalNote ?? '')
-);
-/** Whether the attention form differs from what is stored. */
-const attentionEdited = computed(
-  () =>
-    attentionReason.value.trim() !==
-      (props.placeStatus.attentionReason ?? '') ||
-    attentionNote.value.trim() !== (props.placeStatus.attentionNote ?? '')
-);
+const formOpen = computed({
+  get: () => form.value !== null,
+  set: open => {
+    if (!open && !busy.value) form.value = null;
+  },
+});
+
+/**
+ * Open a form, filled with what is stored.
+ * @param kind - Hide from map, or Flag for follow-up.
+ */
+function openForm(kind: Kind) {
+  const current = props.placeStatus;
+  reason.value =
+    (kind === 'withdrawal'
+      ? current.withdrawalReason
+      : current.attentionReason) ?? '';
+  note.value =
+    (kind === 'withdrawal' ? current.withdrawalNote : current.attentionNote) ??
+    '';
+  formError.value = '';
+  error.value = '';
+  form.value = kind;
+}
 
 /**
  * Run one change, then read the place's status again.
- * @param form - Which form made the change.
+ * @param kind - Which status changes.
  * @param save - The change. Resolves to an error message, or null.
+ * @returns An error message, or null.
  */
 async function run(
-  form: 'withdrawal' | 'attention',
+  kind: Kind,
   save: () => Promise<string | null>
-) {
-  busy.value = form;
-  error.value = null;
+): Promise<string | null> {
+  busy.value = true;
   const id = props.placeId;
   const message = await save();
   if (message) {
-    busy.value = null;
-    error.value = { form, text: message };
-    return;
+    busy.value = false;
+    return message;
   }
   const read = await loadPlaceStatus(id);
-  busy.value = null;
-  if (form === 'withdrawal') void placesStore.loadWithdrawn();
+  busy.value = false;
+  if (kind === 'withdrawal') void placesStore.loadWithdrawn();
   placesStore.adminListVersion += 1;
   void loadReasons();
-  if (id !== props.placeId) return;
-  if (read.status !== 'ok') {
-    error.value = {
-      form,
-      text: 'Saved, but the status could not be read again.',
-    };
-    return;
-  }
+  if (id !== props.placeId) return null;
+  if (read.status !== 'ok')
+    return 'Saved, but the status could not be read again.';
   emit('changed', read.placeStatus);
+  return null;
 }
 
-/** Hide the place, or save a new reason or note while it is hidden. */
-function withdraw() {
-  const reason = withdrawalReason.value.trim();
-  if (!reason) return;
-  void run('withdrawal', () =>
-    setPlaceWithdrawn(
-      props.placeId,
-      reason,
-      withdrawalNote.value.trim() || null
-    )
-  );
+/** Save the open form: hide or flag the place, or change the reason or note. */
+async function submit() {
+  const kind = form.value;
+  const text = reason.value.trim();
+  if (!kind || !text) return;
+  const extra = note.value.trim() || null;
+  formError.value =
+    (await run(kind, () =>
+      kind === 'withdrawal'
+        ? setPlaceWithdrawn(props.placeId, text, extra)
+        : setPlaceAttention(props.placeId, text, extra)
+    )) ?? '';
+  if (!formError.value) form.value = null;
 }
 
 /** Put the place back on the map and in the lists. */
-function restore() {
-  void run('withdrawal', () => setPlaceWithdrawn(props.placeId, null));
-}
-
-/** Flag the place, or save a new reason or note while it is flagged. */
-function flag() {
-  const reason = attentionReason.value.trim();
-  if (!reason) return;
-  void run('attention', () =>
-    setPlaceAttention(props.placeId, reason, attentionNote.value.trim() || null)
-  );
+async function restore() {
+  error.value =
+    (await run('withdrawal', () => setPlaceWithdrawn(props.placeId, null))) ??
+    '';
 }
 
 /** Clear the flag. */
-function clearFlag() {
-  void run('attention', () => setPlaceAttention(props.placeId, null));
+async function clearFlag() {
+  error.value =
+    (await run('attention', () => setPlaceAttention(props.placeId, null))) ??
+    '';
 }
 </script>
 
@@ -159,144 +173,107 @@ function clearFlag() {
   <div class="status">
     <PlaceBoundaryReview :place-id="placeId" :hidden="placeStatus.withdrawn" />
 
-    <p id="status-place" class="map-section status-heading">Place</p>
-    <section class="status-form" aria-labelledby="status-withdrawal">
-      <p id="status-withdrawal" class="status-subheading">Hide from map</p>
-      <p class="status-help">
-        {{
-          placeStatus.withdrawn
-            ? 'Hidden. Visitors do not see this place, it gets no new facts, and Stats does not count it.'
-            : 'A hidden place leaves the map, the list, and search for everyone. It gets no new facts, and Stats does not count it.'
-        }}
+    <section class="status-place" aria-labelledby="status-place">
+      <p id="status-place" class="map-section status-heading">Place</p>
+      <!-- The reasons are tagged under the place's name; only the notes show here. -->
+      <p
+        v-if="placeStatus.withdrawn && placeStatus.withdrawalNote"
+        class="status-note"
+      >
+        Hidden: {{ placeStatus.withdrawalNote }}
       </p>
-      <label class="status-field" :for="`${uid}-withdrawal-reason`">
-        <span class="status-label">Reason</span>
-        <PlaceSuggestInput
-          :id="`${uid}-withdrawal-reason`"
-          v-model="withdrawalReason"
-          name="withdrawal-reason"
-          placeholder="Choose or type a reason"
-          show-all
-          :options="withdrawalReasons"
-          :maxlength="STATUS_REASON_MAX"
-        />
-      </label>
-      <label class="status-field" :for="`${uid}-withdrawal-note`">
-        <span class="status-label">Note (optional)</span>
-        <textarea
-          :id="`${uid}-withdrawal-note`"
-          v-model="withdrawalNote"
-          class="status-input status-note"
-          name="withdrawal-note"
-          rows="2"
-          :maxlength="STATUS_NOTE_MAX"
-        />
-      </label>
-      <p v-if="error?.form === 'withdrawal'" class="status-error" role="alert">
-        {{ error.text }}
+      <p v-if="placeStatus.attentionNote" class="status-note">
+        Follow-up: {{ placeStatus.attentionNote }}
       </p>
+      <p v-if="error" class="status-error" role="alert">{{ error }}</p>
       <div class="status-actions">
-        <Button
-          v-if="!placeStatus.withdrawn"
-          type="button"
-          size="sm"
-          :disabled="!withdrawalReason.trim() || busy !== null"
-          @click="withdraw"
-        >
-          Hide from map
-        </Button>
-        <template v-else>
+        <template v-if="placeStatus.withdrawn">
           <Button
             type="button"
             size="sm"
             variant="outline"
-            :disabled="
-              !withdrawalReason.trim() || !withdrawalEdited || busy !== null
-            "
-            @click="withdraw"
+            :disabled="busy"
+            @click="openForm('withdrawal')"
           >
-            Save
+            Edit hiding
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            :disabled="busy !== null"
-            @click="restore"
-          >
+          <Button type="button" size="sm" :disabled="busy" @click="restore">
             Show on map
           </Button>
         </template>
-      </div>
-    </section>
-
-    <section class="status-form" aria-labelledby="status-attention">
-      <p id="status-attention" class="status-subheading">Flag for follow-up</p>
-      <p class="status-help">
-        {{
-          placeStatus.attentionReason
-            ? 'Flagged. It is on the Follow-up list.'
-            : 'A flagged place is listed under Follow-up. Visitors and Stats are not affected.'
-        }}
-      </p>
-      <label class="status-field" :for="`${uid}-attention-reason`">
-        <span class="status-label">Reason</span>
-        <PlaceSuggestInput
-          :id="`${uid}-attention-reason`"
-          v-model="attentionReason"
-          name="attention-reason"
-          placeholder="Choose or type a reason"
-          show-all
-          :options="attentionReasons"
-          :maxlength="STATUS_REASON_MAX"
-        />
-      </label>
-      <label class="status-field" :for="`${uid}-attention-note`">
-        <span class="status-label">Note (optional)</span>
-        <textarea
-          :id="`${uid}-attention-note`"
-          v-model="attentionNote"
-          class="status-input status-note"
-          name="attention-note"
-          rows="2"
-          :maxlength="STATUS_NOTE_MAX"
-        />
-      </label>
-      <p v-if="error?.form === 'attention'" class="status-error" role="alert">
-        {{ error.text }}
-      </p>
-      <div class="status-actions">
         <Button
-          v-if="!placeStatus.attentionReason"
+          v-else
           type="button"
           size="sm"
-          :disabled="!attentionReason.trim() || busy !== null"
-          @click="flag"
+          variant="outline"
+          :disabled="busy"
+          @click="openForm('withdrawal')"
         >
-          Flag
+          Hide from map
         </Button>
-        <template v-else>
+        <template v-if="placeStatus.attentionReason">
           <Button
             type="button"
             size="sm"
             variant="outline"
-            :disabled="
-              !attentionReason.trim() || !attentionEdited || busy !== null
-            "
-            @click="flag"
+            :disabled="busy"
+            @click="openForm('attention')"
           >
-            Save
+            Edit flag
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            :disabled="busy !== null"
-            @click="clearFlag"
-          >
-            Clear
+          <Button type="button" size="sm" :disabled="busy" @click="clearFlag">
+            Clear flag
           </Button>
         </template>
+        <Button
+          v-else
+          type="button"
+          size="sm"
+          variant="outline"
+          :disabled="busy"
+          @click="openForm('attention')"
+        >
+          Flag for follow-up
+        </Button>
       </div>
     </section>
+
+    <EditDialog
+      v-model:open="formOpen"
+      :title="form ? FORM_TITLE[form] : ''"
+      :description="form ? FORM_DESCRIPTION[form] : ''"
+      :submit-label="editingStored ? 'Save' : form ? FORM_TITLE[form] : ''"
+      :submit-disabled="!reason.trim()"
+      :busy="busy"
+      :error="formError"
+      @submit="submit"
+    >
+      <template v-if="form">
+        <label class="status-field" :for="`${uid}-reason`">
+          <span class="status-label">Reason</span>
+          <PlaceSuggestInput
+            :id="`${uid}-reason`"
+            v-model="reason"
+            :name="`${form}-reason`"
+            placeholder="Choose or type a reason"
+            show-all
+            :options="reasons[form]"
+            :maxlength="STATUS_REASON_MAX"
+          />
+        </label>
+        <label class="status-field" :for="`${uid}-note`">
+          <span class="status-label">Note (optional)</span>
+          <textarea
+            :id="`${uid}-note`"
+            v-model="note"
+            class="status-input"
+            :name="`${form}-note`"
+            rows="3"
+            :maxlength="STATUS_NOTE_MAX"
+          />
+        </label>
+      </template>
+    </EditDialog>
   </div>
 </template>
 
@@ -307,34 +284,23 @@ function clearFlag() {
   gap: 20px;
 }
 
-.status-form {
+.status-place {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
 .status-heading,
-.status-subheading,
-.status-help {
+.status-note {
   margin: 0;
 }
 
-/* The Place heading sits closer to its two forms. */
-.status-heading + .status-form {
-  margin-top: -12px;
-}
-
-.status-subheading {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--foreground);
-}
-
-.status-help,
+.status-note,
 .status-label {
   font-size: 12px;
   line-height: 1.4;
   color: var(--muted-foreground);
+  overflow-wrap: anywhere;
 }
 
 .status-field {
@@ -346,17 +312,13 @@ function clearFlag() {
 .status-input {
   width: 100%;
   min-height: 36px;
-  padding: 4px 10px;
+  padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--background);
   color: var(--foreground);
   font: inherit;
   font-size: 14px;
-}
-
-.status-note {
-  padding: 8px 10px;
   resize: vertical;
 }
 
@@ -373,6 +335,7 @@ function clearFlag() {
 
 .status-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 </style>

@@ -70,9 +70,12 @@ function choose(value: unknown) {
 </script>
 
 <template>
+  <!-- The text is the value, so Reka must never reset it to its own empty selection. -->
   <ComboboxRoot
     :model-value="null"
     ignore-filter
+    :reset-search-term-on-select="false"
+    :reset-search-term-on-blur="false"
     :open="suggestions.length > 0"
     @update:model-value="choose"
   >
@@ -132,7 +135,8 @@ function choose(value: unknown) {
 <style>
 /* Rendered outside the component, so not scoped. */
 .suggest-list {
-  z-index: 50;
+  /* Above an edit dialog, which can hold the field. */
+  z-index: 1302;
   width: var(--reka-combobox-trigger-width);
   max-height: 240px;
   overflow-y: auto;
