@@ -8,7 +8,7 @@ import turfAlong from '@turf/along';
 import turfCentroid from '@turf/centroid';
 import turfBearing from '@turf/bearing';
 import turfDestination from '@turf/destination';
-import type { Polygon } from 'geojson';
+import type { Feature, Geometry, Point, Polygon } from 'geojson';
 import { Eraser, Flag, Pentagon, Ruler, Trash2 } from '@lucide/vue';
 import CorrectionForm from '@/components/CorrectionForm.vue';
 import { isBoundaryEdit, mapDraw } from '@/places/mapDraw';
@@ -196,17 +196,216 @@ function deleteAll() {
   measureStore.triggerDeleteAll();
 }
 
-// Keep track of stored labels
-const storedLabels = ref<
-  { id: string; description: string; coordinates: number[] | undefined }[]
->([]);
+/** A measurement's label: its text and where it sits. */
+interface MeasureLabel {
+  description: string;
+  coordinates: number[];
+}
+
+/** The labels on the map, by the id of their source and layer. */
+const labels = new Map<string, MeasureLabel>();
+
+/** The id of the label source and layer for a drawn feature. */
+function labelId(featureId: string | number): string {
+  return `measure-label-${featureId}`;
+}
+
+/**
+ * The basemap's own label font, so the label needs no new glyphs.
+ * @returns A font stack.
+ */
+function labelFont(): string[] {
+  return themeSatellite.value
+    ? ['DIN Pro Medium', 'Arial Unicode MS Regular']
+    : ['DIN Pro Medium', 'Arial Unicode MS Bold'];
+}
+
+/** Format a measured area in square metres, hectares, or square kilometres. */
+function formatArea(areaM2: number): string {
+  if (areaM2 >= 1_000_000) {
+    return `${(areaM2 / 1_000_000).toLocaleString('en-US', {
+      maximumFractionDigits: 2,
+    })} km²`;
+  } else if (areaM2 >= 10_000) {
+    return `${(areaM2 / 10_000).toLocaleString('en-US', {
+      maximumFractionDigits: 2,
+    })} ha`;
+  }
+  return `${areaM2.toLocaleString('en-US', { maximumFractionDigits: 2 })} m²`;
+}
+
+/** Format a measured length in metres or kilometres. */
+function formatDistance(distanceM: number): string {
+  if (distanceM >= 1000) {
+    return `${(distanceM / 1000).toLocaleString('en-US', {
+      maximumFractionDigits: 2,
+    })} km`;
+  }
+  return `${distanceM.toLocaleString('en-US', {
+    maximumFractionDigits: 2,
+  })} m`;
+}
+
+/** Convert degrees to radians. */
+function toRadians(degrees: number): number {
+  return degrees * (Math.PI / 180);
+}
+
+/**
+ * The label for a line or polygon, finished or still being drawn.
+ * @param geometry - The drawn geometry.
+ * @returns The label, or null while the shape has too few points to measure.
+ */
+function measureLabel(geometry: Geometry): MeasureLabel | null {
+  if (geometry.type === 'LineString') {
+    const line = geometry.coordinates;
+    if (line.length < 2) return null;
+    const distance = turfLength(
+      { type: 'Feature', geometry, properties: {} },
+      { units: 'meters' }
+    );
+    if (distance === 0) return null;
+    const middle = turfAlong(geometry, distance / 2, { units: 'meters' });
+    // Nudge the label off the line, along its first segment.
+    const bearing = turfBearing(line[0], line[1]);
+    const xOffset = Math.cos(toRadians(bearing)) * 0.02;
+    const yOffset = Math.sin(toRadians(bearing)) * 0.01;
+    const position = turfDestination(
+      turfDestination(middle, xOffset, 90),
+      yOffset,
+      0
+    );
+    return {
+      description: formatDistance(distance),
+      coordinates: position.geometry.coordinates,
+    };
+  }
+  if (geometry.type === 'Polygon') {
+    const ring = geometry.coordinates[0] ?? [];
+    const first = ring[0];
+    const last = ring[ring.length - 1];
+    // A polygon being drawn may have an open ring.
+    const open = !!first && (first[0] !== last[0] || first[1] !== last[1]);
+    const shape: Polygon = {
+      type: 'Polygon',
+      coordinates: [open ? [...ring, first] : ring],
+    };
+    if (shape.coordinates[0].length < 4) return null;
+    const area = turfArea(shape);
+    if (area === 0) return null;
+    return {
+      description: formatArea(area),
+      coordinates: turfCentroid(shape).geometry.coordinates,
+    };
+  }
+  return null;
+}
+
+/**
+ * Put a label on the map, or move and update it.
+ * @param id - The label's source and layer id.
+ * @param label - Its text and position.
+ */
+function putLabel(id: string, label: MeasureLabel) {
+  const instance = map.value as mapboxgl.Map | undefined;
+  if (!instance) return;
+  labels.set(id, label);
+  const data: Feature<Point> = {
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: label.coordinates },
+    properties: { description: label.description },
+  };
+  const source = instance.getSource(id) as mapboxgl.GeoJSONSource | undefined;
+  if (source) {
+    source.setData(data);
+    return;
+  }
+  instance.addSource(id, { type: 'geojson', data });
+  instance.addLayer({
+    id,
+    type: 'symbol',
+    source: id,
+    layout: {
+      'text-field': ['get', 'description'],
+      'text-font': labelFont(),
+      'text-anchor': 'center',
+      'text-allow-overlap': true,
+    },
+    paint: {
+      'text-color': themeSatellite.value ? 'white' : 'black',
+    },
+  });
+}
+
+/**
+ * Take a label off the map.
+ * @param id - The label's source and layer id.
+ */
+function removeLabel(id: string) {
+  const instance = map.value as mapboxgl.Map | undefined;
+  labels.delete(id);
+  if (!instance) return;
+  if (instance.getLayer(id)) instance.removeLayer(id);
+  if (instance.getSource(id)) instance.removeSource(id);
+}
+
+/**
+ * Label every measurement where it is now, including one being drawn or
+ * moved, and drop the labels of shapes that are gone. The boundary being
+ * edited is not measured, nor is a correction polygon.
+ */
+function syncLabels() {
+  if (!draw) return;
+  const kept = new Set<string>();
+  for (const feature of draw.getAll().features) {
+    if (isBoundaryEdit(feature) || feature.id === undefined) continue;
+    const id = labelId(feature.id);
+    // A correction polygon is drawn with the same tool, and has no label.
+    if (correcting.value && !labels.has(id)) continue;
+    const label = measureLabel(feature.geometry);
+    if (!label) continue;
+    kept.add(id);
+    const shown = labels.get(id);
+    if (
+      shown?.description === label.description &&
+      shown.coordinates[0] === label.coordinates[0] &&
+      shown.coordinates[1] === label.coordinates[1]
+    )
+      continue;
+    putLabel(id, label);
+  }
+  [...labels.keys()].filter(id => !kept.has(id)).forEach(removeLabel);
+}
+
+let labelFrame = 0;
+/** Follow the draw tool once per frame: it renders on every pointer move. */
+function scheduleLabels() {
+  if (labelFrame) return;
+  labelFrame = requestAnimationFrame(() => {
+    labelFrame = 0;
+    syncLabels();
+  });
+}
+
+/**
+ * A finished polygon opens the correction form while a correction is drawn.
+ * @param event - The draw event.
+ * @param event.features - The created features.
+ */
+function onCreate(event: { features: { id: string; geometry: Polygon }[] }) {
+  if (correcting.value && event.features[0]) {
+    startCorrection(event.features[0]);
+  }
+}
 
 onMounted(() => {
   if (map.value) draw = mapDraw(map.value as mapboxgl.Map);
   map.value?.on('draw.actionable', syncMode);
   map.value?.on('draw.create', syncMode);
+  map.value?.on('draw.create', onCreate);
   map.value?.on('draw.delete', syncMode);
   map.value?.on('draw.modechange', syncMode);
+  map.value?.on('draw.render', scheduleLabels);
   // The boundary edit changes the mode without an event when it ends.
   watch(() => measureStore.editingBoundary, syncMode);
 
@@ -220,218 +419,34 @@ onMounted(() => {
             .filter(feature => !isBoundaryEdit(feature))
             .map(feature => String(feature.id))
         );
-
-        // Remove all measurement labels
-        storedLabels.value.forEach(label => {
-          if (map.value?.getSource(label.id)) {
-            map.value.removeLayer(label.id);
-            map.value.removeSource(label.id);
-          }
-        });
-
-        // Clear the storedLabels
-        storedLabels.value = [];
-        // After deleting, reset the trigger in the store
+        syncLabels();
         measureStore.resetDeleteAllTrigger();
       }
     }
   );
 });
 
-// Measure with turf
-map.value?.on('draw.create', measure);
-map.value?.on('draw.update', measure);
-map.value?.on('draw.delete', removeMeasurementLabel);
-
-/** Format a measured area in square metres, hectares, or square kilometres. */
-function formatArea(areaM2: number): string {
-  if (areaM2 >= 1_000_000) {
-    // Convert to km² and format
-    return `${(areaM2 / 1_000_000).toLocaleString('en-US', {
-      maximumFractionDigits: 2,
-    })} km²`;
-  } else if (areaM2 >= 10_000) {
-    // Convert to hectares and format
-    return `${(areaM2 / 10_000).toLocaleString('en-US', {
-      maximumFractionDigits: 2,
-    })} ha`;
-  } else {
-    // Format as m²
-    return `${areaM2.toLocaleString('en-US', { maximumFractionDigits: 2 })} m²`;
-  }
-}
-
-/** Format a measured length in metres or kilometres. */
-function formatDistance(distanceM: number): string {
-  if (distanceM >= 1000) {
-    // Convert to km and format
-    return `${(distanceM / 1000).toLocaleString('en-US', {
-      maximumFractionDigits: 2,
-    })} km`;
-  } else {
-    // Format as m
-    return `${distanceM.toLocaleString('en-US', {
-      maximumFractionDigits: 2,
-    })} m`;
-  }
-}
-
-/** Label a finished line or polygon with its length or area. */
-function measure(event: any) {
-  // The boundary being edited shares the draw tool. It is not measured.
-  if (isBoundaryEdit(event.features[0])) return;
-  if (correcting.value) {
-    if (event.type === 'draw.create') startCorrection(event.features[0]);
-    return;
-  }
-  const geometry = event.features[0].geometry;
-  let label = '';
-  let position;
-
-  // Unique ID for the source and layer
-  const id = `measure-label-${event.features[0].id}`;
-
-  if (geometry.type === 'LineString') {
-    // Function to slightly offset label
-    const distance = turfLength(geometry, { units: 'meters' });
-    label = formatDistance(distance);
-    position = turfAlong(geometry, distance / 2, { units: 'meters' });
-
-    const [start, end] = geometry.coordinates;
-
-    const bearingValue = turfBearing(start, end);
-    const offsetDistanceX = 0.02;
-    const offsetDistanceY = 0.01;
-
-    // Calculate horizontal and vertical offsets using trigonometry
-    const xOffset = Math.cos(toRadians(bearingValue)) * offsetDistanceX;
-    const yOffset = Math.sin(toRadians(bearingValue)) * offsetDistanceY;
-
-    // Apply the horizontal offset
-    const positionAfterXOffset = turfDestination(position, xOffset, 90);
-
-    // Apply the vertical offset
-    position = turfDestination(positionAfterXOffset, yOffset, 0);
-  } else if (geometry.type === 'Polygon') {
-    const area = turfArea(geometry); // Returns area in square meters
-    label = formatArea(area);
-
-    // Calculate position for the label for Polygon
-    position = turfCentroid(geometry);
-  }
-
-  /** Convert degrees to radians. */
-  function toRadians(degrees: number): number {
-    return degrees * (Math.PI / 180);
-  }
-
-  // Add source and layer to the map for the label
-  map.value?.addSource(id, {
-    type: 'geojson',
-    data: {
-      type: 'Feature',
-      geometry: {
-        type: 'Point',
-        coordinates: position?.geometry.coordinates,
-      },
-      properties: {
-        description: label,
-      },
-    },
-  });
-
-  map.value?.addLayer({
-    id: id,
-    type: 'symbol',
-    source: id,
-    layout: {
-      'text-field': ['get', 'description'],
-      'text-anchor': 'center',
-    },
-    paint: {
-      'text-color': themeSatellite.value ? 'white' : 'black',
-    },
-  });
-
-  // Store the label
-  storedLabels.value.push({
-    id,
-    description: label,
-    coordinates: position?.geometry.coordinates,
-  });
-}
-
-/** Remove the label for a deleted measurement. */
-function removeMeasurementLabel(event: any) {
-  const id = `measure-label-${event.features[0].id}`;
-  if (map.value?.getSource(id)) {
-    map.value.removeLayer(id);
-    map.value.removeSource(id);
-  }
-
-  // Remove the label from storedLabels
-  const index = storedLabels.value.findIndex(label => label.id === id);
-  if (index !== -1) {
-    storedLabels.value.splice(index, 1);
-  }
-}
-
-// Remove event listeners when component is destroyed
-const unwatch = watch(map, (newValue, oldValue) => {
-  if (oldValue) {
-    oldValue.off('draw.create', measure);
-    oldValue.off('draw.update', measure);
-    oldValue.off('draw.delete', removeMeasurementLabel);
-  }
-  if (newValue) {
-    newValue.on('draw.create', measure);
-    newValue.on('draw.update', measure);
-    newValue.on('draw.delete', removeMeasurementLabel);
-  }
-});
-
 onBeforeUnmount(() => {
   map.value?.off('draw.actionable', syncMode);
   map.value?.off('draw.create', syncMode);
+  map.value?.off('draw.create', onCreate);
   map.value?.off('draw.delete', syncMode);
   map.value?.off('draw.modechange', syncMode);
+  map.value?.off('draw.render', scheduleLabels);
+  map.value?.off('style.load', redrawLabels);
+  cancelAnimationFrame(labelFrame);
   measureStore.setDrawing(false);
   clearTimeout(noticeTimer);
-  unwatch();
 });
 
-map.value?.on('style.load', () => {
-  // Re-add the labels
-  storedLabels.value.forEach(label => {
-    // Re-add the label
-    map.value?.addSource(label.id, {
-      type: 'geojson',
-      data: {
-        type: 'Feature',
-        geometry: {
-          type: 'Point',
-          coordinates: label.coordinates,
-        },
-        properties: {
-          description: label.description,
-        },
-      },
-    });
+/** A new basemap drops the labels: draw them again, in its text colour. */
+function redrawLabels() {
+  const shown = [...labels.entries()];
+  labels.clear();
+  shown.forEach(([id, label]) => putLabel(id, label));
+}
 
-    map.value?.addLayer({
-      id: label.id,
-      type: 'symbol',
-      source: label.id,
-      layout: {
-        'text-field': ['get', 'description'],
-        'text-anchor': 'center',
-      },
-      paint: {
-        'text-color': themeSatellite.value ? 'white' : 'black',
-      },
-    });
-  });
-});
+map.value?.on('style.load', redrawLabels);
 </script>
 
 <template>

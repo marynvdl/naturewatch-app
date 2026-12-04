@@ -329,6 +329,24 @@ describe('place boundaries from tiles', () => {
     expect(map.easeTo).not.toHaveBeenCalled();
   });
 
+  it('holds the view when a new basemap redraws the boundaries', async () => {
+    const { map, store } = await drawPlaces();
+    store.selectPlace(outsideWindow);
+    await vi.waitFor(() => expect(map.flyTo).toHaveBeenCalled());
+    map.flyTo.mockClear();
+
+    // A new style drops the overlay; the place is still out of view.
+    map.sources.clear();
+    map.layers.clear();
+    map.fire('style.load', undefined, {});
+    for (let frame = 0; frame < 10; frame += 1)
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    await flushPromises();
+
+    expect(map.layers.has('places-select-line')).toBe(true);
+    expect(map.flyTo).not.toHaveBeenCalled();
+  });
+
   it('still draws boundaries when the place store is not configured', async () => {
     vi.mocked(loadPlaceRelease).mockResolvedValue({ status: 'unconfigured' });
     vi.mocked(loadPlaceBounds).mockResolvedValue({ status: 'unconfigured' });

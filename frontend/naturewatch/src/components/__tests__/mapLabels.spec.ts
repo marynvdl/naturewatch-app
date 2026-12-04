@@ -1,38 +1,44 @@
 import { describe, expect, it } from 'vitest';
 import { togglesWithLabels } from '../mapLabels';
 
+const sources = {
+  composite: { url: 'mapbox://mapbox.mapbox-streets-v8' },
+  'places-tiles': {
+    url: 'https://storage.googleapis.com/nature-watch-tiles/places/protected-areas/v1/places.pmtiles',
+  },
+  'correction-outlines': {},
+  'measure-label-1': {},
+  'mapbox-gl-draw-cold': {},
+};
+
 describe('togglesWithLabels', () => {
-  it('shows and hides the basemap labels and lines', () => {
-    expect(togglesWithLabels({ id: 'settlement-label', type: 'symbol' })).toBe(
-      true
-    );
-    expect(togglesWithLabels({ id: 'road-primary', type: 'line' })).toBe(true);
+  it("shows and hides the basemap's labels and lines", () => {
+    expect(
+      togglesWithLabels({ type: 'symbol', source: 'composite' }, sources)
+    ).toBe(true);
+    expect(
+      togglesWithLabels({ type: 'line', source: 'composite' }, sources)
+    ).toBe(true);
   });
 
-  it('leaves the place, recognition, and ecoregion layers alone', () => {
+  it('leaves the lines and labels the app draws alone', () => {
     [
-      'places-line',
-      'places-set-line',
-      'recognitions-line',
-      'recognitions-select-line',
-      'ecoregions-line',
-      'ecoregions-hover-line',
-    ].forEach(id => {
-      expect(togglesWithLabels({ id, type: 'line' })).toBe(false);
+      'places-tiles',
+      'correction-outlines',
+      'measure-label-1',
+      'mapbox-gl-draw-cold',
+    ].forEach(source => {
+      expect(togglesWithLabels({ type: 'line', source }, sources)).toBe(false);
+      expect(togglesWithLabels({ type: 'symbol', source }, sources)).toBe(
+        false
+      );
     });
   });
 
-  it("leaves Measure's labels and drawings alone", () => {
-    expect(togglesWithLabels({ id: 'measure-label-1', type: 'symbol' })).toBe(
-      false
-    );
-    expect(togglesWithLabels({ id: 'gl-draw-line.cold', type: 'line' })).toBe(
-      false
-    );
-  });
-
-  it('leaves fills and rasters alone', () => {
-    expect(togglesWithLabels({ id: 'land', type: 'fill' })).toBe(false);
-    expect(togglesWithLabels({ id: 'cropland', type: 'raster' })).toBe(false);
+  it('leaves fills, rasters, and sourceless layers alone', () => {
+    expect(
+      togglesWithLabels({ type: 'fill', source: 'composite' }, sources)
+    ).toBe(false);
+    expect(togglesWithLabels({ type: 'background' }, sources)).toBe(false);
   });
 });

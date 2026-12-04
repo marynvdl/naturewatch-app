@@ -47,6 +47,7 @@ import { useCorrectionOutlines } from '@/corrections/outlines';
 import { useBoundaryPreview } from '@/places/boundaryPreview';
 import { useBoundaryEdit } from '@/places/boundaryEdit';
 import { togglesWithLabels } from '@/components/mapLabels';
+import { ctrlTilt } from '@/components/mapTilt';
 import useDrawerStore from '@/store/DrawerStore';
 import SideButtonsComponent from '@/components/SideButtonsComponent.vue';
 import CoordinatesComponent from '@/components/CoordinatesComponent.vue';
@@ -280,6 +281,9 @@ const mapOptions: mapboxgl.MapboxOptions = {
   zoom: 5,
   attributionControl: false,
   projection: 'globe' as unknown as mapboxgl.Projection,
+  // Tilt only with Ctrl held: see ctrlTilt.
+  pitchWithRotate: false,
+  touchPitch: false,
 };
 
 // Watch for changes in the visible property of map layers
@@ -437,6 +441,7 @@ onMounted(() => {
   // Initiate map
   const mapInstance = new mapboxgl.Map(mapOptions) as mapboxgl.Map;
   map.value = mapInstance;
+  ctrlTilt(mapInstance);
 
   // Add the custom controls during map initialization
   mapInstance.addControl(nav, 'bottom-right');
@@ -562,13 +567,16 @@ function setLabels(map: mapboxgl.Map | null) {
       map.setConfigProperty('basemap', 'showTransitLabels', visible);
     }
     if (style && style.layers) {
-      style.layers.filter(togglesWithLabels).forEach(layer => {
-        map.setLayoutProperty(
-          layer.id,
-          'visibility',
-          areLabelsVisible.value ? 'visible' : 'none'
-        );
-      });
+      const sources = (style.sources ?? {}) as Record<string, { url?: string }>;
+      style.layers
+        .filter(layer => togglesWithLabels(layer, sources))
+        .forEach(layer => {
+          map.setLayoutProperty(
+            layer.id,
+            'visibility',
+            areLabelsVisible.value ? 'visible' : 'none'
+          );
+        });
     }
   }
 }

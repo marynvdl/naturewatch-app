@@ -316,6 +316,8 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
   const measureStore = useMeasureStore();
   let listening = false;
   let boundsListening = false;
+  /** Whether the first overlay draw has framed the selected place. */
+  let framedOnLoad = false;
   /** RESOLVE colours by `places.id`, read once, the first time ecoregions draw. */
   let ecoregionColours: Record<string, string> | null = null;
   let ecoregionColoursRead: Promise<void> | null = null;
@@ -1229,7 +1231,12 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
       listening = true;
     }
     applyKeptFilter(mapInstance);
-    void frameSelectedPlace(mapInstance);
+    // A place chosen before the map loaded, as from a link, is framed once.
+    // Later redraws, as after a basemap change, leave the view where it is.
+    if (!framedOnLoad) {
+      framedOnLoad = true;
+      void frameSelectedPlace(mapInstance);
+    }
   }
 
   /** Draw once the style can accept layers. */

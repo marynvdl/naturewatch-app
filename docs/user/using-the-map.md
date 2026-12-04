@@ -4,7 +4,7 @@ What the published map does today. What each layer shows, and where it stops, is
 
 The timeline starts at 2016. The last year on the slider is the latest year of any published layer. Each year has a mark on the slider. Play sits beside the year. It steps through the years until the last one, then pauses. It waits until the tiles in view have loaded before the next year. The timeline sits under the map beside the open Places columns. When the list or a profile leaves too little map for it, the timeline is hidden until a column closes.
 
-The map opens as a globe, on Mapbox Standard, with the monochrome theme. The basemap switch changes it to satellite. Zoom, the compass, and Find my location stack at the bottom right. More info sits under Find my location.
+The map opens as a globe, on Mapbox Standard, with the monochrome theme. The basemap switch changes it to satellite. Zoom, the compass, and Find my location stack at the bottom right. Dragging with the right mouse button rotates the map. Holding Ctrl while dragging also tilts it, and the compass resets both. Touch screens do not tilt. More info sits under Find my location.
 
 Places, Landscape, and Measure each open from a round button. Places is at the top left. Landscape is on the right. Measure is at the bottom right, beside the map controls, and its circle is smaller. Opening any of them shrinks its circle onto the top right corner of its panel and puts a close mark on the photograph. Clicking the small circle closes that panel. The panels start closed.
 
@@ -12,7 +12,7 @@ Places, Landscape, and Measure each open from a round button. Places is at the t
 
 The layer buttons sit in a panel on the right of the map, under the heading Landscape, in two groups, **Pressures** and **Environment**. Built, Treeloss, Fire, Crops and Dams are under Pressures. Tree height is under Environment. Coming soon layers are not shown.
 
-Each layer has its own visibility button. An active layer has a settings button on the right of that button. The settings card opens to the left of the Landscape panel, or under the gear on a narrow screen, for the opacity and the years that layer covers. An info button inside that panel shows the description. The basemap switch and the Labels control stay on the map. They sit at the bottom left, and move to the right of an open Places panel or place profile. Labels sits just above the basemap thumbnail and uses the same off-white button as the other map controls. It turns charcoal while labels are on. It hides the basemap's labels and lines only, not the outlines of places. They are not part of either group.
+Each layer has its own visibility button. An active layer has a settings button on the right of that button. The settings card opens to the left of the Landscape panel, or under the gear on a narrow screen, for the opacity and the years that layer covers. An info button inside that panel shows the description. The basemap switch and the Labels control stay on the map. They sit at the bottom left, and move to the right of an open Places panel or place profile. Labels sits just above the basemap thumbnail and uses the same off-white button as the other map controls. It turns charcoal while labels are on. It hides the basemap's labels and lines only, not the outlines of places, corrections, or measurements. They are not part of either group.
 
 ## When the year and the layer disagree
 
@@ -44,11 +44,11 @@ Each layer’s About text is the `info` field in `frontend/naturewatch/src/catal
 
 ## Measure
 
-Length and area sit in a Measure panel at the bottom right, to the left of the map controls. Line measures distance. Area measures a polygon. Delete removes the selected measurement. Delete all clears every measurement.
+Length and area sit in a Measure panel at the bottom right, to the left of the map controls. Line measures distance. Area measures a polygon. The length or area shows beside the shape while it is drawn, and follows it when it is moved or reshaped. Delete removes the selected measurement. Delete all clears every measurement.
 
 In Edit mode a flag button follows Delete all. It flags a correction where a pressure layer is wrong, for example "this is not cropland". It is off until a pressure layer that takes corrections is on: Built, Treeloss, Fire, Crops, Roads, Energy, or Dams. Click it, then draw the area on the map and click the first point to finish. A line above the panel says what to do. On a narrow screen the heading moves above the buttons. A polygon that crosses itself is refused and drawn again. A window then opens over the map. It keeps one size, and scrolls when its content is longer. **Layer** lists the pressure layers that are on, chosen already when only one is. **Action** is a row of buttons, **Remove here**, **Add here**, or **Change kind**, as the layer allows. Crops and Built ask for a share in percent when adding, and Roads asks for a level and a surface when adding or changing kind. **Years** has **From** and **To**, from 2000 to the layer's latest year, even for years the layer has no data for. Both start at the year the layer shows on the timeline. Every year in between shows as a button that is on, and turning one off leaves that year out. **Reason** says what is there instead, and how you know. **Photos** takes up to six JPEG, PNG, or WebP photos of up to 10 MB each, and a photo's cross removes it. **Save** stores the correction for review and closes the window. The photos are uploaded after the correction is saved, and the line above the panel reads "Correction saved for review" for a few seconds. If a photo could not be added, the line says how many were not added, and the correction is kept. **Cancel** or the close mark drops the polygon.
 
-In Edit mode the map outlines corrections in blue: a dashed outline is submitted, and a solid outline is approved. Rejected corrections are not drawn. Visitors see no outlines.
+While the **Corrections** list is open, the map outlines corrections in blue: a dashed outline is submitted, and a solid outline is approved. Closing the list removes the outlines. Rejected corrections are not drawn. Visitors see no outlines.
 
 ## Places
 
