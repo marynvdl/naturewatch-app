@@ -53,7 +53,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
     - The 5,850 dams without a reservoir carry their card on the matched OpenStreetMap wall, or on the point where there is no wall.
 
     Rewrite the water seed, rerun the `dams` sprout, and publish the archive as `water/2026-10/v2/`, with a pilot and cost approval first.
-- [ ] [Task 03c — Water: dams named but not walled](../tasks/task-03c-water-named-dams.md) — naturewatch-analysis
+- [x] [Task 03c — Water: dams named but not walled](../archive/tasks/task-03c-water-named-dams.md) — naturewatch-analysis
   - *Goal:* Count as a reservoir every OpenStreetMap water polygon, pond or lake named as a dam or reservoir, with or without a mapped wall, and give a Global Dam Watch reservoir without a name the OpenStreetMap name it covers. The user chose this on 4 December 2026, after Makhohlola Dam and Silolweni Dam in Kruger were missing from v2. Waterholes stay out. Also draw the natural lakes that Global Dam Watch marks as controlled by a dam (`LAKE_CTRL = Yes`, such as Lake Victoria) as lakes, unless OpenStreetMap tags most of one as a reservoir or it is named as one. Give every dam and reservoir a name where its wall or water has one. Publish the archive as `water/2026-10/v3/`, with a pilot and cost approval first.
 - [ ] Task 04 — Water on the map — naturewatch-app
   - *Goal:* Replace the Dams entry with the Water layer in `layers.json`, with the feature card and a `corrections` block, and update `docs/user/data.md` and `docs/blueprint.md`. Run the catalog tests and a browser check.
