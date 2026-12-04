@@ -8,7 +8,7 @@ import turfAlong from '@turf/along';
 import turfCentroid from '@turf/centroid';
 import turfBearing from '@turf/bearing';
 import turfDestination from '@turf/destination';
-import type { Feature, Geometry, Point, Polygon } from 'geojson';
+import type { Geometry, Polygon } from 'geojson';
 import { Eraser, Flag, Pentagon, Ruler, Trash2 } from '@lucide/vue';
 import CorrectionForm from '@/components/CorrectionForm.vue';
 import { isBoundaryEdit, mapDraw } from '@/places/mapDraw';
@@ -20,7 +20,7 @@ import useAuthStore from '@/store/AuthStore';
 import useMapLayerStore from '@/store/MapLayerStore';
 import useTimelineStore from '@/store/TimelineStore';
 import useCorrectionsStore from '@/store/CorrectionsStore';
-import type * as mapboxgl from 'mapbox-gl';
+import * as mapboxgl from 'mapbox-gl';
 
 /** Using stores */
 const basemapStore = useBasemapStore();
@@ -202,22 +202,31 @@ interface MeasureLabel {
   coordinates: number[];
 }
 
-/** The labels on the map, by the id of their source and layer. */
-const labels = new Map<string, MeasureLabel>();
+/**
+ * The labels on the map, by drawn feature. Each is an HTML marker, which the
+ * map moves in the same frame as the shape, with no fade.
+ */
+const labels = new Map<
+  string,
+  { label: MeasureLabel; marker: mapboxgl.Marker }
+>();
 
-/** The id of the label source and layer for a drawn feature. */
+/** The key of a drawn feature's label. */
 function labelId(featureId: string | number): string {
   return `measure-label-${featureId}`;
 }
 
 /**
- * The basemap's own label font, so the label needs no new glyphs.
- * @returns A font stack.
+ * Style a label for the basemap: white with a dark halo on satellite
+ * imagery, black with a light halo on the monochrome map.
+ * @param element - The label's element.
  */
-function labelFont(): string[] {
-  return themeSatellite.value
-    ? ['DIN Pro Medium', 'Arial Unicode MS Regular']
-    : ['DIN Pro Medium', 'Arial Unicode MS Bold'];
+function paintLabel(element: HTMLElement) {
+  const satellite = themeSatellite.value;
+  element.style.color = satellite ? '#ffffff' : '#000000';
+  element.style.textShadow = satellite
+    ? '0 0 2px rgb(0 0 0 / 80%), 0 0 4px rgb(0 0 0 / 60%)'
+    : '0 0 2px rgb(255 255 255 / 90%), 0 0 4px rgb(255 255 255 / 70%)';
 }
 
 /** Format a measured area in square metres, hectares, or square kilometres. */
@@ -303,50 +312,41 @@ function measureLabel(geometry: Geometry): MeasureLabel | null {
 
 /**
  * Put a label on the map, or move and update it.
- * @param id - The label's source and layer id.
+ * @param id - The label's key.
  * @param label - Its text and position.
  */
 function putLabel(id: string, label: MeasureLabel) {
   const instance = map.value as mapboxgl.Map | undefined;
   if (!instance) return;
-  labels.set(id, label);
-  const data: Feature<Point> = {
-    type: 'Feature',
-    geometry: { type: 'Point', coordinates: label.coordinates },
-    properties: { description: label.description },
-  };
-  const source = instance.getSource(id) as mapboxgl.GeoJSONSource | undefined;
-  if (source) {
-    source.setData(data);
+  const position = label.coordinates as [number, number];
+  const shown = labels.get(id);
+  if (shown) {
+    shown.label = label;
+    shown.marker.setLngLat(position);
+    shown.marker.getElement().textContent = label.description;
     return;
   }
-  instance.addSource(id, { type: 'geojson', data });
-  instance.addLayer({
-    id,
-    type: 'symbol',
-    source: id,
-    layout: {
-      'text-field': ['get', 'description'],
-      'text-font': labelFont(),
-      'text-anchor': 'center',
-      'text-allow-overlap': true,
-    },
-    paint: {
-      'text-color': themeSatellite.value ? 'white' : 'black',
-    },
-  });
+  const element = document.createElement('div');
+  element.className = 'measure-label';
+  element.textContent = label.description;
+  // The label must not catch the drag that moves its shape.
+  element.style.pointerEvents = 'none';
+  element.style.font = '500 13px/1.2 system-ui, sans-serif';
+  element.style.whiteSpace = 'nowrap';
+  paintLabel(element);
+  const marker = new mapboxgl.Marker({ element, anchor: 'center' })
+    .setLngLat(position)
+    .addTo(instance);
+  labels.set(id, { label, marker });
 }
 
 /**
  * Take a label off the map.
- * @param id - The label's source and layer id.
+ * @param id - The label's key.
  */
 function removeLabel(id: string) {
-  const instance = map.value as mapboxgl.Map | undefined;
+  labels.get(id)?.marker.remove();
   labels.delete(id);
-  if (!instance) return;
-  if (instance.getLayer(id)) instance.removeLayer(id);
-  if (instance.getSource(id)) instance.removeSource(id);
 }
 
 /**
@@ -365,7 +365,7 @@ function syncLabels() {
     const label = measureLabel(feature.geometry);
     if (!label) continue;
     kept.add(id);
-    const shown = labels.get(id);
+    const shown = labels.get(id)?.label;
     if (
       shown?.description === label.description &&
       shown.coordinates[0] === label.coordinates[0] &&
@@ -377,15 +377,10 @@ function syncLabels() {
   [...labels.keys()].filter(id => !kept.has(id)).forEach(removeLabel);
 }
 
-let labelFrame = 0;
-/** Follow the draw tool once per frame: it renders on every pointer move. */
-function scheduleLabels() {
-  if (labelFrame) return;
-  labelFrame = requestAnimationFrame(() => {
-    labelFrame = 0;
-    syncLabels();
-  });
-}
+/** A new basemap repaints the labels in its text colour. */
+watch(themeSatellite, () =>
+  labels.forEach(({ marker }) => paintLabel(marker.getElement()))
+);
 
 /**
  * A finished polygon opens the correction form while a correction is drawn.
@@ -405,7 +400,8 @@ onMounted(() => {
   map.value?.on('draw.create', onCreate);
   map.value?.on('draw.delete', syncMode);
   map.value?.on('draw.modechange', syncMode);
-  map.value?.on('draw.render', scheduleLabels);
+  // Labels follow every render of the draw tool, as the pointer moves.
+  map.value?.on('draw.render', syncLabels);
   // The boundary edit changes the mode without an event when it ends.
   watch(() => measureStore.editingBoundary, syncMode);
 
@@ -432,21 +428,11 @@ onBeforeUnmount(() => {
   map.value?.off('draw.create', onCreate);
   map.value?.off('draw.delete', syncMode);
   map.value?.off('draw.modechange', syncMode);
-  map.value?.off('draw.render', scheduleLabels);
-  map.value?.off('style.load', redrawLabels);
-  cancelAnimationFrame(labelFrame);
+  map.value?.off('draw.render', syncLabels);
+  [...labels.keys()].forEach(removeLabel);
   measureStore.setDrawing(false);
   clearTimeout(noticeTimer);
 });
-
-/** A new basemap drops the labels: draw them again, in its text colour. */
-function redrawLabels() {
-  const shown = [...labels.entries()];
-  labels.clear();
-  shown.forEach(([id, label]) => putLabel(id, label));
-}
-
-map.value?.on('style.load', redrawLabels);
 </script>
 
 <template>
