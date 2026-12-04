@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import PlaceBoundaryReview from '@/components/PlaceBoundaryReview.vue';
 import {
@@ -66,7 +66,10 @@ async function mountWith(read: BoundaryReview | null, hidden = false) {
     status: 'ok',
     review: read,
   });
-  const wrapper = mount(PlaceBoundaryReview, { props: { placeId, hidden } });
+  const wrapper = mount(PlaceBoundaryReview, {
+    props: { placeId, hidden },
+    attachTo: document.body,
+  });
   await flushPromises();
   return wrapper;
 }
@@ -88,11 +91,28 @@ function button(wrapper: Awaited<ReturnType<typeof mountWith>>, text: string) {
   return wrapper.findAll('button').find(b => b.text() === text)!;
 }
 
+/** The page, where the note form opens. */
+const body = () => new DOMWrapper(document.body);
+
+/**
+ * A button in the note form by its label.
+ * @param text - The label.
+ */
+function formButton(text: string) {
+  return body()
+    .findAll('.edit-dialog button')
+    .find(b => b.text() === text)!;
+}
+
 describe('Place boundary review', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.mocked(loadBoundaryReview).mockReset();
     vi.mocked(reviewBoundary).mockReset().mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
   });
 
   it('shows the shape check in plain words and the three verdicts', async () => {
@@ -114,9 +134,12 @@ describe('Place boundary review', () => {
   it('counts a shape the check warned about only with a note', async () => {
     const places = usePlacesStore();
     const wrapper = await mountWith(review());
-    const count = button(wrapper, 'Shape is right, count it');
-    expect(count.attributes('disabled')).toBeDefined();
-    await wrapper.get('textarea').setValue('  Real islands  ');
+    expect(wrapper.find('textarea').exists()).toBe(false);
+    await button(wrapper, 'Shape is right, count it').trigger('click');
+    await flushPromises();
+    expect(reviewBoundary).not.toHaveBeenCalled();
+    expect(formButton('Count it').attributes('disabled')).toBeDefined();
+    await body().get('textarea').setValue('  Real islands  ');
     vi.mocked(loadBoundaryReview).mockResolvedValue({
       status: 'ok',
       review: review({
@@ -126,9 +149,10 @@ describe('Place boundary review', () => {
         setAt: '2026-11-27T09:00:00Z',
       }),
     });
-    await count.trigger('click');
+    await formButton('Count it').trigger('submit');
     await flushPromises();
     expect(reviewBoundary).toHaveBeenCalledWith('b1', 'count', 'Real islands');
+    expect(body().find('.edit-dialog').exists()).toBe(false);
     expect(places.adminListVersion).toBe(1);
     expect(wrapper.text()).toContain('Counted in Stats.');
     expect(wrapper.text()).toContain('Reviewed 27 Nov 2026.');
@@ -140,12 +164,21 @@ describe('Place boundary review', () => {
     const wrapper = await mountWith(
       review({ qcStatus: 'passed', findings: [POINTS] })
     );
-    expect(button(wrapper, 'Leave out of Stats').attributes('disabled')).toBe(
-      ''
-    );
     await button(wrapper, 'Shape is right, count it').trigger('click');
     await flushPromises();
     expect(reviewBoundary).toHaveBeenCalledWith('b1', 'count', null);
+
+    vi.mocked(reviewBoundary).mockClear();
+    const again = await mountWith(
+      review({ qcStatus: 'passed', findings: [POINTS] })
+    );
+    await button(again, 'Leave out of Stats').trigger('click');
+    await flushPromises();
+    expect(formButton('Leave out').attributes('disabled')).toBeDefined();
+    await body().get('textarea').setValue('Duplicate');
+    await formButton('Leave out').trigger('submit');
+    await flushPromises();
+    expect(reviewBoundary).toHaveBeenCalledWith('b1', 'leave_out', 'Duplicate');
   });
 
   it('says why a place is not counted, once', async () => {

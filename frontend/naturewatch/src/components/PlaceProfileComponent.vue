@@ -404,7 +404,8 @@ function onTabKey(event: KeyboardEvent, index: number) {
   <section
     class="place-profile"
     :class="{
-      'is-list-tab': relatedList || activeTab === 'photos',
+      'is-list-tab':
+        relatedList || activeTab === 'photos' || activeTab === 'status',
     }"
     aria-label="Place"
   >
@@ -836,11 +837,11 @@ function onTabKey(event: KeyboardEvent, index: number) {
 }
 
 /*
- * Only the list on Related and Photos takes the room left. The header, the
- * tabs, and anything above the list keep their height on every tab.
+ * Only the list on Related and Photos, and the Status tab, take the room
+ * left. The header, the tabs, and anything above them keep their height.
  */
 .place-body > :not(.place-panel),
-.place-panel > :not(.place-related, .photos) {
+.place-panel > :not(.place-related, .photos, .status) {
   flex: none;
 }
 
@@ -1017,8 +1018,9 @@ function onTabKey(event: KeyboardEvent, index: number) {
 }
 
 /*
- * On the Related and Photos tabs only the list scrolls. The header, the tabs,
- * and the source line stay where they are. A narrow screen scrolls as one.
+ * On the Related, Photos, and Status tabs only the tab's content scrolls. The
+ * header, the tabs, and the source line stay where they are. A narrow screen
+ * scrolls as one.
  */
 @media (min-width: 721px) {
   .place-profile.is-list-tab {
@@ -1031,7 +1033,8 @@ function onTabKey(event: KeyboardEvent, index: number) {
     min-height: 0;
   }
 
-  .place-profile.is-list-tab .place-related {
+  .place-profile.is-list-tab .place-related,
+  .place-profile.is-list-tab .status {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
