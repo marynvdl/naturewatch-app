@@ -42,7 +42,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
 
 Water's Batch runs share the 32-CPU quota. Before a Batch run here, check that no Water job is running.
 
-- [ ] Task 01 — Transport: recipe and sample — naturewatch-analysis
+- [ ] [Task 01 — Transport: recipe and sample](../tasks/task-01-transport-recipe-and-sample.md) — naturewatch-analysis
   - *Goal:* List the rail classes and flags in the release and how often each occurs. Add the `railways` recipe. On the laptop, build a seed, sprout and tile sample for two windows, such as Gauteng with its dense network and a remote line such as the Trans-Gabon. Check the sample against imagery. Choose the band layout and whether the tiles are a separate archive or a roads version 2. Write the expected global cost and stop for approval.
 - [ ] Task 02 — Transport: seed and sprout — naturewatch-analysis
   - *Goal:* After approval, write the rail seed and the `railways` sprout with its VRT and STAC files, as task 01 prices it. Check the pilot against the sprout VRT before the full run. Record the run cost.
