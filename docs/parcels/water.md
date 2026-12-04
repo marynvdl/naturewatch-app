@@ -32,6 +32,8 @@ The shared design is in [Threat Layers](threat-layers.md#shared-design). For Wat
 
 - **Rivers.** River fragmentation and flow, from free-flowing rivers data, in a later parcel that replaces the Rivers placeholder.
 - **Treatment plants and pumping stations** from Overture buildings or another source. Task 01 found them neither in `base/infrastructure` nor in land use.
+- **Dam ids and attribute corrections.** A dam is one thing with a name, a start year and an end year; its wall, reservoir and point are its shapes. Its id is the `gdw_id`, else the OpenStreetMap id of its wall, else that of its reservoir. A small Supabase table would hold reviewed attribute corrections by layer and dam id (`start_year`, `end_year`, `name`), applied at the next tile build, while the dams themselves stay in the seeds. An end year would leave the dam out of later years. Polygon corrections in `layer_corrections` still cover whole areas.
+- **Dam years.** Sources in order: Wikidata (`inception`, CC0, matched by place and name) and Wikipedia's dam lists; national registers, starting with South Africa's List of Registered Dams; a web search by an AI model for named dams still without a year, as suggestions with a source link that a person reviews; and the JRC Global Surface Water history (first year with water, from 1984) only for what remains. Global Dam Watch has a year for 15,229 of its 41,145 dams; OpenStreetMap `start_date` is rare (4 of 2,261 dams in Kruger). Global Dam Watch also has `REM_YEAR` and `TIMELINE` (Removed, Destroyed, Replaced) for a few dozen dams, a first source of end years.
 - **Sharper reservoir outlines.** A Global Dam Watch reservoir outline is coarser than the OpenStreetMap one over the same water, and the OpenStreetMap one is dropped. Prefer it where they overlap, if the map shows the difference.
 
 ## Tasks
@@ -51,6 +53,8 @@ Do one task at a time, in this order. Start a task only after the one above it h
     - The 5,850 dams without a reservoir carry their card on the matched OpenStreetMap wall, or on the point where there is no wall.
 
     Rewrite the water seed, rerun the `dams` sprout, and publish the archive as `water/2026-10/v2/`, with a pilot and cost approval first.
+- [ ] [Task 03c — Water: dams named but not walled](../tasks/task-03c-water-named-dams.md) — naturewatch-analysis
+  - *Goal:* Count as a reservoir every OpenStreetMap water polygon, pond or lake named as a dam or reservoir, with or without a mapped wall, and give a Global Dam Watch reservoir without a name the OpenStreetMap name it covers. The user chose this on 4 December 2026, after Makhohlola Dam and Silolweni Dam in Kruger were missing from v2. Waterholes stay out. Also draw the natural lakes that Global Dam Watch marks as controlled by a dam (`LAKE_CTRL = Yes`, such as Lake Victoria) as lakes, unless OpenStreetMap tags most of one as a reservoir or it is named as one. Give every dam and reservoir a name where its wall or water has one. Publish the archive as `water/2026-10/v3/`, with a pilot and cost approval first.
 - [ ] Task 04 — Water on the map — naturewatch-app
   - *Goal:* Replace the Dams entry with the Water layer in `layers.json`, with the feature card and a `corrections` block, and update `docs/user/data.md` and `docs/blueprint.md`. Run the catalog tests and a browser check.
 
