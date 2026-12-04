@@ -1,6 +1,6 @@
 # Task 02 — Transport: seed and sprout
 
-Parcel: [Transport](../parcels/transport.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
+Parcel: [Transport](../../parcels/transport.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. Task 01 is merged.
 
@@ -43,7 +43,7 @@ Write the global rail seed and the `railways` sprout, with its VRT and static ST
 - The sprout is at `gs://nature-watch-bucket/sprouts/railways/2026-10/v1/`, with its COGs, VRT and STAC files.
 - The two windows match task 01, or the difference is explained.
 - `railways/README.md` holds the run record and cost, and `docs/pipelines.md` names the published objects.
-- `python -m pytest cookbook railways roads energy` passes.
+- `python -m pytest cookbook railways`, `roads` and `energy` pass, each folder group in its own run.
 - One pull request into `main` in naturewatch-analysis, and one into `develop` here with this file. Each links the other. Claude merges neither.
 
 ## How to work
