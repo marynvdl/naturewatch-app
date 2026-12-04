@@ -1,6 +1,6 @@
 # Task 03b — Water: reservoirs behind dams
 
-Parcel: [Water](../parcels/water.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
+Parcel: [Water](../../parcels/water.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. Task 03 is merged (analysis #50, app #500).
 
