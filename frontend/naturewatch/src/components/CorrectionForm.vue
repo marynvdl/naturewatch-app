@@ -11,6 +11,7 @@ import type { CatalogCorrectionAction } from '@/catalog/types';
 import {
   ACTION_LABELS,
   CORRECTION_NOTE_MAX,
+  askedValues,
   buildValue,
   defaultYear,
   yearRange,
@@ -63,9 +64,9 @@ const shownYears = computed(() => yearsBetween(fromYear.value, toYear.value));
 const years = computed(() =>
   yearsBetween(fromYear.value, toYear.value, unchecked.value)
 );
-const asksValues = computed(
-  () =>
-    action.value !== '' && action.value !== 'remove' && !!block.value?.values
+/** The values the chosen action asks for. */
+const fields = computed(() =>
+  block.value && action.value ? askedValues(block.value, action.value) : []
 );
 const value = computed(() =>
   block.value && action.value
@@ -207,6 +208,18 @@ function toNumber(raw: string): number | null {
   return raw === '' ? null : Number(raw);
 }
 
+/**
+ * The option a select chose, as the catalog stores it, or null when none is.
+ * @param options - The value's options.
+ * @param raw - The select's value, always text.
+ */
+function toOption(
+  options: { value: number | string }[],
+  raw: string
+): number | string | null {
+  return options.find(option => String(option.value) === raw)?.value ?? null;
+}
+
 /** Save the correction as submitted. */
 async function save() {
   if (!complete.value || !layer.value || !props.polygon || !action.value) {
@@ -288,9 +301,9 @@ async function save() {
         </SegmentedControl>
       </div>
 
-      <div v-if="asksValues" class="correction-values">
+      <div v-if="fields.length" class="correction-values">
         <label
-          v-for="field in block.values"
+          v-for="field in fields"
           :key="field.id"
           class="correction-field"
           :for="`${uid}-value-${field.id}`"
@@ -322,7 +335,8 @@ async function save() {
             :name="`value-${field.id}`"
             :value="inputs[field.id] ?? ''"
             @change="
-              inputs[field.id] = toNumber(
+              inputs[field.id] = toOption(
+                field.options,
                 ($event.target as HTMLSelectElement).value
               )
             "

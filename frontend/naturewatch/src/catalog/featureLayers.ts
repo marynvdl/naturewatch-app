@@ -1,40 +1,135 @@
 import type {
   LayerSpecification,
   ExpressionSpecification,
+  FilterSpecification,
   Map as MapboxMap,
   PointLike,
 } from 'mapbox-gl';
-import type { CatalogFeatures } from './types';
+import type { CatalogFeatureRow, CatalogFeatures } from './types';
 
 /**
- * Map layers drawn from a catalog layer's vector features, by id suffix.
- * Dots run to pointMaxZoom. Fills and points are the shapes after it, with no outline.
+ * Map layers drawn from one part of a catalog layer's vector features, by id
+ * suffix. Dots run to pointMaxZoom. Fills, lines and points are the shapes
+ * after it, with no outline. Lines are drawn only for a part with lineWidth.
  */
-const PARTS = ['dots', 'fill', 'points'] as const;
+const PARTS = ['dots', 'fill', 'line', 'points'] as const;
 type Part = (typeof PARTS)[number];
 
 /** The parts a click opens a card on. */
-const CLICKABLE: Part[] = ['fill', 'points'];
+const CLICKABLE: Part[] = ['fill', 'line', 'points'];
+
+/** Dot radius in px, unless a part sets its own. */
+const DOT_RADIUS = 2;
 
 /** Fill opacity at full layer opacity, so the basemap shows through a site. */
 const FILL_OPACITY = 0.45;
 
-/** A click counts this many pixels from a site, so a small point is easy to hit. */
+/** A click counts this many pixels from a feature, so a small point is easy to hit. */
 const HIT_SLOP = 6;
 
-/** Source id of a layer's features for a year. */
-export function featureSourceId(base: string): string {
+/** A color, or an expression that picks one per feature. */
+type Color = string | ExpressionSpecification;
+
+/** The prefix of every map layer and source drawn from a layer's features. */
+function prefix(base: string): string {
   return `${base}-features`;
 }
 
-/** Map layer id of one part. */
-function partId(base: string, part: Part): string {
-  return `${base}-features-${part}`;
+/**
+ * Source id of a part. Parts with the same archive share a source, named
+ * after the first part that reads it.
+ * @param base - Map id of the catalog layer for the year.
+ * @param parts - The layer's parts.
+ * @param part - The part.
+ */
+export function featureSourceId(
+  base: string,
+  parts: CatalogFeatures[],
+  part: CatalogFeatures
+): string {
+  const first = parts.find(entry => entry.url === part.url) ?? part;
+  return parts.indexOf(first) === 0
+    ? prefix(base)
+    : `${prefix(base)}-${first.sourceLayer}`;
 }
 
-/** Every map layer id a layer's features can use, drawn or not. */
-export function featureMapIds(base: string): string[] {
-  return PARTS.map(part => partId(base, part));
+/** One vector source to add for a layer's features. */
+export interface FeatureSource {
+  id: string;
+  url: string;
+  minzoom: number;
+  maxzoom: number;
+}
+
+/**
+ * The vector sources a layer's parts read, one per archive, covering the
+ * zooms of every part that reads it.
+ * @param base - Map id of the catalog layer for the year.
+ * @param parts - The layer's parts.
+ */
+export function featureSources(
+  base: string,
+  parts: CatalogFeatures[]
+): FeatureSource[] {
+  const sources = new Map<string, FeatureSource>();
+  parts.forEach(part => {
+    const id = featureSourceId(base, parts, part);
+    const known = sources.get(id);
+    sources.set(id, {
+      id,
+      url: part.url,
+      minzoom: Math.min(known?.minzoom ?? part.minzoom, part.minzoom),
+      maxzoom: Math.max(known?.maxzoom ?? part.maxzoom, part.maxzoom),
+    });
+  });
+  return [...sources.values()];
+}
+
+/** Map layer id of one drawing of a part. The first part keeps the short id. */
+function partId(
+  base: string,
+  parts: CatalogFeatures[],
+  features: CatalogFeatures,
+  part: Part
+): string {
+  return parts.indexOf(features) <= 0
+    ? `${prefix(base)}-${part}`
+    : `${prefix(base)}-${features.sourceLayer}-${part}`;
+}
+
+/**
+ * Every map layer id drawn from a layer's features that the map holds.
+ * @param map - The map.
+ * @param base - Map id of the catalog layer for the year.
+ */
+export function featureMapIds(map: MapboxMap, base: string): string[] {
+  const start = `${prefix(base)}-`;
+  return (map.getStyle()?.layers ?? [])
+    .map(layer => layer.id)
+    .filter(
+      id => id.startsWith(start) && PARTS.some(part => id.endsWith(`-${part}`))
+    );
+}
+
+/** The id of a feature's group: from its property, or the part's only group. */
+function groupValue(features: CatalogFeatures): ExpressionSpecification {
+  return features.groupProperty
+    ? ['get', features.groupProperty]
+    : ['literal', features.groups[0].id];
+}
+
+/**
+ * A feature's group id.
+ * @param features - The part.
+ * @param properties - The feature's properties.
+ */
+export function featureGroup(
+  features: CatalogFeatures,
+  properties: Record<string, unknown>
+): string {
+  return features.groupProperty
+    ? String(properties[features.groupProperty] ?? '')
+    : features.groups[0].id;
 }
 
 /** Colour of a group on the current basemap. */
@@ -49,7 +144,8 @@ function groupColor(
 export function groupColorExpression(
   features: CatalogFeatures,
   satellite: boolean
-): ExpressionSpecification {
+): Color {
+  if (!features.groupProperty) return groupColor(features.groups[0], satellite);
   return [
     'match',
     ['get', features.groupProperty],
@@ -74,7 +170,8 @@ function shownGroups(features: CatalogFeatures, off: string[]) {
 /**
  * The colour of a dot. A merged dot carries w_<group> for every group among
  * its features and takes the first of them in catalog order that is on.
- * @param features - The catalog features.
+ * A dot without weights takes its own group's colour.
+ * @param features - The part.
  * @param satellite - Whether the satellite basemap is on.
  * @param off - Group ids turned off in the filter.
  */
@@ -82,7 +179,8 @@ export function dotColorExpression(
   features: CatalogFeatures,
   satellite: boolean,
   off: string[] = []
-): ExpressionSpecification {
+): Color {
+  if (!features.groupProperty) return groupColor(features.groups[0], satellite);
   return [
     'case',
     ...shownGroups(features, off).flatMap(group => [
@@ -94,34 +192,56 @@ export function dotColorExpression(
 }
 
 const IS_POINT: ExpressionSpecification = ['==', ['geometry-type'], 'Point'];
+const IS_LINE: ExpressionSpecification = [
+  '==',
+  ['geometry-type'],
+  'LineString',
+];
+const IS_POLYGON: ExpressionSpecification = [
+  '==',
+  ['geometry-type'],
+  'Polygon',
+];
+
+/** The map filters of one part. */
+export interface FeatureFilters {
+  dots: FilterSpecification;
+  fills: FilterSpecification;
+  lines: FilterSpecification;
+  points: FilterSpecification;
+}
 
 /**
  * Map filters that hide the groups turned off. A dot stays while it holds any
- * group that is on; a shape shows only when its own group is on.
- * @param features - The catalog features.
+ * group that is on, or while its own group is on; a shape shows only when its
+ * own group is on.
+ * @param features - The part.
  * @param off - Group ids turned off in the filter.
  */
 export function featureFilters(
   features: CatalogFeatures,
   off: string[] = []
-): {
-  dots: ExpressionSpecification;
-  fills: ExpressionSpecification;
-  points: ExpressionSpecification;
-} {
+): FeatureFilters {
   const shown = shownGroups(features, off).map(group => group.id);
+  const hiding = shown.length < features.groups.length;
   const inShown: ExpressionSpecification = [
     'in',
-    ['get', features.groupProperty],
+    groupValue(features),
     ['literal', shown],
   ];
-  const notPoint: ExpressionSpecification = ['!', IS_POINT];
+  // Without lines, anything that is not a point is a fill, as Energy always drew it.
+  const fill: ExpressionSpecification = features.lineWidth
+    ? IS_POLYGON
+    : ['!', IS_POINT];
+  const keep = (shape: ExpressionSpecification): FilterSpecification =>
+    hiding ? ['all', shape, inShown] : shape;
   return {
-    dots: off.length
-      ? ['all', IS_POINT, ['any', ...shown.map(holds)]]
+    dots: hiding
+      ? ['all', IS_POINT, ['any', ...shown.map(holds), inShown]]
       : IS_POINT,
-    fills: off.length ? ['all', notPoint, inShown] : notPoint,
-    points: off.length ? ['all', IS_POINT, inShown] : IS_POINT,
+    fills: keep(fill),
+    lines: keep(IS_LINE),
+    points: keep(IS_POINT),
   };
 }
 
@@ -135,17 +255,25 @@ export interface FeatureFilterOption {
 /**
  * The filter toggles of a layer's features, one per colour, in catalog order.
  * Groups that share a colour are one toggle, labelled together with their
- * plural labels where set, such as "Other, storage and substations".
- * @param features - The catalog features.
+ * plural labels where set, such as "Other, storage and substations". A part
+ * with toggleEach has one toggle per group.
+ * @param parts - The layer's parts.
  */
 export function featureFilterOptions(
-  features: CatalogFeatures
+  parts: CatalogFeatures[]
 ): FeatureFilterOption[] {
   const byColor = new Map<string, CatalogFeatures['groups']>();
-  features.groups.forEach(group => {
-    byColor.set(group.color, [...(byColor.get(group.color) ?? []), group]);
-  });
-  return [...byColor.entries()].map(([color, groups]) => {
+  parts.forEach(part =>
+    part.groups.forEach(group => {
+      // A part told apart by shape keeps a toggle per group, whatever its colour.
+      const key = part.toggleEach
+        ? `${part.sourceLayer}:${group.id}`
+        : group.color;
+      byColor.set(key, [...(byColor.get(key) ?? []), group]);
+    })
+  );
+  return [...byColor.values()].map(groups => {
+    const color = groups[0].color;
     const named = (group: CatalogFeatures['groups'][number]) =>
       groups.length > 1 ? (group.pluralLabel ?? group.label) : group.label;
     const labels = groups.map((group, index) =>
@@ -159,9 +287,14 @@ export function featureFilterOptions(
   });
 }
 
-/** Paint properties that carry the layer opacity, from 0 to 1, for one part. */
-function opacityPaint(part: Part, opacity: number): Record<string, number> {
-  if (part === 'fill') return { 'fill-opacity': opacity * FILL_OPACITY };
+/** Paint properties that carry the layer opacity, from 0 to 1, for one drawing. */
+function opacityPaint(
+  part: Part,
+  opacity: number,
+  fillOpacity = FILL_OPACITY
+): Record<string, number> {
+  if (part === 'fill') return { 'fill-opacity': opacity * fillOpacity };
+  if (part === 'line') return { 'line-opacity': opacity };
   return { 'circle-opacity': opacity };
 }
 
@@ -169,84 +302,145 @@ function opacityPaint(part: Part, opacity: number): Record<string, number> {
  * Opacity paint for a feature map layer id, or null when the id is not one.
  * @param id - Map layer id.
  * @param opacity - Layer opacity, 0 to 1.
+ * @param parts - The layer's parts, for a part's own fill opacity.
  */
 export function featureOpacityPaint(
   id: string,
-  opacity: number
+  opacity: number,
+  parts: CatalogFeatures[] = []
 ): Record<string, number> | null {
-  const part = PARTS.find(entry => id.endsWith(`-features-${entry}`));
-  return part ? opacityPaint(part, opacity) : null;
+  if (!id.includes('-features-')) return null;
+  const part = PARTS.find(entry => id.endsWith(`-${entry}`));
+  if (!part) return null;
+  const owner = parts.find((entry, index) =>
+    index === 0
+      ? id.endsWith(`-features-${part}`)
+      : id.endsWith(`-features-${entry.sourceLayer}-${part}`)
+  );
+  return opacityPaint(part, opacity, owner?.fillOpacity);
 }
 
 /**
- * Mapbox layers for a catalog layer's features.
+ * Mapbox layers for a catalog layer's features. The first part is drawn on
+ * top, so the layers come last part first.
  * @param base - Map id of the catalog layer for the year.
- * @param features - The catalog features.
+ * @param parts - The layer's parts.
  * @param satellite - Whether the satellite basemap is on.
  * @param opacity - Layer opacity, 0 to 1.
+ * @param off - Group ids turned off in the filter.
  */
 export function featureLayerSpecs(
   base: string,
-  features: CatalogFeatures,
+  parts: CatalogFeatures[],
   satellite: boolean,
   opacity: number,
   off: string[] = []
 ): LayerSpecification[] {
-  const source = featureSourceId(base);
-  const shapesFrom = features.pointMaxZoom + 1;
+  return [...parts]
+    .reverse()
+    .flatMap(features =>
+      partLayerSpecs(base, parts, features, satellite, opacity, off)
+    );
+}
+
+/** The Mapbox layers of one part. */
+function partLayerSpecs(
+  base: string,
+  parts: CatalogFeatures[],
+  features: CatalogFeatures,
+  satellite: boolean,
+  opacity: number,
+  off: string[]
+): LayerSpecification[] {
+  const source = featureSourceId(base, parts, features);
+  const dotted = features.pointMaxZoom !== undefined;
+  const shapesFrom = dotted ? features.pointMaxZoom! + 1 : undefined;
+  const fromShapes = shapesFrom === undefined ? {} : { minzoom: shapesFrom };
   const color = groupColorExpression(features, satellite);
   const filters = featureFilters(features, off);
   const common = { source, 'source-layer': features.sourceLayer };
-  return [
-    {
+  const id = (part: Part) => partId(base, parts, features, part);
+  const specs: Record<string, unknown>[] = [];
+  if (dotted) {
+    specs.push({
       ...common,
-      id: partId(base, 'dots'),
+      id: id('dots'),
       type: 'circle',
       maxzoom: shapesFrom,
       filter: filters.dots,
       paint: {
         'circle-color': dotColorExpression(features, satellite, off),
-        'circle-radius': 2,
+        'circle-radius': features.dotRadius ?? DOT_RADIUS,
         'circle-stroke-width': 0,
         ...opacityPaint('dots', opacity),
       },
+    });
+  }
+  specs.push({
+    ...common,
+    ...fromShapes,
+    id: id('fill'),
+    type: 'fill',
+    filter: filters.fills,
+    paint: {
+      'fill-color': color,
+      ...opacityPaint('fill', opacity, features.fillOpacity),
     },
-    {
+  });
+  if (features.lineWidth) {
+    specs.push({
       ...common,
-      id: partId(base, 'fill'),
-      type: 'fill',
-      minzoom: shapesFrom,
-      filter: filters.fills,
-      paint: { 'fill-color': color, ...opacityPaint('fill', opacity) },
-    },
-    {
-      ...common,
-      id: partId(base, 'points'),
-      type: 'circle',
-      minzoom: shapesFrom,
-      filter: filters.points,
+      id: id('line'),
+      type: 'line',
+      filter: filters.lines,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'circle-color': color,
-        // Grows with zoom, so a turbine or point site is easy to see and click.
-        'circle-radius': [
+        'line-color': color,
+        'line-width': [
           'interpolate',
           ['linear'],
           ['zoom'],
-          shapesFrom,
-          4,
-          14,
-          7,
+          ...features.lineWidth.flat(),
         ],
-        'circle-stroke-width': 0,
-        ...opacityPaint('points', opacity),
+        ...opacityPaint('line', opacity),
       },
+    });
+  }
+  specs.push({
+    ...common,
+    ...fromShapes,
+    id: id('points'),
+    type: 'circle',
+    filter: filters.points,
+    paint: {
+      'circle-color': color,
+      // Grows with zoom, so a turbine or point site is easy to see and click.
+      // A part drawn as shapes at every zoom starts as small as a dot.
+      'circle-radius':
+        shapesFrom === undefined
+          ? [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              features.minzoom,
+              features.dotRadius ?? DOT_RADIUS,
+              cardMinZoom(features),
+              4,
+              14,
+              7,
+            ]
+          : ['interpolate', ['linear'], ['zoom'], shapesFrom, 4, 14, 7],
+      'circle-stroke-width': 0,
+      ...opacityPaint('points', opacity),
     },
-  ] as LayerSpecification[];
+  });
+  return specs as unknown as LayerSpecification[];
 }
 
-/** A clicked feature: the catalog layer it belongs to and its properties. */
+/** A clicked feature: the catalog layer and source layer it belongs to, and its properties. */
 export interface FeatureHit {
   base: string;
+  sourceLayer: string;
   properties: Record<string, unknown>;
 }
 
@@ -254,31 +448,34 @@ export interface FeatureHit {
  * Apply a changed filter to a layer's drawn features.
  * @param map - The map.
  * @param base - Map id of the catalog layer for the year.
- * @param features - The catalog features.
+ * @param parts - The layer's parts.
  * @param satellite - Whether the satellite basemap is on.
  * @param off - Group ids turned off in the filter.
  */
 export function applyFeatureFilter(
   map: MapboxMap,
   base: string,
-  features: CatalogFeatures,
+  parts: CatalogFeatures[],
   satellite: boolean,
   off: string[]
 ) {
-  const filters = featureFilters(features, off);
-  const dots = partId(base, 'dots');
-  if (map.getLayer(dots)) {
-    map.setFilter(dots, filters.dots);
-    map.setPaintProperty(
-      dots,
-      'circle-color',
-      dotColorExpression(features, satellite, off)
-    );
-  }
-  const fill = partId(base, 'fill');
-  if (map.getLayer(fill)) map.setFilter(fill, filters.fills);
-  const points = partId(base, 'points');
-  if (map.getLayer(points)) map.setFilter(points, filters.points);
+  parts.forEach(features => {
+    const filters = featureFilters(features, off);
+    const id = (part: Part) => partId(base, parts, features, part);
+    if (map.getLayer(id('dots'))) {
+      map.setFilter(id('dots'), filters.dots);
+      map.setPaintProperty(
+        id('dots'),
+        'circle-color',
+        dotColorExpression(features, satellite, off)
+      );
+    }
+    if (map.getLayer(id('fill'))) map.setFilter(id('fill'), filters.fills);
+    if (map.getLayer(id('line'))) map.setFilter(id('line'), filters.lines);
+    if (map.getLayer(id('points'))) {
+      map.setFilter(id('points'), filters.points);
+    }
+  });
 }
 
 /**
@@ -288,10 +485,13 @@ export function applyFeatureFilter(
  * @param point - The point, in pixels.
  */
 export function featureAt(map: MapboxMap, point: PointLike): FeatureHit | null {
-  const suffixes = CLICKABLE.map(part => `-features-${part}`);
   const layers = (map.getStyle()?.layers ?? [])
     .map(layer => layer.id)
-    .filter(id => suffixes.some(suffix => id.endsWith(suffix)));
+    .filter(
+      id =>
+        id.includes('-features-') &&
+        CLICKABLE.some(part => id.endsWith(`-${part}`))
+    );
   if (!layers.length) return null;
   const [x, y] = Array.isArray(point) ? point : [point.x, point.y];
   const hit =
@@ -305,10 +505,85 @@ export function featureAt(map: MapboxMap, point: PointLike): FeatureHit | null {
     )[0];
   if (!hit?.layer) return null;
   return {
-    base: hit.layer.id.replace(/-features-[a-z]+$/, ''),
+    base: hit.layer.id.replace(/-features-.*$/, ''),
+    sourceLayer: hit.sourceLayer ?? '',
     properties: { ...(hit.properties ?? {}) },
   };
 }
+
+/**
+ * The part a hit belongs to.
+ * @param parts - The layer's parts.
+ * @param hit - The hit.
+ */
+export function hitPart(
+  parts: CatalogFeatures[],
+  hit: Pick<FeatureHit, 'sourceLayer'>
+): CatalogFeatures | undefined {
+  return parts.find(part => part.sourceLayer === hit.sourceLayer);
+}
+
+/**
+ * The first zoom a click on the part opens a card.
+ * @param features - The part.
+ */
+export function cardMinZoom(features: CatalogFeatures): number {
+  return (
+    features.cardMinZoom ??
+    (features.pointMaxZoom !== undefined
+      ? features.pointMaxZoom + 1
+      : features.minzoom)
+  );
+}
+
+/**
+ * Whether a feature only stands for another: it carries the part's ref
+ * property and nothing but the properties ref.with names.
+ * @param features - The part.
+ * @param properties - The feature's properties.
+ */
+export function standsFor(
+  features: CatalogFeatures,
+  properties: Record<string, unknown>
+): boolean {
+  const ref = features.card.ref;
+  if (!ref || properties[ref.property] === undefined) return false;
+  const allowed = new Set([ref.property, ...(ref.with ?? [])]);
+  return Object.keys(properties).every(key => allowed.has(key));
+}
+
+/**
+ * The feature a reference stands for, among the loaded tiles of every part
+ * that has the same ref property. Null when none is loaded.
+ * @param map - The map.
+ * @param base - Map id of the catalog layer for the year.
+ * @param parts - The layer's parts.
+ * @param property - The ref property.
+ * @param value - Its value.
+ */
+export function referencedFeature(
+  map: MapboxMap,
+  base: string,
+  parts: CatalogFeatures[],
+  property: string,
+  value: unknown
+): { part: CatalogFeatures; properties: Record<string, unknown> } | null {
+  for (const part of parts) {
+    if (part.card.ref?.property !== property) continue;
+    const found = map
+      .querySourceFeatures(featureSourceId(base, parts, part), {
+        sourceLayer: part.sourceLayer,
+        filter: ['==', ['get', property], value as string | number],
+      })
+      .map(feature => ({ ...(feature.properties ?? {}) }))
+      .find(properties => !standsFor(part, properties));
+    if (found) return { part, properties: found };
+  }
+  return null;
+}
+
+/** The text of the card's link to the OpenStreetMap feature. */
+export const OSM_LINK_LABEL = 'OpenStreetMap';
 
 /** One filled row of a feature card. */
 export interface FeatureCardRow {
@@ -338,6 +613,23 @@ export function formatArea(m2: number): string {
 }
 
 /**
+ * A number with fewer decimals as it grows, and a unit after it.
+ * Small numbers keep three significant digits, so 0.004 is not shown as 0.
+ * @param value - The number.
+ * @param unit - The unit, such as m.
+ */
+export function formatNumber(value: number, unit?: string): string {
+  const size = Math.abs(value);
+  const shown =
+    size > 0 && size < 0.01
+      ? value.toLocaleString('en', { maximumSignificantDigits: 3 })
+      : value.toLocaleString('en', {
+          maximumFractionDigits: size < 10 ? 2 : size < 100 ? 1 : 0,
+        });
+  return unit ? `${shown} ${unit}` : shown;
+}
+
+/**
  * The OpenStreetMap page of an id such as w123.
  * @param id - n, w or r followed by the number.
  */
@@ -348,42 +640,55 @@ export function osmUrl(id: unknown): string | null {
   return `https://www.openstreetmap.org/${kind}/${match[2]}`;
 }
 
+/** One row's value as shown, or null when it has none. */
+function rowValue(
+  row: CatalogFeatureRow,
+  raw: unknown,
+  groupLabel: string | undefined
+): string | null {
+  if (row.format === 'group') return groupLabel ?? text(raw);
+  if (row.format === 'area') {
+    const m2 = Number(raw);
+    return raw !== null && raw !== '' && m2 > 0 ? formatArea(m2) : null;
+  }
+  const shown = text(raw);
+  if (shown === null) return null;
+  if (row.values?.[shown]) return row.values[shown];
+  if (row.unit) {
+    const number = Number(shown);
+    return Number.isFinite(number) ? formatNumber(number, row.unit) : shown;
+  }
+  return shown;
+}
+
 /**
  * The title, rows and link of a feature card. A row without a value, or one
  * that repeats the title or an earlier row, is left out.
- * @param features - The catalog features.
+ * @param features - The part.
  * @param properties - The clicked feature's properties.
  */
 export function featureCard(
   features: CatalogFeatures,
   properties: Record<string, unknown>
 ): FeatureCardContent {
-  const group = features.groups.find(
-    entry => entry.id === properties[features.groupProperty]
-  );
+  const groupId = featureGroup(features, properties);
+  const group = features.groups.find(entry => entry.id === groupId);
   const title =
     text(properties[features.card.title]) ?? group?.label ?? 'Unnamed site';
+  const link = features.card.osmId
+    ? osmUrl(properties[features.card.osmId])
+    : null;
   const rows: FeatureCardRow[] = [];
   features.card.rows.forEach(row => {
-    const raw = properties[row.property];
-    let value: string | null;
-    if (row.format === 'group') value = group?.label ?? text(raw);
-    else if (row.format === 'area') {
-      const m2 = Number(raw);
-      value = raw !== null && raw !== '' && m2 > 0 ? formatArea(m2) : null;
-    } else value = text(raw);
-    // A value that only repeats the title or an earlier row, such as source
-    // "solar" after the group Solar, is left out.
-    const repeats = [title, ...rows.map(shown => shown.value)].some(
+    const value = rowValue(row, properties[row.property], group?.label);
+    // A value that only repeats the title, an earlier row or the link, such as
+    // source "solar" after the group Solar, or OpenStreetMap above its link, is left out.
+    const shownAlready = [title, ...rows.map(shown => shown.value)];
+    if (link) shownAlready.push(OSM_LINK_LABEL);
+    const repeats = shownAlready.some(
       shown => shown.toLowerCase() === value?.toLowerCase()
     );
     if (value && !repeats) rows.push({ label: row.label, value });
   });
-  return {
-    title,
-    rows,
-    osmUrl: features.card.osmId
-      ? osmUrl(properties[features.card.osmId])
-      : null,
-  };
+  return { title, rows, osmUrl: link };
 }

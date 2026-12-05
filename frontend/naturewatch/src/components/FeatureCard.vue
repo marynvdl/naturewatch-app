@@ -2,6 +2,7 @@
 import { nextTick, ref, watch } from 'vue';
 import { X } from '@lucide/vue';
 import type { OpenFeatureCard } from '@/catalog/useFeatureCard';
+import { OSM_LINK_LABEL } from '@/catalog/featureLayers';
 
 const props = defineProps<{ card: OpenFeatureCard }>();
 const emit = defineEmits<{ close: [] }>();
@@ -66,7 +67,7 @@ watch(() => props.card, place, { immediate: true });
       target="_blank"
       rel="noopener"
     >
-      OpenStreetMap
+      {{ OSM_LINK_LABEL }}
     </a>
   </section>
 </template>

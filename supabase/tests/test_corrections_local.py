@@ -93,11 +93,12 @@ class CorrectionsLocalTest(unittest.TestCase):
         value: dict | None = None,
         years: list[int] | None = None,
         user_id: str | None = "admin",
+        layer: str = "cropland",
     ) -> str:
         return self.call(
             "select public.submit_correction(%s, %s, %s::jsonb, %s, %s, %s::jsonb, %s)::text as id",
             (
-                "cropland",
+                layer,
                 "v3",
                 json.dumps(shape),
                 [2024] if years is None else years,
@@ -150,6 +151,17 @@ class CorrectionsLocalTest(unittest.TestCase):
         self.assertIsNone(back["reviewed_by"])
         self.assertIsNone(back["reviewed_at"])
 
+    def test_a_remove_may_name_its_kind(self):
+        correction = self.submit(layer="water", action="remove", value={"kind": "reservoir"})
+        row = self.call(
+            "select layer_id, action, value from public.layer_corrections where id = %s",
+            (correction,),
+        )[0]
+        self.assertEqual(
+            row, {"layer_id": "water", "action": "remove", "value": {"kind": "reservoir"}}
+        )
+        self.assertIsNotNone(self.submit(action="remove"))
+
     def test_others_cannot_submit_review_or_read(self):
         correction = self.submit()
         self.raises(self.errors.InsufficientPrivilege, self.submit, user_id=self.other)
@@ -179,7 +191,7 @@ class CorrectionsLocalTest(unittest.TestCase):
         )
 
     def test_refuses_bad_input(self):
-        self.raises(self.errors.CheckViolation, self.submit, value={"share": 0.4})
+        self.raises(self.errors.CheckViolation, self.submit, value=[0.4])
         self.raises(self.errors.CheckViolation, self.submit, years=[])
         self.raises(self.errors.CheckViolation, self.submit, action="move")
         self.raises(self.errors.InvalidParameterValue, self.submit, shape=BOWTIE)

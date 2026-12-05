@@ -25,8 +25,10 @@ export interface CatalogLayer {
     images?: { visible: string; hidden: string };
   };
   tiles: {
+    /** raster draws url as tiles; vector draws only the features. */
     type: MapLayerType;
-    url: string;
+    /** The raster tiles. A vector layer names its archive in each feature part. */
+    url?: string;
     query?: string;
     /** Highest zoom level the tiles exist for. Beyond it the map enlarges the last level. */
     maxzoom?: number;
@@ -46,9 +48,8 @@ export interface CatalogLayer {
       solidClasses?: { value: number; opacity: number }[];
     };
     sourceLayer?: string;
-    circle?: { radius: number; colorSatellite: string; colorStreets: string };
-    /** A vector archive drawn above the raster while the layer is on. */
-    features?: CatalogFeatures;
+    /** Vector parts drawn above the raster, or alone on a vector layer, while the layer is on. The first part draws on top. */
+    features?: CatalogFeatures[];
   };
   years: {
     available: number[];
@@ -77,43 +78,70 @@ export interface CatalogFeatureRow {
   label: string;
   /** group shows the group's label, area shows square metres as hectares. Leave out to show the value as stored. */
   format?: 'group' | 'area';
+  /** Unit after a number, such as m or MW. */
+  unit?: string;
+  /** Words for stored values, such as gdw → Global Dam Watch. */
+  values?: Record<string, string>;
 }
 
 /**
- * Vector features drawn with a raster layer. To pointMaxZoom each feature is a
- * dot; from the next zoom it is its shape, and a click opens its card.
+ * One part of a layer's vector features: one source layer of a vector archive.
+ * To pointMaxZoom each feature is a dot; after it, its shape. A click from
+ * cardMinZoom opens its card.
  */
 export interface CatalogFeatures {
-  /** One vector PMTiles archive. */
+  /** One vector PMTiles archive. Parts with the same url share a source. */
   url: string;
   sourceLayer: string;
   minzoom: number;
   maxzoom: number;
-  /** Last zoom drawn as dots. A merged dot carries w_<group> for each group it holds. */
-  pointMaxZoom: number;
-  /** Property that holds a feature's group id. */
-  groupProperty: string;
+  /** Last zoom drawn as dots. A merged dot carries w_<group> for each group it holds. Leave out to draw shapes at every zoom. */
+  pointMaxZoom?: number;
+  /** First zoom a click opens a card. Leave out for the zoom after pointMaxZoom, or minzoom. */
+  cardMinZoom?: number;
+  /** Property that holds a feature's group id. Leave out when the part has one group. */
+  groupProperty?: string;
   /** In order of precedence: a merged dot takes the first group it holds. */
   groups: CatalogFeatureGroup[];
+  /** Line width by zoom, as [zoom, px] stops. Lines are drawn only when it is set. */
+  lineWidth?: [number, number][];
+  /** Radius of a dot in px, and of a point while zoomed out. Leave out for 2. */
+  dotRadius?: number;
+  /** Fill opacity at full layer opacity. Leave out for 0.45. */
+  fillOpacity?: number;
+  /** One filter toggle per group, even where groups share a colour, for groups told apart by shape. */
+  toggleEach?: boolean;
   card: {
     /** Property used as the card title. Without a value the title is the group label. */
     title: string;
     rows: CatalogFeatureRow[];
     /** Property holding an OpenStreetMap id such as w123, linked from the card. */
     osmId?: string;
+    /**
+     * A feature that carries only this property and the ones in with stands
+     * for another: its card is that of a feature of the layer with the same value.
+     */
+    ref?: { property: string; with?: string[] };
   };
 }
 
 export type CatalogCorrectionAction = 'remove' | 'add' | 'reclassify';
 
-/** A value asked for on add and reclassify: a share from 0 to 1, or one of the options. */
+/** A value asked for on the actions listed, add and reclassify by default: a share from 0 to 1, or one of the options. */
 export type CatalogCorrectionValue =
-  | { id: string; label: string; kind: 'share'; options?: never }
+  | {
+      id: string;
+      label: string;
+      kind: 'share';
+      options?: never;
+      actions?: CatalogCorrectionAction[];
+    }
   | {
       id: string;
       label: string;
       kind?: never;
-      options: { value: number; label: string }[];
+      options: { value: number | string; label: string }[];
+      actions?: CatalogCorrectionAction[];
     };
 
 /** What an admin can record where the layer is wrong. */

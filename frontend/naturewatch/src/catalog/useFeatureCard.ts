@@ -4,8 +4,13 @@ import { useMeasureStore } from '@/store/MeasureStore';
 import useMapLayerStore from '@/store/MapLayerStore';
 import useTimelineStore from '@/store/TimelineStore';
 import {
+  cardMinZoom,
   featureAt,
   featureCard,
+  featureGroup,
+  hitPart,
+  referencedFeature,
+  standsFor,
   type FeatureCardContent,
 } from '@/catalog/featureLayers';
 
@@ -23,7 +28,7 @@ const TAP_SLOP = 10;
 const TAP_TIME = 500;
 
 /**
- * The card of a clicked catalog feature, such as a power site.
+ * The card of a clicked catalog feature, such as a power site or a dam.
  * A click or tap on a feature opens it. A click elsewhere, a map move,
  * Escape, or turning the layer off closes it.
  * @param readMap - The map, once it exists.
@@ -53,14 +58,34 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
             entry.title + timelineStore.activeYear === hit.base
         )
       : undefined;
-    if (!hit || !layer?.features) {
+    const parts = layer?.features;
+    let part = hit && parts ? hitPart(parts, hit) : undefined;
+    if (!hit || !parts || !part || map.getZoom() < cardMinZoom(part)) {
       close();
       return;
     }
+    let properties = hit.properties;
+    // A wall that only names its Global Dam Watch dam shows that dam's card.
+    if (standsFor(part, properties)) {
+      const ref = part.card.ref!.property;
+      const found = referencedFeature(
+        map,
+        hit.base,
+        parts,
+        ref,
+        properties[ref]
+      );
+      if (!found) {
+        close();
+        return;
+      }
+      part = found.part;
+      properties = found.properties;
+    }
     card.value = {
-      ...featureCard(layer.features, hit.properties),
+      ...featureCard(part, properties),
       base: hit.base,
-      group: String(hit.properties[layer.features.groupProperty] ?? ''),
+      group: featureGroup(part, properties),
       x: point.x,
       y: point.y,
     };

@@ -59,7 +59,7 @@ export function buildMapLayers(source: Catalog): MapLayer[] {
       title: layer.title,
       button_type: display.buttonType,
       group: layer.group,
-      url: tiles.url,
+      url: tiles.url ?? '',
       years_available: [...years.available],
       type: tiles.type,
       visible: false,
@@ -82,11 +82,6 @@ export function buildMapLayers(source: Catalog): MapLayer[] {
     if (tiles.sharePaint) mapLayer.share_paint = tiles.sharePaint;
     if (tiles.sourceLayer) mapLayer.sourceLayer = tiles.sourceLayer;
     if (tiles.features) mapLayer.features = tiles.features;
-    if (tiles.circle) {
-      mapLayer.circle_radius = tiles.circle.radius;
-      mapLayer.layer_color_satellite = tiles.circle.colorSatellite;
-      mapLayer.layer_color_streets = tiles.circle.colorStreets;
-    }
     return mapLayer;
   });
 }

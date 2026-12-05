@@ -536,7 +536,7 @@ Approving copies the text, as the reviewer edited it, into `place_curations.tagl
 | `geom` | geometry(MultiPolygon, 4326) | GiST index. Valid, not empty, at most 5,000 vertices. |
 | `years` | integer[] | Not empty |
 | `action` | text | CHECK in `remove`, `add`, `reclassify` |
-| `value` | jsonb, null | An object, such as `{"share": 0.5}` or `{"level": 3, "surface": 1}`. Null for `remove`. |
+| `value` | jsonb, null | An object of the values the catalog asks for on the action, such as `{"share": 0.5}`, `{"level": 3, "surface": 1}`, or `{"kind": "reservoir"}` on a Water remove. Null when the action asks for none. |
 | `note` | text, null | At most 1,000 characters |
 | `photo_paths` | text[] | Object paths in the private Storage bucket `correction-photos` |
 | `review_status` | text | CHECK in `submitted`, `approved`, `rejected`. Default `submitted`. Index with `layer_id`. |

@@ -1,2 +1,2 @@
-export type MapLayerType = 'raster' | 'line' | 'circle';
+export type MapLayerType = 'raster' | 'line' | 'vector';
 export type MapLayerButtonType = 'big' | 'small';

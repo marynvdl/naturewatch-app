@@ -2,6 +2,7 @@ import type { MultiPolygon, Polygon } from 'geojson';
 import { placesClient } from '@/places/api';
 import { EXTENSIONS, fileSha256, uploadProblem } from '@/places/images';
 import type { CatalogCorrectionAction } from '@/catalog/types';
+import type { CorrectionValue } from '@/corrections/form';
 
 /** A correction as the form sends it. */
 export interface CorrectionInput {
@@ -10,7 +11,7 @@ export interface CorrectionInput {
   polygon: Polygon;
   years: number[];
   action: CatalogCorrectionAction;
-  value: Record<string, number> | null;
+  value: CorrectionValue | null;
   note: string | null;
 }
 
@@ -53,7 +54,7 @@ export interface StoredCorrection {
   layerVersion: string | null;
   years: number[];
   action: CatalogCorrectionAction;
-  value: Record<string, number> | null;
+  value: CorrectionValue | null;
   note: string | null;
   photoPaths: string[];
   status: CorrectionStatus;
@@ -74,7 +75,7 @@ interface CorrectionRow {
   layer_version: string | null;
   years: number[];
   action: CatalogCorrectionAction;
-  value: Record<string, number> | null;
+  value: CorrectionValue | null;
   note: string | null;
   photo_paths: string[] | null;
   review_status: CorrectionStatus;

@@ -16,6 +16,7 @@ import {
   shareRasterPaint,
 } from '../rasterColor';
 import { isPmtilesUrl } from '../rasterSource';
+import { cardMinZoom, featureFilterOptions } from '../featureLayers';
 import type { Catalog } from '../types';
 
 describe('layer catalog', () => {
@@ -61,9 +62,8 @@ describe('layer catalog', () => {
     catalog.layers
       .filter(layer => layer.source?.version)
       .forEach(layer => {
-        expect(layer.tiles.url, layer.id).toContain(
-          `/${layer.source?.version}/`
-        );
+        const url = layer.tiles.url ?? layer.tiles.features?.[0]?.url;
+        expect(url, layer.id).toContain(`/${layer.source?.version}/`);
       });
   });
 
@@ -181,8 +181,8 @@ describe('layer catalog', () => {
       'cropland',
       'roads',
       'energy',
+      'water',
       'rivers',
-      'dams',
     ]);
     expect(interest).toEqual(['tree-height']);
     catalog.layers.forEach(layer => {
@@ -432,8 +432,10 @@ describe('layer catalog', () => {
     expect(others).not.toContain(spec.color);
     expect(others).not.toContain(spec.colorSatellite);
 
-    const features = layer?.tiles.features;
-    if (!features) throw new Error('energy has no features');
+    const parts = layer?.tiles.features;
+    if (!parts) throw new Error('energy has no features');
+    expect(parts).toHaveLength(1);
+    const features = parts[0];
     expect(features).toMatchObject({
       url: 'https://storage.googleapis.com/nature-watch-tiles/energy/2026-10/v1/power-sites.pmtiles',
       sourceLayer: 'sites',
@@ -475,7 +477,7 @@ describe('layer catalog', () => {
       entry => entry.title === 'Energy'
     );
     expect(mapLayer?.share_paint).toEqual(spec);
-    expect(mapLayer?.features).toEqual(features);
+    expect(mapLayer?.features).toEqual(parts);
     const card = buildInfoCards(catalog).find(
       entry => entry.title === 'Energy'
     );
@@ -496,11 +498,129 @@ describe('layer catalog', () => {
     const energy = (source: Catalog) =>
       source.layers.find(entry => entry.id === 'energy')!;
     const noGroups = copy();
-    delete (energy(noGroups).tiles.features as { groups?: unknown }).groups;
+    delete (energy(noGroups).tiles.features![0] as { groups?: unknown }).groups;
     expect(validate(noGroups)).toBe(false);
     const badColour = copy();
-    energy(badColour).tiles.features!.groups[0].color = 'black';
+    energy(badColour).tiles.features![0].groups[0].color = 'black';
     expect(validate(badColour)).toBe(false);
+    const water = (source: Catalog) =>
+      source.layers.find(entry => entry.id === 'water')!;
+    const noParts = copy();
+    delete water(noParts).tiles.features;
+    expect(validate(noParts)).toBe(false);
+    const badWidth = copy();
+    water(badWidth).tiles.features![0].lineWidth = [[10, 2]];
+    expect(validate(badWidth)).toBe(false);
+  });
+
+  it('draws water from one vector archive in three parts', () => {
+    const layer = catalog.layers.find(entry => entry.id === 'water');
+    // Titled Dams on the map; the id stays water, as stored corrections name it
+    expect(layer?.title).toBe('Dams');
+    expect(layer?.group).toBe('threats');
+    expect(layer?.status).toBe('published');
+    expect(layer?.display.icon).toBe('mdi-waves');
+    expect(layer?.years).toEqual({ available: [2025], meaning: 'snapshot' });
+    expect(layer?.display.tooltip).toContain('Global Dam Watch v1.0');
+    expect(layer?.display.tooltip).toContain('2026-10-21.0');
+    expect(layer?.tiles.type).toBe('vector');
+    expect(layer?.tiles.url).toBeUndefined();
+    const parts = layer?.tiles.features ?? [];
+    const url =
+      'https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v3/water.pmtiles';
+    parts.forEach(part => expect(part.url).toBe(url));
+    // The first part draws on top: dams above reservoirs above works
+    expect(parts.map(part => part.sourceLayer)).toEqual([
+      'dams',
+      'reservoirs',
+      'works',
+    ]);
+    const [dams, reservoirs, works] = parts;
+    // Dams are dots to zoom 9 and shapes after; reservoirs and works are shapes at every zoom
+    expect(dams).toMatchObject({ minzoom: 2, maxzoom: 13, pointMaxZoom: 9 });
+    expect(cardMinZoom(dams)).toBe(10);
+    expect(reservoirs.pointMaxZoom).toBeUndefined();
+    expect(cardMinZoom(reservoirs)).toBe(10);
+    expect(works).toMatchObject({ minzoom: 6, groupProperty: 'kind' });
+    expect(cardMinZoom(works)).toBe(10);
+    expect(dams.lineWidth).toBeDefined();
+    expect(works.lineWidth).toBeDefined();
+    expect(reservoirs.lineWidth).toBeUndefined();
+    expect(parts.flatMap(part => part.groups.map(group => group.id))).toEqual([
+      'dam',
+      'reservoir',
+      'canal',
+      'weir',
+      'pipeline',
+      'wastewater',
+    ]);
+    // One blue for every kind, told apart by shape, with a toggle per kind
+    const colors = parts.flatMap(part => part.groups.map(group => group.color));
+    expect(new Set(colors)).toEqual(new Set(['#3182bd']));
+    parts.forEach(part => {
+      expect(part.toggleEach).toBe(true);
+      // Half a pixel smaller than Energy's dots
+      expect(part.dotRadius).toBe(1.5);
+    });
+    expect(featureFilterOptions(parts).map(option => option.label)).toEqual([
+      'Dam',
+      'Reservoir',
+      'Canal',
+      'Weir',
+      'Water pipeline',
+      'Wastewater pond',
+    ]);
+    // Dams and reservoirs share one card; a wall that names only its dam borrows it
+    expect(dams.card).toEqual(reservoirs.card);
+    expect(dams.card.ref).toEqual({ property: 'gdw_id', with: ['source'] });
+    expect(dams.card.rows.map(row => row.property)).toEqual([
+      'kind',
+      'alt_name',
+      'reservoir',
+      'river',
+      'country',
+      'year',
+      'start_date',
+      'height_m',
+      'length_m',
+      'area_km2',
+      'capacity_mcm',
+      'power_mw',
+      'main_use',
+      'operator',
+      'source',
+    ]);
+    expect(works.card.rows.map(row => row.property)).toEqual([
+      'kind',
+      'operator',
+      'usage',
+      'location',
+    ]);
+    [dams, works].forEach(part => {
+      expect(part.card.title).toBe('name');
+      expect(part.card.osmId).toBe('osm_id');
+    });
+
+    const mapLayer = buildMapLayers(catalog).find(
+      entry => entry.title === 'Dams'
+    );
+    expect(mapLayer?.type).toBe('vector');
+    expect(mapLayer?.url).toBe('');
+    expect(mapLayer?.features).toEqual(parts);
+    const card = buildInfoCards(catalog).find(entry => entry.title === 'Dams');
+    expect(card?.subtitle).toContain('Global Dam Watch v1.0');
+    expect(card?.subtitle).toContain('2026-10-21.0');
+    expect(card?.content).toContain('CC BY 4.0');
+    expect(card?.content).toContain('OpenStreetMap contributors');
+    expect(card?.content).toContain('ODbL');
+  });
+
+  it('has no Dams layer or circle tiles left', () => {
+    expect(catalog.layers.map(layer => layer.id)).not.toContain('dams');
+    expect(JSON.stringify(rawCatalog)).not.toContain('dam-test-tiles');
+    catalog.layers.forEach(layer => {
+      expect(layer.tiles.type, layer.id).not.toBe('circle');
+    });
   });
 
   it('paints built share graded at every zoom from the buildings archive', () => {
@@ -582,15 +702,42 @@ describe('layer corrections', () => {
     });
   });
 
-  it('asks for values only when an action other than remove is listed', () => {
+  it('asks for values only on actions the layer lists', () => {
     layers.forEach(layer => {
       const block = layer.corrections;
       if (!block?.values) return;
-      expect(
-        block.actions.some(action => action !== 'remove'),
-        layer.id
-      ).toBe(true);
+      block.values.forEach(value => {
+        const asked = value.actions ?? ['add', 'reclassify'];
+        expect(
+          asked.some(action => block.actions.includes(action)),
+          `${layer.id}.${value.id}`
+        ).toBe(true);
+      });
     });
+  });
+
+  it('asks for the kind of water on remove and add, and nothing on remove elsewhere', () => {
+    const water = layers.find(layer => layer.id === 'water');
+    expect(water?.corrections?.actions).toEqual(['remove', 'add']);
+    const kind = water?.corrections?.values?.[0];
+    expect(kind?.id).toBe('kind');
+    expect(kind?.actions).toEqual(['remove', 'add']);
+    // The kind names of the dams and water-works sprouts
+    expect(kind?.options?.map(option => option.value)).toEqual([
+      'reservoir',
+      'dam',
+      'canal',
+      'weir',
+      'pipeline',
+      'wastewater',
+    ]);
+    layers
+      .filter(layer => layer.id !== 'water')
+      .forEach(layer => {
+        (layer.corrections?.values ?? []).forEach(value => {
+          expect(value.actions, layer.id).toBeUndefined();
+        });
+      });
   });
 
   it('keeps value ids and option values unique', () => {

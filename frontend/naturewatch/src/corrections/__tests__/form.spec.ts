@@ -4,6 +4,7 @@ import { catalog } from '@/catalog';
 import {
   FIRST_CORRECTION_YEAR,
   MAX_CORRECTION_VERTICES,
+  askedValues,
   buildValue,
   correctableLayers,
   defaultYear,
@@ -76,6 +77,21 @@ describe('correction form helpers', () => {
     expect(buildValue(roads, 'add', { level: 3 })).toBeUndefined();
     expect(buildValue(roads, 'add', { level: 9, surface: 1 })).toBeUndefined();
     expect(buildValue(layer('fire').corrections!, 'add', {})).toBeNull();
+  });
+
+  it('asks water for the kind on remove and add, as its name', () => {
+    const water = layer('water').corrections!;
+    expect(askedValues(water, 'remove').map(field => field.id)).toEqual([
+      'kind',
+    ]);
+    expect(askedValues(water, 'add').map(field => field.id)).toEqual(['kind']);
+    expect(askedValues(layer('roads').corrections!, 'remove')).toEqual([]);
+    expect(buildValue(water, 'remove', { kind: 'reservoir' })).toEqual({
+      kind: 'reservoir',
+    });
+    expect(buildValue(water, 'remove', {})).toBeUndefined();
+    expect(buildValue(water, 'add', { kind: 'lake' })).toBeUndefined();
+    expect(valueText(water, { kind: 'pipeline' })).toBe('Kind: Water pipeline');
   });
 
   it('refuses a polygon that crosses itself or has too many vertices', () => {
