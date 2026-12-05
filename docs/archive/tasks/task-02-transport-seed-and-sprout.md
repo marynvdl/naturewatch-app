@@ -1,6 +1,6 @@
 # Task 02 — Transport: seed and sprout
 
-Parcel: [Transport](../../parcels/transport.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Transport](../parcels/transport.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. Task 01 is merged.
 

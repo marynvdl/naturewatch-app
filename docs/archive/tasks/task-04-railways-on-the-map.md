@@ -1,6 +1,6 @@
 # Task 04 — Railways on the map
 
-Parcel: [Transport](../parcels/transport.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
+Parcel: [Transport](../parcels/transport.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-app. Start from `develop`. Task 03 is merged in both repos (analysis #55, app #509), and the archive is published.
 
