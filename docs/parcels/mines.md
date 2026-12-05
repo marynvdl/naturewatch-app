@@ -44,7 +44,7 @@ Transport's Batch runs share the 32-CPU quota. Before a Batch run here, check th
 
 - [x] [Task 01 — Mines: recipe and sample](../archive/tasks/task-01-mines-recipe-and-sample.md) — naturewatch-analysis
   - *Goal:* Download the three mine datasets and record their releases, licences, fields and sizes. Check Overture land use for quarry and mine classes and how often each occurs. On the laptop, build a seed, sprout and tile sample for two windows, such as Mpumalanga's coalfields and a copper belt or artisanal gold region. Compare the sources there against imagery, including Xu's years against older imagery. Add the `mines` recipe, answer the open questions with the user, write the expected global cost and stop for approval.
-- [ ] Task 02 — Mines: seed and sprout — naturewatch-analysis
+- [x] [Task 02 — Mines: seed and sprout](../archive/tasks/task-02-mines-seed-and-sprout.md) — naturewatch-analysis
   - *Goal:* After approval, write the seed and the `mines` sprout with its VRT and STAC files, as task 01 prices it. Check the pilot against the sprout VRT before the full run. Record the run cost.
 - [ ] Task 03 — Mines: tiles — naturewatch-analysis
   - *Goal:* After approval, build the archive on the laptop or Batch as task 01 prices it, verify it, upload it with the immutable cache header, and record the run cost.
