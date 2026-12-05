@@ -48,7 +48,7 @@ Water's Batch runs share the 32-CPU quota. Before a Batch run here, check that n
   - *Goal:* List the rail classes and flags in the release and how often each occurs. Add the `railways` recipe. On the laptop, build a seed, sprout and tile sample for two windows, such as Gauteng with its dense network and a remote line such as the Trans-Gabon. Check the sample against imagery. Choose the band layout and whether the tiles are a separate archive or a roads version 2. Write the expected global cost and stop for approval.
 - [x] [Task 02 — Transport: seed and sprout](../archive/tasks/task-02-transport-seed-and-sprout.md) — naturewatch-analysis
   - *Goal:* After approval, write the rail seed and the `railways` sprout with its VRT and STAC files, as task 01 prices it. Check the pilot against the sprout VRT before the full run. Record the run cost.
-- [ ] [Task 03 — Transport: PMTiles](../tasks/task-03-transport-pmtiles.md) — naturewatch-analysis
+- [x] [Task 03 — Transport: PMTiles](../archive/tasks/task-03-transport-pmtiles.md) — naturewatch-analysis
   - *Goal:* After approval, build the archive, verify it, upload it with the immutable cache header, and record the run cost.
 - [ ] Task 04 — Railways on the map — naturewatch-app
   - *Goal:* Add railways to the `roads` layer in `layers.json` and retitle it Transport. Paint rail apart from roads on both basemaps. Update `docs/user/data.md` and `docs/blueprint.md`. Run the catalog tests and a browser check.

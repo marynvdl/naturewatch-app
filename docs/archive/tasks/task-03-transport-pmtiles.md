@@ -1,6 +1,6 @@
 # Task 03 — Transport: PMTiles
 
-Parcel: [Transport](../parcels/transport.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
+Parcel: [Transport](../../parcels/transport.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. Task 02 is merged (analysis #54, app #506).
 
