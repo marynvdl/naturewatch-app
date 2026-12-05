@@ -50,7 +50,7 @@ Water's Batch runs share the 32-CPU quota. Before a Batch run here, check that n
   - *Goal:* After approval, write the rail seed and the `railways` sprout with its VRT and STAC files, as task 01 prices it. Check the pilot against the sprout VRT before the full run. Record the run cost.
 - [x] [Task 03 — Transport: PMTiles](../archive/tasks/task-03-transport-pmtiles.md) — naturewatch-analysis
   - *Goal:* After approval, build the archive, verify it, upload it with the immutable cache header, and record the run cost.
-- [ ] Task 04 — Railways on the map — naturewatch-app
+- [ ] [Task 04 — Railways on the map](../tasks/task-04-railways-on-the-map.md) — naturewatch-app
   - *Goal:* Add railways to the `roads` layer in `layers.json` and retitle it Transport. Paint rail apart from roads on both basemaps. Update `docs/user/data.md` and `docs/blueprint.md`. Run the catalog tests and a browser check.
 
 ## Done when
