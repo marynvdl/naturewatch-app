@@ -4,6 +4,7 @@ import { resolveLayerYear } from '@/catalog';
 import type {
   Catalog,
   CatalogCorrectionAction,
+  CatalogCorrectionValue,
   CatalogCorrections,
   CatalogLayer,
 } from '@/catalog/types';
@@ -98,29 +99,53 @@ export function yearsBetween(
 }
 
 /** What the admin typed or chose for each value: a percent for a share, an option value otherwise. */
-export type ValueInputs = Record<string, number | null | undefined>;
+export type ValueInputs = Record<string, number | string | null | undefined>;
+
+/** A stored correction value: a share, or an option value. */
+export type CorrectionValue = Record<string, number | string>;
+
+/** The actions that ask for a value when the catalog does not say. */
+const VALUE_ACTIONS: CatalogCorrectionAction[] = ['add', 'reclassify'];
+
+/**
+ * The values the form asks for on an action.
+ * @param block - The layer's corrections block.
+ * @param action - The chosen action.
+ * @returns The values whose actions include it: add and reclassify unless a value lists others.
+ */
+export function askedValues(
+  block: CatalogCorrections,
+  action: CatalogCorrectionAction
+): CatalogCorrectionValue[] {
+  return (block.values ?? []).filter(field =>
+    (field.actions ?? VALUE_ACTIONS).includes(action)
+  );
+}
 
 /**
  * The value a correction stores.
  * @param block - The layer's corrections block.
  * @param action - The chosen action.
  * @param inputs - The inputs, by value id.
- * @returns Null for remove or a layer without values, an object when every value is given, or undefined while one is missing.
+ * @returns Null when the action asks for no value, an object when every value is given, or undefined while one is missing.
  */
 export function buildValue(
   block: CatalogCorrections,
   action: CatalogCorrectionAction,
   inputs: ValueInputs
-): Record<string, number> | null | undefined {
-  if (action === 'remove' || !block.values) return null;
-  const value: Record<string, number> = {};
-  for (const field of block.values) {
+): CorrectionValue | null | undefined {
+  const fields = askedValues(block, action);
+  if (fields.length === 0) return null;
+  const value: CorrectionValue = {};
+  for (const field of fields) {
     const input = inputs[field.id];
     if (input === null || input === undefined || Number.isNaN(input)) {
       return undefined;
     }
     if (field.kind === 'share') {
-      if (input < 0 || input > 100) return undefined;
+      if (typeof input !== 'number' || input < 0 || input > 100) {
+        return undefined;
+      }
       value[field.id] = Math.round(input * 10) / 1000;
     } else {
       if (!field.options.some(option => option.value === input)) {
@@ -177,11 +202,11 @@ export function yearsText(years: number[]): string {
  * A stored value as words, with each catalog label.
  * @param block - The layer's corrections block, if the layer is still in the catalog.
  * @param value - The stored value, or null.
- * @returns For example "Cropland share 40%" or "Road level: Primary · Surface: Paved", or empty.
+ * @returns For example "Cropland share 40%", "Road level: Primary · Surface: Paved" or "Kind: Reservoir", or empty.
  */
 export function valueText(
   block: CatalogCorrections | undefined,
-  value: Record<string, number> | null
+  value: CorrectionValue | null
 ): string {
   if (!value) return '';
   return Object.entries(value)
@@ -189,7 +214,7 @@ export function valueText(
       const field = block?.values?.find(item => item.id === id);
       if (!field) return `${id}: ${stored}`;
       if (field.kind === 'share') {
-        return `${field.label} ${Math.round(stored * 1000) / 10}%`;
+        return `${field.label} ${Math.round(Number(stored) * 1000) / 10}%`;
       }
       const option = field.options.find(item => item.value === stored);
       return `${field.label}: ${option?.label ?? stored}`;

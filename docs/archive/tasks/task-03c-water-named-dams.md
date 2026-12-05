@@ -1,6 +1,6 @@
 # Task 03c — Water: dams named but not walled
 
-Parcel: [Water](../../parcels/water.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Water](../parcels/water.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. Task 03b is merged (analysis #51, app #501).
 

@@ -37,7 +37,7 @@ import {
   featureLayerSpecs,
   featureMapIds,
   featureOpacityPaint,
-  featureSourceId,
+  featureSources,
 } from '@/catalog/featureLayers';
 import { useFeatureCard } from '@/catalog/useFeatureCard';
 import FeatureCard from '@/components/FeatureCard.vue';
@@ -243,13 +243,6 @@ function observeLayersPanel() {
 
 watch(drawerVisible, observeLayersPanel, { flush: 'post' });
 
-// Determine layer color to use
-const layerColorKey = computed(() => {
-  return currentBasemap.value.title === 'Satellite'
-    ? 'layer_color_satellite'
-    : 'layer_color_streets';
-});
-
 // Timeline visibility from store
 const timelineVisibility = computed(() => timelineStore.visible);
 const activeYear = computed(() => timelineStore.activeYear);
@@ -393,21 +386,18 @@ function updateLayerOpacityOnMap(
   for (const fullLayerId of rasterMapIds(layerTitle, activeYear.value, map)) {
     const layer = map.getLayer(fullLayerId);
     if (!layer) continue;
-    const featurePaint = featureOpacityPaint(fullLayerId, opacityValue);
+    const parts = mapLayerStore.MapLayers.find(
+      entry => entry.title === layerTitle
+    )?.features;
+    const featurePaint = featureOpacityPaint(fullLayerId, opacityValue, parts);
     if (featurePaint) {
       Object.entries(featurePaint).forEach(([name, value]) =>
         map.setPaintProperty(fullLayerId, name as 'circle-opacity', value)
       );
       continue;
     }
-    let opacityProperty: 'raster-opacity' | 'circle-opacity' | '' = '';
     if (layer.type === 'raster') {
-      opacityProperty = 'raster-opacity';
-    } else if (layer.type === 'circle') {
-      opacityProperty = 'circle-opacity';
-    }
-    if (opacityProperty) {
-      map.setPaintProperty(fullLayerId, opacityProperty, opacityValue);
+      map.setPaintProperty(fullLayerId, 'raster-opacity', opacityValue);
     }
   }
 }
@@ -419,9 +409,10 @@ function rasterMapIds(
   map: mapboxgl.Map
 ): string[] {
   const base = layerTitle + year;
-  return [base, `${base}-solid`, ...featureMapIds(base)].filter(id =>
-    map.getLayer(id)
-  );
+  return [
+    ...[base, `${base}-solid`].filter(id => map.getLayer(id)),
+    ...featureMapIds(map, base),
+  ];
 }
 
 /** Remove the map layers for a catalog layer in a given year. */
@@ -620,7 +611,7 @@ function updateMapLayer(
     if (previousYear) {
       removeRasterLayers(layer.title, previousYear, map);
     }
-  } else if (map.getSource(layer.title + activeYear.value)) {
+  } else {
     removeRasterLayers(layer.title, activeYear.value, map);
   }
 }
@@ -667,31 +658,28 @@ function addSourceToMap(
   map: mapboxgl.Map | null
 ) {
   if (map) {
-    if (layer.type === 'raster') {
-      if (!map?.getSource(layer.title + activeYear.value)) {
-        map.addSource(
-          layer.title + activeYear.value,
-          rasterSourceSpec(layerUrl, layer.max_zoom, layer.tile_size)
-        );
-      }
-      const features = layer.features;
-      const featureSource = featureSourceId(layer.title + activeYear.value);
-      if (features && !map.getSource(featureSource)) {
-        map.addSource(featureSource, {
-          type: 'vector',
-          url: features.url,
-          minzoom: features.minzoom,
-          maxzoom: features.maxzoom,
-        });
-      }
-    } else if (layer.type === 'circle' || layer.type === 'line') {
-      if (!map?.getSource(layer.title + activeYear.value)) {
-        map.addSource(layer.title + activeYear.value, {
-          type: 'vector',
-          url: layerUrl,
-        });
-      }
+    if (
+      layer.type === 'raster' &&
+      !map.getSource(layer.title + activeYear.value)
+    ) {
+      map.addSource(
+        layer.title + activeYear.value,
+        rasterSourceSpec(layerUrl, layer.max_zoom, layer.tile_size)
+      );
+    } else if (
+      layer.type === 'line' &&
+      !map.getSource(layer.title + activeYear.value)
+    ) {
+      map.addSource(layer.title + activeYear.value, {
+        type: 'vector',
+        url: layerUrl,
+      });
     }
+    featureSources(layer.title + activeYear.value, layer.features ?? [])
+      .filter(source => !map.getSource(source.id))
+      .forEach(({ id, ...source }) =>
+        map.addSource(id, { type: 'vector', ...source })
+      );
   }
 }
 
@@ -769,33 +757,6 @@ function addLayerToMap(layer: MapLayer, map: mapboxgl.Map | null) {
         if (onStandard) spec.slot = 'middle';
         map.addLayer(spec, onStandard ? undefined : firstLineId);
       });
-      // Features draw above the raster, below the place boundaries.
-      if (layer.features) {
-        featureLayerSpecs(
-          layerId,
-          layer.features,
-          currentBasemap.value.title === 'Satellite',
-          currentOpacity,
-          layer.feature_groups_off ?? []
-        ).forEach(spec => {
-          if (onStandard) spec.slot = 'middle';
-          map.addLayer(spec, onStandard ? undefined : firstLabelId);
-        });
-      }
-    } else if (layer.type === 'circle') {
-      const spec: mapboxgl.CircleLayer = {
-        id: layerId,
-        type: layer.type,
-        source: layerId,
-        'source-layer': layer.sourceLayer,
-        paint: {
-          'circle-radius': layer.circle_radius,
-          'circle-color': layer[layerColorKey.value],
-          'circle-opacity': currentOpacity, // Set the opacity here
-        },
-      };
-      if (onStandard) spec.slot = 'middle';
-      map.addLayer(spec, onStandard ? undefined : firstLabelId);
     } else if (layer.type === 'line') {
       // If there are additional paint properties for lines, include them here
       const spec: mapboxgl.LineLayer = {
@@ -809,6 +770,19 @@ function addLayerToMap(layer: MapLayer, map: mapboxgl.Map | null) {
       };
       if (onStandard) spec.slot = 'middle';
       map.addLayer(spec, onStandard ? undefined : firstLineId);
+    }
+    // Features draw above the raster, below the place boundaries.
+    if (layer.features) {
+      featureLayerSpecs(
+        layerId,
+        layer.features,
+        currentBasemap.value.title === 'Satellite',
+        currentOpacity,
+        layer.feature_groups_off ?? []
+      ).forEach(spec => {
+        if (onStandard) spec.slot = 'middle';
+        map.addLayer(spec, onStandard ? undefined : firstLabelId);
+      });
     }
   }
 }

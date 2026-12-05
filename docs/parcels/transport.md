@@ -2,7 +2,7 @@
 
 A [Threat Layers](threat-layers.md) parcel. Railways join roads in the Roads layer, which keeps its id `roads` and is retitled Transport. Rail is drawn distinct from roads.
 
-*Started 27 November 2026 as notes. Defined 4 December 2026, while [Water](water.md) is still running. It is small, so it goes in the gap.*
+*Started 27 November 2026 as notes. Defined 4 December 2026, while [Water](../archive/parcels/water.md) is still running. It is small, so it goes in the gap.*
 
 ## Goal
 

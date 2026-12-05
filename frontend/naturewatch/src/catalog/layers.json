@@ -405,107 +405,109 @@
             }
           ]
         },
-        "features": {
-          "url": "https://storage.googleapis.com/nature-watch-tiles/energy/2026-10/v1/power-sites.pmtiles",
-          "sourceLayer": "sites",
-          "minzoom": 2,
-          "maxzoom": 14,
-          "pointMaxZoom": 9,
-          "groupProperty": "group",
-          "groups": [
-            {
-              "id": "coal",
-              "label": "Coal",
-              "color": "#111111"
-            },
-            {
-              "id": "fossil",
-              "label": "Oil and gas",
-              "color": "#404040"
-            },
-            {
-              "id": "nuclear",
-              "label": "Nuclear",
-              "color": "#707070"
-            },
-            {
-              "id": "bio_waste",
-              "label": "Bioenergy and waste",
-              "color": "#9a9a9a"
-            },
-            {
-              "id": "hydro",
-              "label": "Hydro",
-              "color": "#1f4e79"
-            },
-            {
-              "id": "wind",
-              "label": "Wind",
-              "color": "#4a86c5"
-            },
-            {
-              "id": "solar",
-              "label": "Solar",
-              "color": "#d19a00"
-            },
-            {
-              "id": "other",
-              "label": "Other",
-              "color": "#c4c4c4"
-            },
-            {
-              "id": "storage",
-              "label": "Storage",
-              "color": "#c4c4c4"
-            },
-            {
-              "id": "substation",
-              "label": "Substation",
-              "color": "#c4c4c4",
-              "pluralLabel": "Substations"
-            }
-          ],
-          "card": {
-            "title": "name",
-            "rows": [
+        "features": [
+          {
+            "url": "https://storage.googleapis.com/nature-watch-tiles/energy/2026-10/v1/power-sites.pmtiles",
+            "sourceLayer": "sites",
+            "minzoom": 2,
+            "maxzoom": 14,
+            "pointMaxZoom": 9,
+            "groupProperty": "group",
+            "groups": [
               {
-                "property": "group",
-                "label": "Kind",
-                "format": "group"
+                "id": "coal",
+                "label": "Coal",
+                "color": "#111111"
               },
               {
-                "property": "operator",
-                "label": "Operator"
+                "id": "fossil",
+                "label": "Oil and gas",
+                "color": "#404040"
               },
               {
-                "property": "source",
-                "label": "Energy source"
+                "id": "nuclear",
+                "label": "Nuclear",
+                "color": "#707070"
               },
               {
-                "property": "method",
-                "label": "Method"
+                "id": "bio_waste",
+                "label": "Bioenergy and waste",
+                "color": "#9a9a9a"
               },
               {
-                "property": "output",
-                "label": "Output"
+                "id": "hydro",
+                "label": "Hydro",
+                "color": "#1f4e79"
               },
               {
-                "property": "voltage",
-                "label": "Voltage"
+                "id": "wind",
+                "label": "Wind",
+                "color": "#4a86c5"
               },
               {
-                "property": "start_date",
-                "label": "Start date"
+                "id": "solar",
+                "label": "Solar",
+                "color": "#d19a00"
               },
               {
-                "property": "area_m2",
-                "label": "Area",
-                "format": "area"
+                "id": "other",
+                "label": "Other",
+                "color": "#c4c4c4"
+              },
+              {
+                "id": "storage",
+                "label": "Storage",
+                "color": "#c4c4c4"
+              },
+              {
+                "id": "substation",
+                "label": "Substation",
+                "color": "#c4c4c4",
+                "pluralLabel": "Substations"
               }
             ],
-            "osmId": "osm_id"
+            "card": {
+              "title": "name",
+              "rows": [
+                {
+                  "property": "group",
+                  "label": "Kind",
+                  "format": "group"
+                },
+                {
+                  "property": "operator",
+                  "label": "Operator"
+                },
+                {
+                  "property": "source",
+                  "label": "Energy source"
+                },
+                {
+                  "property": "method",
+                  "label": "Method"
+                },
+                {
+                  "property": "output",
+                  "label": "Output"
+                },
+                {
+                  "property": "voltage",
+                  "label": "Voltage"
+                },
+                {
+                  "property": "start_date",
+                  "label": "Start date"
+                },
+                {
+                  "property": "area_m2",
+                  "label": "Area",
+                  "format": "area"
+                }
+              ],
+              "osmId": "osm_id"
+            }
           }
-        }
+        ]
       },
       "years": {
         "available": [2025],
@@ -522,6 +524,335 @@
       },
       "corrections": {
         "actions": ["remove", "add"]
+      }
+    },
+    {
+      "id": "water",
+      "title": "Dams",
+      "group": "threats",
+      "status": "published",
+      "display": {
+        "buttonType": "small",
+        "icon": "mdi-waves",
+        "color": "#3182bd",
+        "tooltip": "Global Dam Watch v1.0, Overture 2026-10-21.0"
+      },
+      "tiles": {
+        "type": "vector",
+        "features": [
+          {
+            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v3/water.pmtiles",
+            "sourceLayer": "dams",
+            "toggleEach": true,
+            "dotRadius": 1.5,
+            "minzoom": 2,
+            "maxzoom": 13,
+            "pointMaxZoom": 9,
+            "groups": [
+              {
+                "id": "dam",
+                "label": "Dam",
+                "pluralLabel": "Dams",
+                "color": "#3182bd"
+              }
+            ],
+            "lineWidth": [
+              [10, 2],
+              [13, 4]
+            ],
+            "card": {
+              "title": "name",
+              "rows": [
+                {
+                  "property": "kind",
+                  "label": "Kind",
+                  "format": "group"
+                },
+                {
+                  "property": "alt_name",
+                  "label": "Other name"
+                },
+                {
+                  "property": "reservoir",
+                  "label": "Reservoir"
+                },
+                {
+                  "property": "river",
+                  "label": "River"
+                },
+                {
+                  "property": "country",
+                  "label": "Country"
+                },
+                {
+                  "property": "year",
+                  "label": "Year built"
+                },
+                {
+                  "property": "start_date",
+                  "label": "Start date"
+                },
+                {
+                  "property": "height_m",
+                  "label": "Height",
+                  "unit": "m"
+                },
+                {
+                  "property": "length_m",
+                  "label": "Length",
+                  "unit": "m"
+                },
+                {
+                  "property": "area_km2",
+                  "label": "Area",
+                  "unit": "km²"
+                },
+                {
+                  "property": "capacity_mcm",
+                  "label": "Capacity",
+                  "unit": "million m³"
+                },
+                {
+                  "property": "power_mw",
+                  "label": "Power",
+                  "unit": "MW"
+                },
+                {
+                  "property": "main_use",
+                  "label": "Main use"
+                },
+                {
+                  "property": "operator",
+                  "label": "Operator"
+                },
+                {
+                  "property": "source",
+                  "label": "Source",
+                  "values": {
+                    "gdw": "Global Dam Watch",
+                    "osm": "OpenStreetMap"
+                  }
+                }
+              ],
+              "osmId": "osm_id",
+              "ref": {
+                "property": "gdw_id",
+                "with": ["source"]
+              }
+            }
+          },
+          {
+            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v3/water.pmtiles",
+            "sourceLayer": "reservoirs",
+            "toggleEach": true,
+            "dotRadius": 1.5,
+            "minzoom": 2,
+            "maxzoom": 13,
+            "cardMinZoom": 10,
+            "groups": [
+              {
+                "id": "reservoir",
+                "label": "Reservoir",
+                "pluralLabel": "Reservoirs",
+                "color": "#3182bd"
+              }
+            ],
+            "fillOpacity": 0.75,
+            "card": {
+              "title": "name",
+              "rows": [
+                {
+                  "property": "kind",
+                  "label": "Kind",
+                  "format": "group"
+                },
+                {
+                  "property": "alt_name",
+                  "label": "Other name"
+                },
+                {
+                  "property": "reservoir",
+                  "label": "Reservoir"
+                },
+                {
+                  "property": "river",
+                  "label": "River"
+                },
+                {
+                  "property": "country",
+                  "label": "Country"
+                },
+                {
+                  "property": "year",
+                  "label": "Year built"
+                },
+                {
+                  "property": "start_date",
+                  "label": "Start date"
+                },
+                {
+                  "property": "height_m",
+                  "label": "Height",
+                  "unit": "m"
+                },
+                {
+                  "property": "length_m",
+                  "label": "Length",
+                  "unit": "m"
+                },
+                {
+                  "property": "area_km2",
+                  "label": "Area",
+                  "unit": "km²"
+                },
+                {
+                  "property": "capacity_mcm",
+                  "label": "Capacity",
+                  "unit": "million m³"
+                },
+                {
+                  "property": "power_mw",
+                  "label": "Power",
+                  "unit": "MW"
+                },
+                {
+                  "property": "main_use",
+                  "label": "Main use"
+                },
+                {
+                  "property": "operator",
+                  "label": "Operator"
+                },
+                {
+                  "property": "source",
+                  "label": "Source",
+                  "values": {
+                    "gdw": "Global Dam Watch",
+                    "osm": "OpenStreetMap"
+                  }
+                }
+              ],
+              "osmId": "osm_id",
+              "ref": {
+                "property": "gdw_id",
+                "with": ["source"]
+              }
+            }
+          },
+          {
+            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v3/water.pmtiles",
+            "sourceLayer": "works",
+            "toggleEach": true,
+            "dotRadius": 1.5,
+            "minzoom": 6,
+            "maxzoom": 13,
+            "cardMinZoom": 10,
+            "groupProperty": "kind",
+            "groups": [
+              {
+                "id": "canal",
+                "label": "Canal",
+                "pluralLabel": "Canals",
+                "color": "#3182bd"
+              },
+              {
+                "id": "weir",
+                "label": "Weir",
+                "pluralLabel": "Weirs",
+                "color": "#3182bd"
+              },
+              {
+                "id": "pipeline",
+                "label": "Water pipeline",
+                "pluralLabel": "Water pipelines",
+                "color": "#3182bd"
+              },
+              {
+                "id": "wastewater",
+                "label": "Wastewater pond",
+                "pluralLabel": "Wastewater ponds",
+                "color": "#3182bd"
+              }
+            ],
+            "lineWidth": [
+              [6, 0.6],
+              [12, 2.5]
+            ],
+            "fillOpacity": 0.8,
+            "card": {
+              "title": "name",
+              "rows": [
+                {
+                  "property": "kind",
+                  "label": "Kind",
+                  "format": "group"
+                },
+                {
+                  "property": "operator",
+                  "label": "Operator"
+                },
+                {
+                  "property": "usage",
+                  "label": "Usage"
+                },
+                {
+                  "property": "location",
+                  "label": "Location"
+                }
+              ],
+              "osmId": "osm_id"
+            }
+          }
+        ]
+      },
+      "years": {
+        "available": [2025],
+        "meaning": "snapshot"
+      },
+      "source": {
+        "name": "Global Dam Watch and Overture Maps base",
+        "version": "v3",
+        "url": "https://www.globaldamwatch.org/"
+      },
+      "info": {
+        "subtitle": "Global Dam Watch v1.0, Overture release 2026-10-21.0",
+        "content": "Dams and the reservoirs behind them from <a href=\"https://www.globaldamwatch.org/\" target=\"_blank\">Global Dam Watch</a> and OpenStreetMap, and canals, weirs, water pipelines and wastewater ponds from the <a href=\"https://docs.overturemaps.org/guides/base/\" target=\"_blank\">Overture Maps base</a> water and infrastructure themes, which come from OpenStreetMap, in one global snapshot. Every kind is drawn in one blue and told apart by its shape. Dams are dots to zoom 9: Global Dam Watch dams from zoom 2 and OpenStreetMap dams from zoom 7. From zoom 10 a dam is drawn as its wall, or as a dot where no wall is mapped. Reservoirs show at every zoom, and water works from zoom 6. Water named as a dam or reservoir counts as a reservoir even where no wall is mapped. Natural lakes that a dam controls, such as Lake Victoria, are not reservoirs. Ditches, drains and pipelines without a tag for water are left out. From zoom 10 a click on a dam, reservoir or water work shows its name, river, year, height, capacity and main use, or its kind and operator, where the sources record them. <b>Kinds</b> in the settings card turns each kind on or off. A timeline year before 2025 does not show this layer.\n    <ul>\n    <li>Dots and walls: dams</li>\n    <li>Filled areas: reservoirs and wastewater ponds</li>\n    <li>Lines: canals, weirs and water pipelines</li>\n    </ul>\n    Global Dam Watch v1.0, Lehner et al. 2024, licence <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>. \u00a9 <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap contributors</a>, Overture Maps Foundation. Licence <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\">ODbL</a>."
+      },
+      "corrections": {
+        "actions": ["remove", "add"],
+        "values": [
+          {
+            "id": "kind",
+            "label": "Kind",
+            "actions": ["remove", "add"],
+            "options": [
+              {
+                "value": "reservoir",
+                "label": "Reservoir"
+              },
+              {
+                "value": "dam",
+                "label": "Dam"
+              },
+              {
+                "value": "canal",
+                "label": "Canal"
+              },
+              {
+                "value": "weir",
+                "label": "Weir"
+              },
+              {
+                "value": "pipeline",
+                "label": "Water pipeline"
+              },
+              {
+                "value": "wastewater",
+                "label": "Wastewater pond"
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -544,38 +875,6 @@
       },
       "years": {
         "available": [2016, 2017, 2018, 2019, 2020, 2021, 2022]
-      }
-    },
-    {
-      "id": "dams",
-      "title": "Dams",
-      "group": "threats",
-      "status": "published",
-      "display": {
-        "buttonType": "small",
-        "icon": "mdi-bridge",
-        "color": "#80a1a8"
-      },
-      "tiles": {
-        "type": "circle",
-        "url": "mapbox://nature-watch.dam-test-tiles",
-        "sourceLayer": "dams",
-        "circle": {
-          "radius": 4,
-          "colorSatellite": "#b7e6f1",
-          "colorStreets": "#5b7378"
-        }
-      },
-      "years": {
-        "available": [2016, 2017, 2018, 2019, 2020, 2021, 2022],
-        "meaning": "static"
-      },
-      "info": {
-        "subtitle": "Same points every year",
-        "content": "The same dam points are drawn for every year from 2016 through 2022. Moving the timeline does not change them. This catalog does not name the source dataset."
-      },
-      "corrections": {
-        "actions": ["remove", "add"]
       }
     },
     {

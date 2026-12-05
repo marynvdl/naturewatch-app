@@ -202,12 +202,33 @@ describe('CorrectionForm', () => {
     expect(sent.note).toBeNull();
   });
 
+  it('asks water for the kind on remove and sends its name', async () => {
+    vi.mocked(submitCorrection).mockResolvedValue({ id: 'new-id' });
+    await mountForm(on('water'), 2025);
+    await act('Remove here');
+    expect(body().find('select[name="value-kind"]').exists()).toBe(true);
+    expect(save().attributes('disabled')).toBeDefined();
+    await choose('value-kind', 'reservoir');
+    await save().trigger('click');
+    await flushPromises();
+    const sent = vi.mocked(submitCorrection).mock.calls[0][0];
+    expect(sent.layerId).toBe('water');
+    expect(sent.action).toBe('remove');
+    expect(sent.value).toEqual({ kind: 'reservoir' });
+  });
+
+  it('asks cropland for nothing on remove', async () => {
+    await mountForm(on('cropland'));
+    await act('Remove here');
+    expect(body().find('.correction-values').exists()).toBe(false);
+  });
+
   it('uploads photos after saving, and counts the ones not added', async () => {
     vi.mocked(submitCorrection).mockResolvedValue({ id: 'new-id' });
     vi.mocked(uploadCorrectionPhoto)
       .mockResolvedValueOnce({ path: 'new-id/one.jpg' })
       .mockResolvedValueOnce({ error: 'Network error' });
-    const form = await mountForm(on('dams'));
+    const form = await mountForm(on('energy'));
     await act('Add here');
     const input = body().get('input[type="file"]');
     const files = [
@@ -236,7 +257,7 @@ describe('CorrectionForm', () => {
     vi.mocked(submitCorrection).mockResolvedValue({
       error: 'The shape is not valid: Self-intersection',
     });
-    const form = await mountForm(on('dams'));
+    const form = await mountForm(on('energy'));
     await act('Add here');
     await save().trigger('click');
     await flushPromises();

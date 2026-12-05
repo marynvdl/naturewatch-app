@@ -1,6 +1,5 @@
 import type { Component } from 'vue';
 import {
-  Bridge,
   Building2,
   Droplets,
   Flame,
@@ -9,6 +8,7 @@ import {
   Shovel,
   Square,
   TreePine,
+  Waves,
   Wheat,
   Zap,
 } from '@lucide/vue';
@@ -26,9 +26,9 @@ const layerIcons: Record<string, Component> = {
   'mdi-shovel': Shovel,
   'mdi-barley': Wheat,
   'mdi-water': Droplets,
-  'mdi-bridge': Bridge,
   'mdi-road-variant': Road,
   'mdi-flash': Zap,
+  'mdi-waves': Waves,
 };
 
 /** Lucide icon for a catalog Material name, when one is mapped. */

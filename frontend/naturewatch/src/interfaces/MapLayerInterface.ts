@@ -11,22 +11,16 @@ export default interface MapLayer {
   group?: string;
   /** Text shown when hovering the layer button */
   tooltip?: string;
-  /** Layer source url */
+  /** Raster tiles url. Empty for a vector layer. */
   url: string;
   /** Years for which layer is available */
   years_available: number[];
   /** How a listed year relates to the timeline. static stays visible for earlier years. */
   year_meaning?: CatalogYearMeaning;
-  /** Layer type: one of raster, line, point */
+  /** Layer type: raster tiles, or vector features only */
   type: MapLayerType;
   /** Source layer from Mapbox */
   sourceLayer?: string;
-  /** Layer hex color for satellite */
-  layer_color_satellite?: string;
-  /** Layer hex color for streets */
-  layer_color_streets?: string;
-  /** Circle radius if point layer */
-  circle_radius?: number;
   /** Layer visible on map */
   visible: boolean;
   /** Layer opacity on map */
@@ -60,8 +54,8 @@ export default interface MapLayer {
     minOpacity?: number;
     solidClasses?: { value: number; opacity: number }[];
   };
-  /** A vector archive drawn above the raster while the layer is on. */
-  features?: CatalogFeatures;
+  /** Vector parts drawn above the raster, or alone, while the layer is on. The first part draws on top. */
+  features?: CatalogFeatures[];
   /** Feature group ids turned off in the settings card. Kept for the session. */
   feature_groups_off?: string[];
 }

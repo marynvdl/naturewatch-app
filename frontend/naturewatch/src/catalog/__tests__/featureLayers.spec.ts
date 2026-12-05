@@ -8,9 +8,13 @@ import {
   featureLayerSpecs,
   featureMapIds,
   featureOpacityPaint,
+  featureSources,
   formatArea,
+  formatNumber,
   groupColorExpression,
   osmUrl,
+  referencedFeature,
+  standsFor,
 } from '../featureLayers';
 import type { CatalogFeatures } from '../types';
 import type * as mapboxgl from 'mapbox-gl';
@@ -67,8 +71,12 @@ describe('feature layers', () => {
   });
 
   it('draws dots to pointMaxZoom and shapes from the next zoom', () => {
-    const specs = featureLayerSpecs('Energy2025', features, false, 0.5);
-    expect(specs.map(spec => spec.id)).toEqual(featureMapIds('Energy2025'));
+    const specs = featureLayerSpecs('Energy2025', [features], false, 0.5);
+    expect(specs.map(spec => spec.id)).toEqual([
+      'Energy2025-features-dots',
+      'Energy2025-features-fill',
+      'Energy2025-features-points',
+    ]);
     const [dots, fill, points] = specs as (mapboxgl.LayerSpecification & {
       minzoom?: number;
       maxzoom?: number;
@@ -122,9 +130,15 @@ describe('feature layers', () => {
 
   it('hides the groups that are off', () => {
     const isPoint = ['==', ['geometry-type'], 'Point'];
+    const inShown = [
+      'in',
+      ['get', 'group'],
+      ['literal', ['coal', 'substation']],
+    ];
     expect(featureFilters(features)).toEqual({
       dots: isPoint,
       fills: ['!', isPoint],
+      lines: ['==', ['geometry-type'], 'LineString'],
       points: isPoint,
     });
     expect(featureFilters(features, ['wind'])).toEqual({
@@ -135,20 +149,14 @@ describe('feature layers', () => {
           'any',
           ['>', ['coalesce', ['get', 'w_coal'], 0], 0],
           ['>', ['coalesce', ['get', 'w_substation'], 0], 0],
+          inShown,
         ],
       ],
-      fills: [
-        'all',
-        ['!', isPoint],
-        ['in', ['get', 'group'], ['literal', ['coal', 'substation']]],
-      ],
-      points: [
-        'all',
-        isPoint,
-        ['in', ['get', 'group'], ['literal', ['coal', 'substation']]],
-      ],
+      fills: ['all', ['!', isPoint], inShown],
+      lines: ['all', ['==', ['geometry-type'], 'LineString'], inShown],
+      points: ['all', isPoint, inShown],
     });
-    const specs = featureLayerSpecs('E', features, false, 1, ['wind']);
+    const specs = featureLayerSpecs('E', [features], false, 1, ['wind']);
     expect(specs.map(spec => (spec as { filter?: unknown }).filter)).toEqual([
       featureFilters(features, ['wind']).dots,
       featureFilters(features, ['wind']).fills,
@@ -171,7 +179,7 @@ describe('feature layers', () => {
         },
       ],
     };
-    expect(featureFilterOptions(shared)).toEqual([
+    expect(featureFilterOptions([shared])).toEqual([
       { label: 'Coal', color: '#111111', ids: ['coal'] },
       { label: 'Wind', color: '#5aa9e6', ids: ['wind'] },
       {
@@ -193,11 +201,16 @@ describe('feature layers', () => {
     expect(featureOpacityPaint('Energy2025-solid', 1)).toBeNull();
   });
 
-  it('finds the clicked feature only on fills and points', () => {
+  it('finds the clicked feature only on fills, lines and points', () => {
     let asked: string[] = [];
     const map = {
       getStyle: () => ({
-        layers: featureMapIds('Energy2025').map(id => ({ id })),
+        layers: [
+          'Energy2025',
+          'Energy2025-features-dots',
+          'Energy2025-features-fill',
+          'Energy2025-features-points',
+        ].map(id => ({ id })),
       }),
       queryRenderedFeatures: (
         _point: unknown,
@@ -207,6 +220,7 @@ describe('feature layers', () => {
         return [
           {
             layer: { id: 'Energy2025-features-points' },
+            sourceLayer: 'sites',
             properties: { name: 'A' },
           },
         ];
@@ -214,6 +228,7 @@ describe('feature layers', () => {
     } as unknown as mapboxgl.Map;
     expect(featureAt(map, [1, 2])).toEqual({
       base: 'Energy2025',
+      sourceLayer: 'sites',
       properties: { name: 'A' },
     });
     expect(asked).toEqual([
@@ -226,7 +241,7 @@ describe('feature layers', () => {
     const asked: unknown[] = [];
     const map = {
       getStyle: () => ({
-        layers: featureMapIds('E').map(id => ({ id })),
+        layers: ['E-features-dots', 'E-features-points'].map(id => ({ id })),
       }),
       queryRenderedFeatures: (geometry: unknown) => {
         asked.push(geometry);
@@ -308,5 +323,292 @@ describe('feature layers', () => {
     expect(osmUrl('n7')).toBe('https://www.openstreetmap.org/node/7');
     expect(osmUrl('r900')).toBe('https://www.openstreetmap.org/relation/900');
     expect(osmUrl(undefined)).toBeNull();
+  });
+
+  describe('water parts', () => {
+    const url = 'https://example.com/water.pmtiles';
+    const card: CatalogFeatures['card'] = {
+      title: 'name',
+      rows: [
+        { property: 'kind', label: 'Kind', format: 'group' },
+        { property: 'height_m', label: 'Height', unit: 'm' },
+        { property: 'capacity_mcm', label: 'Capacity', unit: 'million m³' },
+        {
+          property: 'source',
+          label: 'Source',
+          values: { gdw: 'Global Dam Watch', osm: 'OpenStreetMap' },
+        },
+      ],
+      osmId: 'osm_id',
+      ref: { property: 'gdw_id', with: ['source'] },
+    };
+    const dams: CatalogFeatures = {
+      url,
+      sourceLayer: 'dams',
+      minzoom: 2,
+      maxzoom: 13,
+      pointMaxZoom: 9,
+      groups: [{ id: 'dam', label: 'Dam', color: '#ffcc00' }],
+      lineWidth: [
+        [10, 2],
+        [13, 4],
+      ],
+      card,
+    };
+    const reservoirs: CatalogFeatures = {
+      url,
+      sourceLayer: 'reservoirs',
+      minzoom: 2,
+      maxzoom: 13,
+      cardMinZoom: 10,
+      groups: [{ id: 'reservoir', label: 'Reservoir', color: '#2171b5' }],
+      fillOpacity: 0.75,
+      card,
+    };
+    const works: CatalogFeatures = {
+      url,
+      sourceLayer: 'works',
+      minzoom: 6,
+      maxzoom: 13,
+      groupProperty: 'kind',
+      groups: [
+        { id: 'canal', label: 'Canal', color: '#00bcd4' },
+        { id: 'weir', label: 'Weir', color: '#ffffff' },
+      ],
+      lineWidth: [
+        [6, 0.6],
+        [12, 2.5],
+      ],
+      card: { title: 'name', rows: [] },
+    };
+    const parts = [dams, reservoirs, works];
+    type Spec = mapboxgl.LayerSpecification & {
+      source: string;
+      'source-layer': string;
+      minzoom?: number;
+      maxzoom?: number;
+      filter?: unknown;
+      paint: Record<string, unknown>;
+    };
+
+    it('reads one archive once, over the zooms of every part', () => {
+      expect(featureSources('Water2025', parts)).toEqual([
+        { id: 'Water2025-features', url, minzoom: 2, maxzoom: 13 },
+      ]);
+      expect(
+        featureSources('E', [
+          features,
+          { ...works, url: 'https://example.com/other.pmtiles' },
+        ]).map(source => source.id)
+      ).toEqual(['E-features', 'E-features-works']);
+    });
+
+    it('draws the first part on top, with lines only where a part has a width', () => {
+      const specs = featureLayerSpecs('W', parts, false, 1) as Spec[];
+      expect(specs.map(spec => spec.id)).toEqual([
+        'W-features-works-fill',
+        'W-features-works-line',
+        'W-features-works-points',
+        'W-features-reservoirs-fill',
+        'W-features-reservoirs-points',
+        'W-features-dots',
+        'W-features-fill',
+        'W-features-line',
+        'W-features-points',
+      ]);
+      specs.forEach(spec => expect(spec.source).toBe('W-features'));
+      const byId = new Map(specs.map(spec => [spec.id, spec]));
+      // Dams are dots to zoom 9, then shapes; the others are shapes at every zoom
+      expect(byId.get('W-features-dots')?.maxzoom).toBe(10);
+      expect(byId.get('W-features-fill')?.minzoom).toBe(10);
+      expect(byId.get('W-features-reservoirs-fill')?.minzoom).toBeUndefined();
+      expect(byId.get('W-features-works-line')?.minzoom).toBeUndefined();
+      // A part with lines fills only polygons
+      expect(byId.get('W-features-fill')?.filter).toEqual([
+        '==',
+        ['geometry-type'],
+        'Polygon',
+      ]);
+      const line = byId.get('W-features-works-line')!;
+      expect(line.paint['line-width']).toEqual([
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        6,
+        0.6,
+        12,
+        2.5,
+      ]);
+      expect(line.paint['line-color']).toEqual([
+        'match',
+        ['get', 'kind'],
+        'canal',
+        '#00bcd4',
+        'weir',
+        '#ffffff',
+        '#ffffff',
+      ]);
+      // A part with one group is one colour, and no outline anywhere
+      expect(byId.get('W-features-dots')?.paint['circle-color']).toBe(
+        '#ffcc00'
+      );
+      expect(byId.get('W-features-dots')?.paint['circle-radius']).toBe(2);
+      const small = featureLayerSpecs(
+        'W',
+        [{ ...dams, dotRadius: 1.5 }],
+        false,
+        1
+      ) as Spec[];
+      expect(small[0].paint['circle-radius']).toBe(1.5);
+      expect(byId.get('W-features-reservoirs-fill')?.paint).toEqual({
+        'fill-color': '#2171b5',
+        'fill-opacity': 0.75,
+      });
+      specs
+        .filter(spec => spec.type === 'circle')
+        .forEach(spec => expect(spec.paint['circle-stroke-width']).toBe(0));
+    });
+
+    it('hides a part whose only group is off, and keeps its dots by their own group', () => {
+      const off = featureFilters(dams, ['dam']);
+      const none = ['in', ['literal', 'dam'], ['literal', []]];
+      expect(off.dots).toEqual([
+        'all',
+        ['==', ['geometry-type'], 'Point'],
+        ['any', none],
+      ]);
+      expect(off.lines).toEqual([
+        'all',
+        ['==', ['geometry-type'], 'LineString'],
+        none,
+      ]);
+      // Turning a kind of work off leaves the dams alone
+      expect(featureFilters(dams, ['canal']).dots).toEqual([
+        '==',
+        ['geometry-type'],
+        'Point',
+      ]);
+    });
+
+    it('lists one toggle per kind across the parts', () => {
+      expect(featureFilterOptions(parts).map(option => option.ids)).toEqual([
+        ['dam'],
+        ['reservoir'],
+        ['canal'],
+        ['weir'],
+      ]);
+      // In one colour, kinds merge unless the part keeps a toggle each
+      const blue = parts.map(part => ({
+        ...part,
+        groups: part.groups.map(group => ({ ...group, color: '#3182bd' })),
+      }));
+      expect(featureFilterOptions(blue)).toEqual([
+        {
+          label: 'Dam, reservoir, canal and weir',
+          color: '#3182bd',
+          ids: ['dam', 'reservoir', 'canal', 'weir'],
+        },
+      ]);
+      expect(
+        featureFilterOptions(
+          blue.map(part => ({ ...part, toggleEach: true }))
+        ).map(option => option.label)
+      ).toEqual(['Dam', 'Reservoir', 'Canal', 'Weir']);
+    });
+
+    it('sets the fill opacity a part asks for', () => {
+      expect(
+        featureOpacityPaint('W2025-features-reservoirs-fill', 0.5, parts)
+      ).toEqual({ 'fill-opacity': 0.375 });
+      expect(featureOpacityPaint('W2025-features-fill', 1, parts)).toEqual({
+        'fill-opacity': 0.45,
+      });
+      expect(featureOpacityPaint('W2025-features-works-line', 0.4)).toEqual({
+        'line-opacity': 0.4,
+      });
+    });
+
+    it('lists the feature layers the map holds for a layer and year', () => {
+      const map = {
+        getStyle: () => ({
+          layers: [
+            'W2025',
+            'W2025-features-dots',
+            'W2025-features-works-line',
+            'W2024-features-fill',
+            'Places-fill',
+          ].map(id => ({ id })),
+        }),
+      } as unknown as mapboxgl.Map;
+      expect(featureMapIds(map, 'W2025')).toEqual([
+        'W2025-features-dots',
+        'W2025-features-works-line',
+      ]);
+    });
+
+    it('formats numbers with units and stored values with words', () => {
+      expect(
+        featureCard(reservoirs, {
+          name: 'Gariep Dam',
+          height_m: 88,
+          capacity_mcm: 5340.5,
+          source: 'gdw',
+        })
+      ).toEqual({
+        title: 'Gariep Dam',
+        rows: [
+          { label: 'Kind', value: 'Reservoir' },
+          { label: 'Height', value: '88 m' },
+          { label: 'Capacity', value: '5,341 million m³' },
+          { label: 'Source', value: 'Global Dam Watch' },
+        ],
+        osmUrl: null,
+      });
+      // OpenStreetMap as the source only repeats the link under the rows
+      expect(
+        featureCard(reservoirs, {
+          name: 'Makhohlola Dam',
+          source: 'osm',
+          osm_id: 'w5',
+        }).rows
+      ).toEqual([{ label: 'Kind', value: 'Reservoir' }]);
+      expect(
+        featureCard(reservoirs, { name: 'X', source: 'osm' }).rows
+      ).toContainEqual({ label: 'Source', value: 'OpenStreetMap' });
+      expect(formatNumber(0.004, 'km²')).toBe('0.004 km²');
+      expect(formatNumber(2.345)).toBe('2.35');
+      expect(formatNumber(12.34, 'm')).toBe('12.3 m');
+    });
+
+    it('lets a wall that names only its dam stand for that dam', () => {
+      expect(standsFor(dams, { gdw_id: 7, source: 'osm' })).toBe(true);
+      expect(standsFor(dams, { gdw_id: 7, source: 'osm', name: 'X' })).toBe(
+        false
+      );
+      expect(standsFor(dams, { source: 'osm' })).toBe(false);
+      expect(standsFor(works, { gdw_id: 7 })).toBe(false);
+      const asked: { source: string; options: unknown }[] = [];
+      const map = {
+        querySourceFeatures: (source: string, options: unknown) => {
+          asked.push({ source, options });
+          const layer = (options as { sourceLayer: string }).sourceLayer;
+          return layer === 'dams'
+            ? [{ properties: { gdw_id: 7, source: 'osm' } }]
+            : [{ properties: { gdw_id: 7, source: 'gdw', name: 'Gariep' } }];
+        },
+      } as unknown as mapboxgl.Map;
+      expect(referencedFeature(map, 'W', parts, 'gdw_id', 7)).toEqual({
+        part: reservoirs,
+        properties: { gdw_id: 7, source: 'gdw', name: 'Gariep' },
+      });
+      expect(asked.map(entry => entry.options)).toEqual([
+        { sourceLayer: 'dams', filter: ['==', ['get', 'gdw_id'], 7] },
+        { sourceLayer: 'reservoirs', filter: ['==', ['get', 'gdw_id'], 7] },
+      ]);
+      const empty = {
+        querySourceFeatures: () => [],
+      } as unknown as mapboxgl.Map;
+      expect(referencedFeature(empty, 'W', parts, 'gdw_id', 7)).toBeNull();
+    });
   });
 });
