@@ -231,7 +231,7 @@
     },
     {
       "id": "roads",
-      "title": "Roads",
+      "title": "Transport",
       "group": "threats",
       "status": "published",
       "display": {
@@ -302,7 +302,42 @@
               "opacity": 0.6
             }
           ]
-        }
+        },
+        "overlays": [
+          {
+            "url": "https://storage.googleapis.com/nature-watch-tiles/railways/2026-10/v1/railways.pmtiles",
+            "maxzoom": 11,
+            "tileSize": 512,
+            "resampling": "nearest",
+            "statusPaint": {
+              "steps": 8,
+              "minOpacity": 0.35,
+              "statuses": [
+                {
+                  "value": 3,
+                  "label": "Working",
+                  "color": "#000000",
+                  "colorSatellite": "#ffffff",
+                  "opacity": 1.0
+                },
+                {
+                  "value": 2,
+                  "label": "Disused",
+                  "color": "#000000",
+                  "colorSatellite": "#ffffff",
+                  "opacity": 0.65
+                },
+                {
+                  "value": 1,
+                  "label": "Abandoned",
+                  "color": "#000000",
+                  "colorSatellite": "#ffffff",
+                  "opacity": 0.4
+                }
+              ]
+            }
+          }
+        ]
       },
       "years": {
         "available": [2025],
@@ -315,7 +350,7 @@
       },
       "info": {
         "subtitle": "Overture release 2026-10-21.0",
-        "content": "Mapped roads from the <a href=\"https://docs.overturemaps.org/guides/transportation/\" target=\"_blank\">Overture Maps transportation</a> theme, one global snapshot. Below zoom 11 the shade is how much of the area is crossed by a road, counted in cells of about 28 m: faint where roads are sparse, strongest where a quarter or more of the cells hold a road. From zoom 11 each cell shows its most important road: darkest for motorways and trunk roads, then main roads, minor roads, and lightest for tracks. Unpaved roads are fainter than paved ones, and roads with no known surface sit between. Footpaths, cycleways, and steps are left out. Tiles run through zoom 11, and closer zoom enlarges them. A timeline year before 2025 does not show this layer.\n    <ul>\n    <li>Clear: no mapped road, or ocean</li>\n    <li>Faint: a few roads in the area</li>\n    <li>Strong: a dense road network</li>\n    <li>From zoom 11: darker is a bigger road, fainter is unpaved</li>\n    </ul>\n    © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap contributors</a>, Overture Maps Foundation. Licence <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\">ODbL</a>."
+        "content": "Mapped roads and railways from the <a href=\"https://docs.overturemaps.org/guides/transportation/\" target=\"_blank\">Overture Maps transportation</a> theme, one global snapshot. Roads are charcoal. Below zoom 11 the shade is how much of the area is crossed by a road, counted in cells of about 28 m: faint where roads are sparse, strongest where a quarter or more of the cells hold a road. From zoom 11 each cell shows its most important road: darkest for motorways and trunk roads, then main roads, minor roads, and lightest for tracks. Unpaved roads are fainter than paved ones, and roads with no known surface sit between. Footpaths, cycleways, and steps are left out. Railways are drawn above the roads in black, or white on satellite. Only main lines are shown: trams, subways, light rail, monorails, funiculars, and lines in a tunnel are left out. Below zoom 11 a railway is stronger where lines are dense, and from zoom 11 each line is solid. Disused lines, whose track is still in place, and abandoned lines, whose embankments still cut the land, are fainter than working lines at every zoom. Lines under construction count as working. Tiles run through zoom 11, and closer zoom enlarges them. A timeline year before 2025 does not show this layer.\n    <ul>\n    <li>Clear: no mapped road or railway, or ocean</li>\n    <li>Charcoal, faint to strong: sparse to dense roads</li>\n    <li>From zoom 11: darker is a bigger road, fainter is unpaved</li>\n    <li>Black: a working railway</li>\n    <li>Fainter black: a disused railway, and fainter still, an abandoned one</li>\n    </ul>\n    © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap contributors</a>, Overture Maps Foundation. Licence <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\">ODbL</a>."
       },
       "corrections": {
         "actions": ["remove", "add", "reclassify"],
