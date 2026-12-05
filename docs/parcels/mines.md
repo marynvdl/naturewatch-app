@@ -25,7 +25,7 @@ The shared design is in [Threat Layers](threat-layers.md#shared-design). For Min
 
 - **Sprout.** `mines`: the cells inside a footprint. If the sources are combined, a band records which sources cover each cell, so the sandbox and later corrections can tell them apart.
 - **Tiles.** Vector PMTiles if the footprints carry attributes worth a click, otherwise a raster in the roads share design. Task 01 chooses after the sample, and sets the zooms and the low-zoom display.
-- **Map.** The `mines` entry keeps its id and title, and moves from `coming-soon` to `published` in the Pressures group, with an info card for the sources and a `corrections` block. Its placeholder `years` list goes.
+- **Map.** The `mines` entry keeps its id and title, and moves from `coming-soon` to `published` in the Pressures group, with an info card for the sources and a `corrections` block. Its placeholder `years` list goes, unless task 01 chooses years for the map.
 
 ## Open questions
 
@@ -35,10 +35,11 @@ Task 01 answers these from the sample and stops for the user to choose.
 - Whether OpenStreetMap quarries join the layer, and which land-use classes count.
 - Whether the attributes are worth a feature card, and so vector or raster tiles.
 - Whether a share-alike source is acceptable for the sprout and the tiles.
+- Whether the map shows mines by year. The placeholder already lists years. If Xu et al. is used and its years hold up in the sample against imagery, the layer gets a year selector in this parcel, from the first year each piece of land was mined and the year it was reclaimed. Either way, the seed keeps Xu's year fields.
 
 ## Deferred
 
-- **Mine years.** The Xu et al. time series could date when land was first mined and when it was reclaimed, for the ledger by year. It waits for the [Stats Ledger](stats-ledger.md).
+- **Mined land by year in the ledger.** It waits for the [Stats Ledger](stats-ledger.md), even if the map shows years.
 - **Commodity and owner points** from mine databases, if the footprints lack them and the sandbox shows a need.
 
 ## Tasks
@@ -48,7 +49,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
 Transport's Batch runs share the 32-CPU quota. Before a Batch run here, check that no Transport job is running.
 
 - [ ] Task 01 — Mines: recipe and sample — naturewatch-analysis
-  - *Goal:* Download the three mine datasets and record their releases, licences, fields and sizes. Check Overture land use for quarry and mine classes and how often each occurs. On the laptop, build a seed, sprout and tile sample for two windows, such as Mpumalanga's coalfields and a copper belt or artisanal gold region. Compare the sources there against imagery. Add the `mines` recipe, answer the open questions with the user, write the expected global cost and stop for approval.
+  - *Goal:* Download the three mine datasets and record their releases, licences, fields and sizes. Check Overture land use for quarry and mine classes and how often each occurs. On the laptop, build a seed, sprout and tile sample for two windows, such as Mpumalanga's coalfields and a copper belt or artisanal gold region. Compare the sources there against imagery, including Xu's years against older imagery. Add the `mines` recipe, answer the open questions with the user, write the expected global cost and stop for approval.
 - [ ] Task 02 — Mines: seed and sprout — naturewatch-analysis
   - *Goal:* After approval, write the seed and the `mines` sprout with its VRT and STAC files, as task 01 prices it. Check the pilot against the sprout VRT before the full run. Record the run cost.
 - [ ] Task 03 — Mines: tiles — naturewatch-analysis
