@@ -2,7 +2,7 @@
 
 A [Threat Layers](threat-layers.md) parcel. One Mines layer in the Pressures group shows mine and quarry footprints.
 
-*Started 27 November 2026 as notes. Not defined yet. It follows [Water](water.md).*
+*Started 27 November 2026 as notes. Not defined yet. It follows [Water](../archive/parcels/water.md).*
 
 ## Notes
 

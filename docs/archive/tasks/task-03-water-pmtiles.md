@@ -1,6 +1,6 @@
 # Task 03 — Water: PMTiles
 
-Parcel: [Water](../../parcels/water.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Water](../parcels/water.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. Task 02 is merged (analysis #49, app #495).
 

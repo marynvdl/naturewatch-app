@@ -1,6 +1,6 @@
 # Task 04 — Water on the map
 
-Parcel: [Water](../parcels/water.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
+Parcel: [Water](../parcels/water.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-app. Start from `develop`. Task 03c is merged (analysis #52, app #504), and `water/2026-10/v3/water.pmtiles` is published.
 
