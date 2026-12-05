@@ -48,6 +48,8 @@ export interface CatalogLayer {
       solidClasses?: { value: number; opacity: number }[];
     };
     sourceLayer?: string;
+    /** Raster archives drawn above the layer's own raster while the layer is on. */
+    overlays?: CatalogRasterOverlay[];
     /** Vector parts drawn above the raster, or alone on a vector layer, while the layer is on. The first part draws on top. */
     features?: CatalogFeatures[];
   };
@@ -59,6 +61,33 @@ export interface CatalogLayer {
   source?: { name: string; version?: string; url?: string };
   info?: { subtitle?: string; content?: string; image?: string };
   corrections?: CatalogCorrections;
+}
+
+/** One status of a status raster: its colour and the opacity of its densest shade. */
+export interface CatalogStatus {
+  value: number;
+  label: string;
+  color: string;
+  /** Colour on the satellite basemap. Leave out to use color. */
+  colorSatellite?: string;
+  opacity: number;
+}
+
+/** Status tiles: red = status × 16 + shade, shade 1 to steps. Opacity rises from minOpacity with √(shade / steps). */
+export interface CatalogStatusPaint {
+  steps: number;
+  /** Opacity of the faintest shade, as a share of the status opacity. */
+  minOpacity: number;
+  statuses: CatalogStatus[];
+}
+
+/** A raster archive drawn above a layer's own raster, such as railways above roads. */
+export interface CatalogRasterOverlay {
+  url: string;
+  maxzoom?: number;
+  tileSize?: 256 | 512;
+  resampling?: 'linear' | 'nearest';
+  statusPaint: CatalogStatusPaint;
 }
 
 /** One group of features, coloured alike. */

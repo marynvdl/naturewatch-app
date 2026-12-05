@@ -30,6 +30,7 @@ import {
   classRasterPaint,
   sharePaintColor,
   shareRasterPaint,
+  statusRasterPaint,
 } from '@/catalog/rasterColor';
 import { rasterSourceSpec } from '@/catalog/rasterSource';
 import {
@@ -402,17 +403,26 @@ function updateLayerOpacityOnMap(
   }
 }
 
-/** Mapbox layer ids for a catalog layer in a given year, including the solid share companion and any features. */
+/** Mapbox layer ids for a catalog layer in a given year, including the solid share companion, overlays and any features. */
 function rasterMapIds(
   layerTitle: string,
   year: number,
   map: mapboxgl.Map
 ): string[] {
   const base = layerTitle + year;
+  const overlays = (map.getStyle()?.layers ?? [])
+    .map(entry => entry.id)
+    .filter(id => id.startsWith(`${base}-overlay-`));
   return [
     ...[base, `${base}-solid`].filter(id => map.getLayer(id)),
+    ...overlays,
     ...featureMapIds(map, base),
   ];
+}
+
+/** Source and layer id of a layer's overlay. */
+function overlayId(base: string, index: number): string {
+  return `${base}-overlay-${index}`;
 }
 
 /** Remove the map layers for a catalog layer in a given year. */
@@ -675,6 +685,15 @@ function addSourceToMap(
         url: layerUrl,
       });
     }
+    (layer.overlays ?? []).forEach((overlay, index) => {
+      const id = overlayId(layer.title + activeYear.value, index);
+      if (!map.getSource(id)) {
+        map.addSource(
+          id,
+          rasterSourceSpec(overlay.url, overlay.maxzoom, overlay.tileSize)
+        );
+      }
+    });
     featureSources(layer.title + activeYear.value, layer.features ?? [])
       .filter(source => !map.getSource(source.id))
       .forEach(({ id, ...source }) =>
@@ -754,6 +773,27 @@ function addLayerToMap(layer: MapLayer, map: mapboxgl.Map | null) {
         };
         if (variant.maxzoom !== undefined) spec.maxzoom = variant.maxzoom;
         if (variant.minzoom !== undefined) spec.minzoom = variant.minzoom;
+        if (onStandard) spec.slot = 'middle';
+        map.addLayer(spec, onStandard ? undefined : firstLineId);
+      });
+      // Overlays draw above the layer's own raster, such as railways above roads.
+      (layer.overlays ?? []).forEach((overlay, index) => {
+        const id = overlayId(layerId, index);
+        const spec: mapboxgl.RasterLayer = {
+          id,
+          type: 'raster',
+          source: id,
+          paint: {
+            'raster-opacity': currentOpacity,
+            ...(overlay.resampling && {
+              'raster-resampling': overlay.resampling,
+            }),
+            ...statusRasterPaint(
+              overlay.statusPaint,
+              currentBasemap.value.title === 'Satellite'
+            ),
+          },
+        };
         if (onStandard) spec.slot = 'middle';
         map.addLayer(spec, onStandard ? undefined : firstLineId);
       });

@@ -14,6 +14,7 @@ import {
   classRasterPaint,
   sharePaintColor,
   shareRasterPaint,
+  statusRasterPaint,
 } from '../rasterColor';
 import { isPmtilesUrl } from '../rasterSource';
 import { cardMinZoom, featureFilterOptions } from '../featureLayers';
@@ -324,7 +325,7 @@ describe('layer catalog', () => {
 
   it('paints roads share below zoom 11 and road levels from it', () => {
     const layer = catalog.layers.find(entry => entry.id === 'roads');
-    expect(layer?.title).toBe('Roads');
+    expect(layer?.title).toBe('Transport');
     expect(layer?.group).toBe('threats');
     expect(layer?.status).toBe('published');
     expect(layer?.years).toEqual({ available: [2025], meaning: 'snapshot' });
@@ -386,14 +387,98 @@ describe('layer catalog', () => {
     ]);
 
     const mapLayer = buildMapLayers(catalog).find(
-      entry => entry.title === 'Roads'
+      entry => entry.title === 'Transport'
     );
     expect(mapLayer?.share_paint).toEqual(spec);
-    const card = buildInfoCards(catalog).find(entry => entry.title === 'Roads');
+    const card = buildInfoCards(catalog).find(
+      entry => entry.title === 'Transport'
+    );
     expect(card?.subtitle).toContain('2026-10-21.0');
     expect(card?.content).toContain('OpenStreetMap contributors');
     expect(card?.content).toContain('Overture Maps Foundation');
     expect(card?.content).toContain('ODbL');
+  });
+
+  it('draws railways above roads, by status at every zoom', () => {
+    const layer = catalog.layers.find(entry => entry.id === 'roads');
+    const overlays = layer?.tiles.overlays ?? [];
+    expect(overlays).toHaveLength(1);
+    const [rail] = overlays;
+    expect(rail).toMatchObject({
+      url: 'https://storage.googleapis.com/nature-watch-tiles/railways/2026-10/v1/railways.pmtiles',
+      maxzoom: 11,
+      tileSize: 512,
+      resampling: 'nearest',
+      statusPaint: { steps: 8 },
+    });
+    expect(isPmtilesUrl(rail.url)).toBe(true);
+    // Working, disused, abandoned: weaker in that order, in the same colour.
+    const statuses = rail.statusPaint.statuses;
+    expect(statuses.map(entry => entry.value)).toEqual([3, 2, 1]);
+    expect(statuses.map(entry => entry.label)).toEqual([
+      'Working',
+      'Disused',
+      'Abandoned',
+    ]);
+    expect(statuses[0].opacity).toBeGreaterThan(statuses[1].opacity);
+    expect(statuses[1].opacity).toBeGreaterThan(statuses[2].opacity);
+    statuses.forEach(entry => {
+      expect(entry.colorSatellite).toBeDefined();
+      expect(entry.colorSatellite).not.toBe(entry.color);
+    });
+
+    const mapLayer = buildMapLayers(catalog).find(
+      entry => entry.title === 'Transport'
+    );
+    expect(mapLayer?.overlays).toEqual(overlays);
+    const card = buildInfoCards(catalog).find(
+      entry => entry.title === 'Transport'
+    );
+    expect(card?.content).toContain('Railways');
+    expect(card?.content).toContain('abandoned');
+  });
+
+  it('paints status tiles: red = status × 16 + shade, clear elsewhere', () => {
+    const paint = statusRasterPaint(
+      {
+        steps: 2,
+        minOpacity: 0.5,
+        statuses: [
+          { value: 3, color: '#000000', colorSatellite: '#ffffff', opacity: 1 },
+          { value: 1, color: '#000000', opacity: 0.4 },
+        ],
+      },
+      false
+    );
+    expect(paint['raster-color-range']).toEqual([0, 255]);
+    expect(paint['raster-color']).toEqual([
+      'step',
+      ['raster-value'],
+      'rgba(0,0,0,0)',
+      16.5,
+      'rgba(0,0,0,0.341)',
+      17.5,
+      'rgba(0,0,0,0.4)',
+      18.5,
+      'rgba(0,0,0,0)',
+      48.5,
+      'rgba(0,0,0,0.854)',
+      49.5,
+      'rgba(0,0,0,1)',
+      50.5,
+      'rgba(0,0,0,0)',
+    ]);
+    const satellite = statusRasterPaint(
+      {
+        steps: 1,
+        minOpacity: 0,
+        statuses: [
+          { value: 3, color: '#000000', colorSatellite: '#ffffff', opacity: 1 },
+        ],
+      },
+      true
+    );
+    expect(satellite['raster-color']).toContain('rgba(255,255,255,1)');
   });
 
   it('paints power lines like roads and draws power sites above them', () => {

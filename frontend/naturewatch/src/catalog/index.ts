@@ -81,6 +81,7 @@ export function buildMapLayers(source: Catalog): MapLayer[] {
     if (tiles.colorClasses) mapLayer.color_classes = tiles.colorClasses;
     if (tiles.sharePaint) mapLayer.share_paint = tiles.sharePaint;
     if (tiles.sourceLayer) mapLayer.sourceLayer = tiles.sourceLayer;
+    if (tiles.overlays) mapLayer.overlays = tiles.overlays;
     if (tiles.features) mapLayer.features = tiles.features;
     return mapLayer;
   });
