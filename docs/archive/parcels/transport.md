@@ -1,8 +1,8 @@
 # Parcel: Transport
 
-A [Threat Layers](threat-layers.md) parcel. Railways join roads in the Roads layer, which keeps its id `roads` and is retitled Transport. Rail is drawn distinct from roads.
+A [Threat Layers](../../parcels/threat-layers.md) parcel. Railways join roads in the Roads layer, which keeps its id `roads` and is retitled Transport. Rail is drawn distinct from roads.
 
-*Started 27 November 2026 as notes. Defined 4 December 2026, while [Water](../archive/parcels/water.md) is still running. It is small, so it goes in the gap.*
+*Started 27 November 2026 as notes. Defined 4 December 2026, while [Water](water.md) is still running. It is small, so it goes in the gap.*
 
 ## Goal
 
@@ -16,7 +16,7 @@ Railways have their own `railways` sprout, so the ledger and the pressure sandbo
 
 ## Design
 
-The shared design is in [Threat Layers](threat-layers.md#shared-design), and the Roads design is in the [Roads parcel](../archive/parcels/roads.md#design). For Transport:
+The shared design is in [Threat Layers](../../parcels/threat-layers.md#shared-design), and the Roads design is in the [Roads parcel](roads.md#design). For Transport:
 
 - **Seed.** The kept rail segments as GeoParquet split by 10° block, with geometry, Overture `class`, `rail_flags`, OSM way id and name.
 - **Sprout.** `railways`, one COG per 10° block on the roads grid, EPSG:4326 at 0.00025°. One band `status`: 3 working, 2 disused, 1 abandoned, set per part of a line from its flags, the highest winning in a cell. A cell is a rail cell when a line touches it.
@@ -44,13 +44,13 @@ Do one task at a time, in this order. Start a task only after the one above it h
 
 Water's Batch runs share the 32-CPU quota. Before a Batch run here, check that no Water job is running.
 
-- [x] [Task 01 — Transport: recipe and sample](../archive/tasks/task-01-transport-recipe-and-sample.md) — naturewatch-analysis
+- [x] [Task 01 — Transport: recipe and sample](../tasks/task-01-transport-recipe-and-sample.md) — naturewatch-analysis
   - *Goal:* List the rail classes and flags in the release and how often each occurs. Add the `railways` recipe. On the laptop, build a seed, sprout and tile sample for two windows, such as Gauteng with its dense network and a remote line such as the Trans-Gabon. Check the sample against imagery. Choose the band layout and whether the tiles are a separate archive or a roads version 2. Write the expected global cost and stop for approval.
-- [x] [Task 02 — Transport: seed and sprout](../archive/tasks/task-02-transport-seed-and-sprout.md) — naturewatch-analysis
+- [x] [Task 02 — Transport: seed and sprout](../tasks/task-02-transport-seed-and-sprout.md) — naturewatch-analysis
   - *Goal:* After approval, write the rail seed and the `railways` sprout with its VRT and STAC files, as task 01 prices it. Check the pilot against the sprout VRT before the full run. Record the run cost.
-- [x] [Task 03 — Transport: PMTiles](../archive/tasks/task-03-transport-pmtiles.md) — naturewatch-analysis
+- [x] [Task 03 — Transport: PMTiles](../tasks/task-03-transport-pmtiles.md) — naturewatch-analysis
   - *Goal:* After approval, build the archive, verify it, upload it with the immutable cache header, and record the run cost.
-- [ ] Task 04 — Railways on the map — naturewatch-app
+- [x] [Task 04 — Railways on the map](../tasks/task-04-railways-on-the-map.md) — naturewatch-app
   - *Goal:* Add railways to the `roads` layer in `layers.json` and retitle it Transport. Paint rail apart from roads on both basemaps. Update `docs/user/data.md` and `docs/blueprint.md`. Run the catalog tests and a browser check.
 
 ## Done when

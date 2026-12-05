@@ -219,6 +219,71 @@
               "type": "string",
               "description": "Source layer name for Mapbox vector tilesets."
             },
+            "overlays": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Raster archives drawn above the layer's own raster while the layer is on, such as railways above roads.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["url", "statusPaint"],
+                "properties": {
+                  "url": { "type": "string", "minLength": 1 },
+                  "maxzoom": { "type": "integer", "minimum": 0, "maximum": 22 },
+                  "tileSize": { "type": "integer", "enum": [256, 512] },
+                  "resampling": { "enum": ["linear", "nearest"] },
+                  "statusPaint": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["steps", "minOpacity", "statuses"],
+                    "description": "Status tiles: red = status × 16 + shade, shade 1 to steps. Each status draws in its colour, its opacity rising from minOpacity × opacity at shade 1 to opacity at the last shade, along √(shade / steps). Other values stay clear.",
+                    "properties": {
+                      "steps": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 15
+                      },
+                      "minOpacity": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Opacity of shade 1 as a share of the status opacity."
+                      },
+                      "statuses": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": ["value", "label", "color", "opacity"],
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 15
+                            },
+                            "label": { "type": "string", "minLength": 1 },
+                            "color": {
+                              "type": "string",
+                              "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "colorSatellite": {
+                              "type": "string",
+                              "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "opacity": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 1
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
             "features": {
               "type": "array",
               "minItems": 1,

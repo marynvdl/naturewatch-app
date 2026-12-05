@@ -1,4 +1,8 @@
-import type { CatalogFeatures, CatalogYearMeaning } from '@/catalog/types';
+import type {
+  CatalogFeatures,
+  CatalogRasterOverlay,
+  CatalogYearMeaning,
+} from '@/catalog/types';
 import type { MapLayerType, MapLayerButtonType } from '../types/MapLayerType';
 
 /** Map Layer Interface */
@@ -54,6 +58,8 @@ export default interface MapLayer {
     minOpacity?: number;
     solidClasses?: { value: number; opacity: number }[];
   };
+  /** Raster archives drawn above the layer's own raster while the layer is on. */
+  overlays?: CatalogRasterOverlay[];
   /** Vector parts drawn above the raster, or alone, while the layer is on. The first part draws on top. */
   features?: CatalogFeatures[];
   /** Feature group ids turned off in the settings card. Kept for the session. */

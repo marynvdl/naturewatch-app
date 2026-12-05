@@ -43,6 +43,62 @@ export interface ShareRasterPaint {
   solidZoom?: number;
 }
 
+/** Status tiles: red = status × 16 + shade. */
+const STATUS_STRIDE = 16;
+
+/** Status-tile paint from the catalog. */
+export interface StatusPaint {
+  steps: number;
+  minOpacity: number;
+  statuses: {
+    value: number;
+    color: string;
+    colorSatellite?: string;
+    opacity: number;
+  }[];
+}
+
+/**
+ * Paint that colours status tiles, where red = status × 16 + shade, shade 1 to steps.
+ * Each status draws in its colour. Its opacity rises from minOpacity × opacity at
+ * shade 1 to opacity at the last shade, along √(shade / steps). Other values stay clear.
+ * @param spec - Steps, floor, and the statuses with their colours and opacities.
+ * @param satellite - Use each status's satellite colour when it has one.
+ * @returns Mapbox raster paint for every status and shade.
+ */
+export function statusRasterPaint(
+  spec: StatusPaint,
+  satellite: boolean
+): RasterColorPaint {
+  const clear = 'rgba(0,0,0,0)';
+  const expression: ExpressionSpecification = ['step', ['raster-value'], clear];
+  const floor = spec.minOpacity;
+  [...spec.statuses]
+    .sort((a, b) => a.value - b.value)
+    .forEach(status => {
+      const rgb = hexRgb(
+        satellite && status.colorSatellite
+          ? status.colorSatellite
+          : status.color
+      );
+      for (let shade = 1; shade <= spec.steps; shade++) {
+        const rise = Math.sqrt(shade / spec.steps);
+        const alpha = status.opacity * (floor + (1 - floor) * rise);
+        expression.push(
+          status.value * STATUS_STRIDE + shade - 0.5,
+          rgba(rgb, Math.round(alpha * 1000) / 1000)
+        );
+      }
+      expression.push(status.value * STATUS_STRIDE + spec.steps + 0.5, clear);
+    });
+  return {
+    'raster-color-mix': RED_MIX,
+    'raster-color-range': [0, 255],
+    'raster-color': expression,
+    'raster-fade-duration': 0,
+  };
+}
+
 /** Opacity of the darkest shade. */
 const MAX_OPACITY = 0.95;
 
