@@ -13,7 +13,7 @@ Build `gs://nature-watch-tiles/mines/2026-10/v1/mines.pmtiles` from the Mines se
 - The tile settings are in `cookbook/recipes/mines-2026-10-v1.yaml` and `mines/tiles.py`:
   - one archive with the layer `mines`, zooms 2–13, approved on 5 December 2026;
   - Tippecanoe runs with `--drop-densest-as-needed --extend-zooms-if-still-dropping --detect-shared-borders --simplification=4`;
-  - overlapping footprints are merged, chosen by the user on 6 December 2026. The rules are in the recipe's `tiles.merge` block. A cluster is a set of footprints joined by overlaps. It is drawn as its union, split into parts by the earliest dated `since` covering each part, which is the sprout's rule. Each part carries `sources` (the sprout's bits), `kind` (the first of `kind_order` among its footprints) and `since`. There is one dot per cluster to zoom 7. From zoom 10 each part carries the cluster's names, operators and resources, and its merged area.
+  - overlapping footprints are merged, chosen by the user on 6 December 2026. The rules are in the recipe's `tiles.merge` block. A cluster is a set of footprints joined by overlaps. It is drawn as its union, split into parts by the earliest dated `since` covering each part, which is the sprout's rule. Parts are also split by kind: each place takes the first of `kind_order` among the footprints covering it, so a dump inside a mine outline is its own part. The user chose this on 6 December 2026, after the window build drew whole mines as mine waste. Each part carries `sources` (the sprout's bits), `kind` and `since`. There is one dot per cluster to zoom 7, with the kind of its largest part. From zoom 10 each part carries the cluster's names, operators and resources, and its merged area.
 - The first pilot, built one feature per footprint, is in `mines/README.md`. It found 68% of the footprints in `20S_020E` and `30S_020E` overlapping another. They add up to 9,834 km² but cover 5,125 km². The 9,617 footprints form 4,713 clusters. Its features matched the task 01 window archives.
 - `mines/tiles.py` builds the archive for a window from the window features. `mines/README.md` holds the task 01 window archives (Mpumalanga 966,825 bytes for 2,043 footprints, Katanga 346,682 bytes for 740) and the task 02 run record.
 - The seed is at `gs://nature-watch-bucket/seeds/mines/2026-10/v1/`: 430,343 rows in 297 blocks, 270,871,867 bytes. A row belongs to the block that holds its bbox centre, and its `since` was already set from the whole Xu file. The seed and the sprout stay as they are. The sprout already marks each cell once, with a bit per source and the earliest dated year.
@@ -31,7 +31,7 @@ Build `gs://nature-watch-tiles/mines/2026-10/v1/mines.pmtiles` from the Mines se
    - each cell's `since` should equal the sprout's;
    - each part's `sources` should hold every bit of the cells in it.
 
-   Explain any difference, such as cells along an outline, where the sprout tests cell centres and the tiles are simplified. Also compare the clusters' merged area with the sum of the footprints. Render the pilot at zoom 8 and 13 with `mines/render.py`, once with `--year 2000`.
+   Explain any difference, such as cells along an outline, where the sprout tests cell centres and the tiles are simplified. Also compare the clusters' merged area with the sum of the footprints, and each kind's drawn area with what its own footprints cover. Render the pilot at zoom 8 and 13 with `mines/render.py`, once with `--year 2000`.
 5. **Preview.** Serve a local map of a downloaded archive, with placeholder colours, a year selector and a click card. Give `water/preview.py` or `energy/preview.py` a parameter rather than copying it. Open the pilot in it over Katanga and Mpumalanga so the user can look at it.
 6. **Stop for approval.** Show the pilot figures, the window check, the preview and the revised cost. Start the full job only after the user approves.
 7. **Full run.** Before the submit, check that no other Batch job holds the 32-CPU quota. Submit the tiles job. Record the job id, the output path, and the status and cancel commands in `mines/README.md`, then return without waiting.
@@ -43,7 +43,7 @@ Build `gs://nature-watch-tiles/mines/2026-10/v1/mines.pmtiles` from the Mines se
 
    Open the published archive in the preview over both windows and a European quarry region. The map colours are chosen in task 04.
 9. **Records.** Write in `mines/README.md` how to run the job, and the run record with features, bytes, the largest tile per zoom, task-hours, peak memory and the cost against the estimate. Update the Mines rows in `docs/pipelines.md`. Delete the pilot and job scratch after the archive is checked. Tests in `mines/` cover the following, without network:
-   - the merge: overlapping footprints become one cluster, parts split by the earliest dated year, an undated part only where no dated footprint covers it, `kind` by `kind_order`, and one dot per cluster;
+   - the merge: overlapping footprints become one cluster, parts split by the earliest dated year and by kind, an undated part only where no dated footprint covers it, a dump inside a mine outline as its own part, and one dot per cluster with its largest part's kind;
    - the home rule: a cluster crossing a block edge is written once;
    - the card only from zoom 10;
    - the tiles plan and the metadata.
