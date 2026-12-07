@@ -1,8 +1,8 @@
 # Parcel: Mines
 
-The third [Threat Layers](threat-layers.md) parcel. One Mines layer in the Pressures group shows the land that mines and quarries have dug, dumped on or built over: pits, waste rock dumps, tailings dams, leach pads and plant. It replaces the Mines placeholder, which is in `layers.json` as `coming-soon` with Stamen watercolor tiles ([data.md](../user/data.md)).
+The third [Threat Layers](../../parcels/threat-layers.md) parcel. One Mines layer in the Pressures group shows the land that mines and quarries have dug, dumped on or built over: pits, waste rock dumps, tailings dams, leach pads and plant. It replaces the Mines placeholder, which is in `layers.json` as `coming-soon` with Stamen watercolor tiles ([data.md](../../user/data.md)).
 
-*Started 27 November 2026 as notes. Defined 5 December 2026, after [Water](../archive/parcels/water.md).*
+*Started 27 November 2026 as notes. Defined 5 December 2026, after [Water](water.md).*
 
 ## Goal
 
@@ -22,7 +22,7 @@ Maus et al. 2022 (CC BY-SA 4.0) is left out. Beyond the others it adds mostly co
 
 ## Design
 
-The shared design is in [Threat Layers](threat-layers.md#shared-design). For Mines, approved by the user on 5 December 2026 after the sample:
+The shared design is in [Threat Layers](../../parcels/threat-layers.md#shared-design). For Mines, approved by the user on 5 December 2026 after the sample:
 
 - **Seed.** One row per footprint: source, kind (mine, quarry, mine waste, ash, landfill), name, operator, resource, first year and area.
 - **Years.** A Xu polygon's first year is the first period that holds 10% of its damaged area; 1985–1990, 1991–1995 and 1996–2000 count as 1990, 1995 and 2000. A Tang or OpenStreetMap footprint takes the earliest year of the Xu polygons it meets. A footprint with no year is shown in every year. The years are per polygon, so the map shows when a mine appeared, not how it grew.
@@ -32,7 +32,7 @@ The shared design is in [Threat Layers](threat-layers.md#shared-design). For Min
 
 ## Deferred
 
-- **Mined land by year in the ledger.** It waits for the [Stats Ledger](stats-ledger.md).
+- **Mined land by year in the ledger.** It waits for the [Stats Ledger](../../parcels/stats-ledger.md).
 - **Reclaimed land.** Xu records reclaimed area per polygon and year, but not where in the polygon, and OpenStreetMap maps some pits as rehabilitated. Neither is used yet.
 - **Commodity and owner points** from mine databases, since no footprint source records a commodity, if the sandbox shows a need.
 
@@ -42,13 +42,13 @@ Do one task at a time, in this order. Start a task only after the one above it h
 
 Transport's Batch runs share the 32-CPU quota. Before a Batch run here, check that no Transport job is running.
 
-- [x] [Task 01 — Mines: recipe and sample](../archive/tasks/task-01-mines-recipe-and-sample.md) — naturewatch-analysis
+- [x] [Task 01 — Mines: recipe and sample](../tasks/task-01-mines-recipe-and-sample.md) — naturewatch-analysis
   - *Goal:* Download the three mine datasets and record their releases, licences, fields and sizes. Check Overture land use for quarry and mine classes and how often each occurs. On the laptop, build a seed, sprout and tile sample for two windows, such as Mpumalanga's coalfields and a copper belt or artisanal gold region. Compare the sources there against imagery, including Xu's years against older imagery. Add the `mines` recipe, answer the open questions with the user, write the expected global cost and stop for approval.
-- [x] [Task 02 — Mines: seed and sprout](../archive/tasks/task-02-mines-seed-and-sprout.md) — naturewatch-analysis
+- [x] [Task 02 — Mines: seed and sprout](../tasks/task-02-mines-seed-and-sprout.md) — naturewatch-analysis
   - *Goal:* After approval, write the seed and the `mines` sprout with its VRT and STAC files, as task 01 prices it. Check the pilot against the sprout VRT before the full run. Record the run cost.
-- [x] [Task 03 — Mines: tiles](../archive/tasks/task-03-mines-tiles.md) — naturewatch-analysis
+- [x] [Task 03 — Mines: tiles](../tasks/task-03-mines-tiles.md) — naturewatch-analysis
   - *Goal:* After approval, build the archive on the laptop or Batch as task 01 prices it, verify it, upload it with the immutable cache header, and record the run cost.
-- [ ] Task 04 — Mines on the map — naturewatch-app
+- [x] [Task 04 — Mines on the map](../tasks/task-04-mines-on-the-map.md) — naturewatch-app
   - *Goal:* Replace the Mines placeholder in `layers.json` with the published layer, its info card, feature card, `corrections` block and year selector. Update `docs/user/data.md` and `docs/blueprint.md`. Run the catalog tests and a browser check.
 
 ## Done when

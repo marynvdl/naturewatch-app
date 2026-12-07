@@ -212,15 +212,36 @@ export interface FeatureFilters {
 }
 
 /**
+ * The features of a part dated at most the year, and those without a year.
+ * Null when the part has no yearProperty or no year is given.
+ * @param features - The part.
+ * @param year - The timeline year.
+ */
+export function yearFilter(
+  features: CatalogFeatures,
+  year?: number
+): ExpressionSpecification | null {
+  const property = features.yearProperty;
+  if (!property || year === undefined) return null;
+  return [
+    'any',
+    ['!', ['has', property]],
+    ['<=', ['to-number', ['get', property]], year],
+  ];
+}
+
+/**
  * Map filters that hide the groups turned off. A dot stays while it holds any
  * group that is on, or while its own group is on; a shape shows only when its
- * own group is on.
+ * own group is on. A part with yearProperty also hides what is dated after the year.
  * @param features - The part.
  * @param off - Group ids turned off in the filter.
+ * @param year - The timeline year.
  */
 export function featureFilters(
   features: CatalogFeatures,
-  off: string[] = []
+  off: string[] = [],
+  year?: number
 ): FeatureFilters {
   const shown = shownGroups(features, off).map(group => group.id);
   const hiding = shown.length < features.groups.length;
@@ -233,12 +254,24 @@ export function featureFilters(
   const fill: ExpressionSpecification = features.lineWidth
     ? IS_POLYGON
     : ['!', IS_POINT];
-  const keep = (shape: ExpressionSpecification): FilterSpecification =>
-    hiding ? ['all', shape, inShown] : shape;
+  const dated = yearFilter(features, year);
+  const keep = (shape: ExpressionSpecification): FilterSpecification => {
+    const clauses = [
+      shape,
+      ...(hiding ? [inShown] : []),
+      ...(dated ? [dated] : []),
+    ];
+    return clauses.length > 1 ? ['all', ...clauses] : shape;
+  };
+  const dots: ExpressionSpecification[] = [
+    IS_POINT,
+    ...(hiding
+      ? [['any', ...shown.map(holds), inShown] as ExpressionSpecification]
+      : []),
+    ...(dated ? [dated] : []),
+  ];
   return {
-    dots: hiding
-      ? ['all', IS_POINT, ['any', ...shown.map(holds), inShown]]
-      : IS_POINT,
+    dots: dots.length > 1 ? ['all', ...dots] : IS_POINT,
     fills: keep(fill),
     lines: keep(IS_LINE),
     points: keep(IS_POINT),
@@ -328,18 +361,20 @@ export function featureOpacityPaint(
  * @param satellite - Whether the satellite basemap is on.
  * @param opacity - Layer opacity, 0 to 1.
  * @param off - Group ids turned off in the filter.
+ * @param year - The timeline year, for parts with yearProperty.
  */
 export function featureLayerSpecs(
   base: string,
   parts: CatalogFeatures[],
   satellite: boolean,
   opacity: number,
-  off: string[] = []
+  off: string[] = [],
+  year?: number
 ): LayerSpecification[] {
   return [...parts]
     .reverse()
     .flatMap(features =>
-      partLayerSpecs(base, parts, features, satellite, opacity, off)
+      partLayerSpecs(base, parts, features, satellite, opacity, off, year)
     );
 }
 
@@ -350,14 +385,15 @@ function partLayerSpecs(
   features: CatalogFeatures,
   satellite: boolean,
   opacity: number,
-  off: string[]
+  off: string[],
+  year?: number
 ): LayerSpecification[] {
   const source = featureSourceId(base, parts, features);
   const dotted = features.pointMaxZoom !== undefined;
   const shapesFrom = dotted ? features.pointMaxZoom! + 1 : undefined;
   const fromShapes = shapesFrom === undefined ? {} : { minzoom: shapesFrom };
   const color = groupColorExpression(features, satellite);
-  const filters = featureFilters(features, off);
+  const filters = featureFilters(features, off, year);
   const common = { source, 'source-layer': features.sourceLayer };
   const id = (part: Part) => partId(base, parts, features, part);
   const specs: Record<string, unknown>[] = [];
@@ -451,16 +487,18 @@ export interface FeatureHit {
  * @param parts - The layer's parts.
  * @param satellite - Whether the satellite basemap is on.
  * @param off - Group ids turned off in the filter.
+ * @param year - The timeline year, for parts with yearProperty.
  */
 export function applyFeatureFilter(
   map: MapboxMap,
   base: string,
   parts: CatalogFeatures[],
   satellite: boolean,
-  off: string[]
+  off: string[],
+  year?: number
 ) {
   parts.forEach(features => {
-    const filters = featureFilters(features, off);
+    const filters = featureFilters(features, off, year);
     const id = (part: Part) => partId(base, parts, features, part);
     if (map.getLayer(id('dots'))) {
       map.setFilter(id('dots'), filters.dots);
@@ -640,6 +678,27 @@ export function osmUrl(id: unknown): string | null {
   return `https://www.openstreetmap.org/${kind}/${match[2]}`;
 }
 
+/**
+ * The labels of the bits set in a value, in the order of values, each label once.
+ * @param raw - The stored number.
+ * @param values - Label by bit value, such as 1 → Tang and Werner.
+ */
+export function bitLabels(
+  raw: unknown,
+  values: Record<string, string>
+): string | null {
+  const bits = Number(text(raw) ?? NaN);
+  if (!Number.isInteger(bits) || bits <= 0) return null;
+  const labels = [
+    ...new Set(
+      Object.entries(values)
+        .filter(([bit]) => (bits & Number(bit)) !== 0)
+        .map(([, label]) => label)
+    ),
+  ];
+  return labels.length ? labels.join(', ') : null;
+}
+
 /** One row's value as shown, or null when it has none. */
 function rowValue(
   row: CatalogFeatureRow,
@@ -647,6 +706,7 @@ function rowValue(
   groupLabel: string | undefined
 ): string | null {
   if (row.format === 'group') return groupLabel ?? text(raw);
+  if (row.format === 'bits') return bitLabels(raw, row.values ?? {});
   if (row.format === 'area') {
     const m2 = Number(raw);
     return raw !== null && raw !== '' && m2 > 0 ? formatArea(m2) : null;
@@ -680,7 +740,10 @@ export function featureCard(
     : null;
   const rows: FeatureCardRow[] = [];
   features.card.rows.forEach(row => {
-    const value = rowValue(row, properties[row.property], group?.label);
+    const value =
+      rowValue(row, properties[row.property], group?.label) ??
+      row.missing ??
+      null;
     // A value that only repeats the title, an earlier row or the link, such as
     // source "solar" after the group Solar, or OpenStreetMap above its link, is left out.
     const shownAlready = [title, ...rows.map(shown => shown.value)];

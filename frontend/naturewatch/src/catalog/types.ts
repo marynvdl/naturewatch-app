@@ -105,8 +105,10 @@ export interface CatalogFeatureGroup {
 export interface CatalogFeatureRow {
   property: string;
   label: string;
-  /** group shows the group's label, area shows square metres as hectares. Leave out to show the value as stored. */
-  format?: 'group' | 'area';
+  /** group shows the group's label, area shows square metres as hectares, bits the values labels of the bits set, each once. Leave out to show the value as stored. */
+  format?: 'group' | 'area' | 'bits';
+  /** Text shown when the feature has no value. Leave out to hide the row. */
+  missing?: string;
   /** Unit after a number, such as m or MW. */
   unit?: string;
   /** Words for stored values, such as gdw → Global Dam Watch. */
@@ -140,6 +142,8 @@ export interface CatalogFeatures {
   fillOpacity?: number;
   /** One filter toggle per group, even where groups share a colour, for groups told apart by shape. */
   toggleEach?: boolean;
+  /** Property that holds a feature's first year. While set, the part shows the features whose year is at most the timeline year, and every feature without one. */
+  yearProperty?: string;
   card: {
     /** Property used as the card title. Without a value the title is the group label. */
     title: string;

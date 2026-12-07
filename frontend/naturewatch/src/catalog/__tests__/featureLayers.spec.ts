@@ -15,6 +15,8 @@ import {
   osmUrl,
   referencedFeature,
   standsFor,
+  yearFilter,
+  bitLabels,
 } from '../featureLayers';
 import type { CatalogFeatures } from '../types';
 import type * as mapboxgl from 'mapbox-gl';
@@ -610,5 +612,103 @@ describe('feature layers', () => {
       } as unknown as mapboxgl.Map;
       expect(referencedFeature(empty, 'W', parts, 'gdw_id', 7)).toBeNull();
     });
+  });
+
+  it('filters a dated part by the timeline year, keeping undated features', () => {
+    const dated: CatalogFeatures = { ...features, yearProperty: 'since' };
+    const byYear = [
+      'any',
+      ['!', ['has', 'since']],
+      ['<=', ['to-number', ['get', 'since']], 2016],
+    ];
+    expect(yearFilter(dated, 2016)).toEqual(byYear);
+    // No year property, or no year, leaves the filters as they were
+    expect(yearFilter(features, 2016)).toBeNull();
+    expect(yearFilter(dated)).toBeNull();
+    expect(featureFilters(features, [], 2016)).toEqual(
+      featureFilters(features)
+    );
+    const filters = featureFilters(dated, [], 2016);
+    expect(filters.dots).toEqual([
+      'all',
+      ['==', ['geometry-type'], 'Point'],
+      byYear,
+    ]);
+    expect(filters.fills).toEqual([
+      'all',
+      ['!', ['==', ['geometry-type'], 'Point']],
+      byYear,
+    ]);
+    // With a kind turned off, both apply
+    const off = featureFilters(dated, ['coal'], 2016);
+    expect(off.fills).toEqual([
+      'all',
+      ['!', ['==', ['geometry-type'], 'Point']],
+      ['in', ['get', 'group'], ['literal', ['wind', 'substation']]],
+      byYear,
+    ]);
+    // The map layers carry the year filter too
+    const specs = featureLayerSpecs('Mines2016', [dated], false, 1, [], 2016);
+    specs.forEach(spec =>
+      expect(JSON.stringify((spec as { filter: unknown }).filter)).toContain(
+        '"<="'
+      )
+    );
+  });
+
+  it('lists the sources a bit value holds, each once', () => {
+    const values = {
+      '1': 'Tang and Werner 2023',
+      '2': 'Xu et al. 2026',
+      '4': 'OpenStreetMap',
+      '8': 'OpenStreetMap',
+    };
+    expect(bitLabels(3, values)).toBe('Tang and Werner 2023, Xu et al. 2026');
+    expect(bitLabels(14, values)).toBe('Xu et al. 2026, OpenStreetMap');
+    expect(bitLabels('12', values)).toBe('OpenStreetMap');
+    expect(bitLabels(0, values)).toBeNull();
+    expect(bitLabels(undefined, values)).toBeNull();
+    expect(bitLabels(64, values)).toBeNull();
+  });
+
+  it('shows a missing text and bit labels on the card', () => {
+    const part: CatalogFeatures = {
+      ...features,
+      groupProperty: 'kind',
+      groups: [{ id: 'mine', label: 'Mine', color: '#111111' }],
+      card: {
+        title: 'names',
+        rows: [
+          { property: 'kind', label: 'Kind', format: 'group' },
+          {
+            property: 'since',
+            label: 'First year',
+            values: { '1990': '1985–1990' },
+            missing: 'Not dated',
+          },
+          { property: 'operators', label: 'Operators' },
+          {
+            property: 'sources',
+            label: 'Sources',
+            format: 'bits',
+            values: { '1': 'Tang and Werner 2023', '2': 'Xu et al. 2026' },
+          },
+        ],
+      },
+    };
+    expect(featureCard(part, { kind: 'mine', sources: 3 })).toEqual({
+      title: 'Mine',
+      rows: [
+        { label: 'First year', value: 'Not dated' },
+        { label: 'Sources', value: 'Tang and Werner 2023, Xu et al. 2026' },
+      ],
+      osmUrl: null,
+    });
+    expect(
+      featureCard(part, { kind: 'mine', since: 1990, names: 'Kamoto' }).rows
+    ).toEqual([
+      { label: 'Kind', value: 'Mine' },
+      { label: 'First year', value: '1985–1990' },
+    ]);
   });
 });

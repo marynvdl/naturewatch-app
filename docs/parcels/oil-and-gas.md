@@ -2,7 +2,7 @@
 
 A [Threat Layers](threat-layers.md) parcel. One Oil and gas layer in the Pressures group shows pipelines, wells, and facilities, with each pipeline's name, owner, parent company, and start year on click.
 
-*Started 27 November 2026 as notes. Not defined yet. It follows [Mines](mines.md).*
+*Started 27 November 2026 as notes. Not defined yet. It follows [Mines](../archive/parcels/mines.md).*
 
 ## Notes
 
