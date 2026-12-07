@@ -27,7 +27,7 @@ The shared design is in [Threat Layers](threat-layers.md#shared-design). For Min
 - **Seed.** One row per footprint: source, kind (mine, quarry, mine waste, ash, landfill), name, operator, resource, first year and area.
 - **Years.** A Xu polygon's first year is the first period that holds 10% of its damaged area; 1985–1990, 1991–1995 and 1996–2000 count as 1990, 1995 and 2000. A Tang or OpenStreetMap footprint takes the earliest year of the Xu polygons it meets. A footprint with no year is shown in every year. The years are per polygon, so the map shows when a mine appeared, not how it grew.
 - **Sprout.** `mines`, two bands: `sources`, a bit per source covering the cell, so the sandbox can weight cells only Xu draws apart; and `since`, the earliest year.
-- **Tiles.** One vector archive, `mines.pmtiles`, zooms 2–13. Every footprint is a dot to zoom 7, then its shape. Both carry source, kind and year for the year filter. A card from zoom 10 shows name, operator, resource and area where recorded.
+- **Tiles.** One vector archive, `mines.pmtiles`, zooms 2–13. Overlapping footprints are merged, as the sprout marks each cell once (chosen by the user on 6 December 2026). Each mine is a dot to zoom 7, then its merged outline, split into parts by year and kind. Every part carries its sources, kind and year for the year filter. A card from zoom 10 shows the names, operators and resources recorded, and the merged area.
 - **Map.** The `mines` entry keeps its id and title, and moves from `coming-soon` to `published` in the Pressures group, with an info card for the sources, a feature card, a `corrections` block and a year selector.
 
 ## Deferred
@@ -46,7 +46,7 @@ Transport's Batch runs share the 32-CPU quota. Before a Batch run here, check th
   - *Goal:* Download the three mine datasets and record their releases, licences, fields and sizes. Check Overture land use for quarry and mine classes and how often each occurs. On the laptop, build a seed, sprout and tile sample for two windows, such as Mpumalanga's coalfields and a copper belt or artisanal gold region. Compare the sources there against imagery, including Xu's years against older imagery. Add the `mines` recipe, answer the open questions with the user, write the expected global cost and stop for approval.
 - [x] [Task 02 — Mines: seed and sprout](../archive/tasks/task-02-mines-seed-and-sprout.md) — naturewatch-analysis
   - *Goal:* After approval, write the seed and the `mines` sprout with its VRT and STAC files, as task 01 prices it. Check the pilot against the sprout VRT before the full run. Record the run cost.
-- [ ] Task 03 — Mines: tiles — naturewatch-analysis
+- [x] [Task 03 — Mines: tiles](../archive/tasks/task-03-mines-tiles.md) — naturewatch-analysis
   - *Goal:* After approval, build the archive on the laptop or Batch as task 01 prices it, verify it, upload it with the immutable cache header, and record the run cost.
 - [ ] Task 04 — Mines on the map — naturewatch-app
   - *Goal:* Replace the Mines placeholder in `layers.json` with the published layer, its info card, feature card, `corrections` block and year selector. Update `docs/user/data.md` and `docs/blueprint.md`. Run the catalog tests and a browser check.
