@@ -137,6 +137,26 @@ The map button is Dams. Catalog layer id `water`.
 
 **Year.** Listed as 2025, the last timeline year. A year before 2025 does not request the layer. A dam does not leave the map for years before it was built.
 
+## Mines
+
+The map button is Mines. Catalog layer id `mines`.
+
+**Sources named in the catalog.** Tang and Werner 2023, Global mining footprint, https://doi.org/10.5281/zenodo.7894216, licence CC BY 4.0: 74,548 outlines drawn from high-resolution imagery around pits, dumps and plant. Xu et al. 2026, Global surface mining and land reclamation 1985–2022, version 3, https://doi.org/10.5281/zenodo.22922125, licence CC BY 4.0: 74,726 outlines mapped from Landsat, with the damaged area of each by year. Overture Maps base, land use, https://docs.overturemaps.org/guides/base/, release `2026-10-21.0`: every OpenStreetMap quarry and landfill, the only source of mines opened after 2022. © OpenStreetMap contributors, Overture Maps Foundation. Licence ODbL.
+
+**What counts.** Open pits, waste rock dumps, tailings dams, leach pads and plant, and every OpenStreetMap quarry and landfill. OpenStreetMap mappers tag open pits as quarries too. A landfill is mine waste or power-station ash when its tags or name say so, and otherwise a landfill, municipal tips included. Xu et al. draw whole concessions at some mines, such as around Kolwezi, and leave out some working ones. Maus et al. 2022 was compared and left out.
+
+**Tile address.** One vector PMTiles archive, `https://storage.googleapis.com/nature-watch-tiles/mines/2026-10/v1/mines.pmtiles`, layer `mines`, zooms 2–13. Overlapping footprints are merged into one mine, so each place is drawn once. To zoom 7 a mine is a dot of 1.5 px radius. From zoom 8 it is its outline, split into parts by first year and kind: a dump inside a mine outline is its own part. Beyond zoom 13 the map enlarges zoom 13.
+
+**Colour.** Every kind is one ochre, `#b07a12` on the monochrome basemap and `#f2c14e` on satellite, with no outline.
+
+**Kinds.** The layer's settings card has a toggle per kind: mines, quarries, mine waste, ash dumps and landfills. A part takes the first of these that covers it, in the order mine waste, ash, mine, quarry, landfill, so a quarry inside a satellite mine outline counts as a mine. A dot takes the kind of its mine's largest part. A kind that is off is hidden. The choice lasts until the page is reloaded.
+
+**Year.** Listed for every timeline year from 2016 to 2025. A Xu et al. outline dates from the first period that holds a tenth of its damaged area; 1990, 1995 and 2000 stand for 1985–1990, 1991–1995 and 1996–2000. A Tang and Werner or OpenStreetMap footprint takes the earliest year of the Xu et al. outlines it meets. The map shows the parts dated up to the timeline year, and every part without a year at every year. A year is when a mine first appeared, not how it grew.
+
+**Card.** From zoom 10, a click on or within a few pixels of a footprint shows its kind, first year (or "Not dated"), the names, operators and resources its footprints record, the mine's merged area in km², and its sources.
+
+**Corrections.** A correction on Mines names the kind it is about, mine, quarry, mine waste, ash dump or landfill, on Remove here and on Add here. The years of an added mine say when it was there.
+
 ## Layers that are not data
 
-All, bare ground, mines, and rivers have status `coming-soon`. Bare ground’s tile URL points at `built/2022`. Mines, rivers, and All point at a Stamen watercolor basemap. Those URLs are placeholders.
+All, bare ground, and rivers have status `coming-soon`. Bare ground’s tile URL points at `built/2022`. Rivers and All point at a Stamen watercolor basemap. Those URLs are placeholders.

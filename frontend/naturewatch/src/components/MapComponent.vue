@@ -346,7 +346,8 @@ watch(
         layer.title + activeYear.value,
         layer.features,
         currentBasemap.value.title === 'Satellite',
-        layer.feature_groups_off ?? []
+        layer.feature_groups_off ?? [],
+        activeYear.value
       );
     });
   }
@@ -818,7 +819,8 @@ function addLayerToMap(layer: MapLayer, map: mapboxgl.Map | null) {
         layer.features,
         currentBasemap.value.title === 'Satellite',
         currentOpacity,
-        layer.feature_groups_off ?? []
+        layer.feature_groups_off ?? [],
+        activeYear.value
       ).forEach(spec => {
         if (onStandard) spec.slot = 'middle';
         map.addLayer(spec, onStandard ? undefined : firstLabelId);

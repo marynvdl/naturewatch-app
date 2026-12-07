@@ -463,6 +463,11 @@
           "exclusiveMinimum": 0,
           "description": "Radius of a dot in px, and of a point while zoomed out. Leave out for 2."
         },
+        "yearProperty": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Property that holds a feature's first year. While set, the part shows the features whose year is at most the timeline year, and every feature without one."
+        },
         "toggleEach": {
           "type": "boolean",
           "description": "One filter toggle per group, even where groups share a colour, for groups told apart by shape. Leave out to merge groups that share a colour."
@@ -489,7 +494,15 @@
                 "properties": {
                   "property": { "type": "string", "minLength": 1 },
                   "label": { "type": "string", "minLength": 1 },
-                  "format": { "enum": ["group", "area"] },
+                  "format": {
+                    "enum": ["group", "area", "bits"],
+                    "description": "group shows the group's label, area square metres as hectares, bits the values labels of the bits set, each label once."
+                  },
+                  "missing": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Text shown when the feature has no value. Leave out to hide the row."
+                  },
                   "unit": {
                     "type": "string",
                     "minLength": 1,

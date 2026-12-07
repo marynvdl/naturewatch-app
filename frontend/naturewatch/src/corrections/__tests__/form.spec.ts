@@ -94,6 +94,27 @@ describe('correction form helpers', () => {
     expect(valueText(water, { kind: 'pipeline' })).toBe('Kind: Water pipeline');
   });
 
+  it('asks mines for the kind on remove and add, and no year of its own', () => {
+    const mines = layer('mines').corrections!;
+    expect(askedValues(mines, 'remove').map(field => field.id)).toEqual([
+      'kind',
+    ]);
+    expect(askedValues(mines, 'add').map(field => field.id)).toEqual(['kind']);
+    expect(buildValue(mines, 'add', { kind: 'quarry' })).toEqual({
+      kind: 'quarry',
+    });
+    expect(buildValue(mines, 'remove', { kind: 'mine_waste' })).toEqual({
+      kind: 'mine_waste',
+    });
+    expect(buildValue(mines, 'remove', {})).toBeUndefined();
+    expect(buildValue(mines, 'add', { kind: 'reservoir' })).toBeUndefined();
+    expect(valueText(mines, { kind: 'ash' })).toBe('Kind: Ash dump');
+    // The years an added mine was there are the correction's own years
+    expect(yearRange(layer('mines'))[0]).toBe(FIRST_CORRECTION_YEAR);
+    expect(yearRange(layer('mines')).at(-1)).toBe(2025);
+    expect(defaultYear(layer('mines'), 2019)).toBe(2019);
+  });
+
   it('refuses a polygon that crosses itself or has too many vertices', () => {
     expect(shapeProblem(square)).toBeNull();
     const bowtie: Polygon = {

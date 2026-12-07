@@ -708,6 +708,98 @@ describe('layer catalog', () => {
     });
   });
 
+  it('draws mines from one vector archive, filtered by the timeline year', () => {
+    const layer = catalog.layers.find(entry => entry.id === 'mines');
+    expect(layer?.title).toBe('Mines');
+    expect(layer?.group).toBe('threats');
+    expect(layer?.status).toBe('published');
+    expect(layer?.display.icon).toBe('mdi-shovel');
+    // On the main timeline: every year from 2016 shows the mines dated by then
+    expect(layer?.years).toEqual({
+      available: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+      meaning: 'cumulative',
+      since: 1990,
+    });
+    expect(layer?.display.tooltip).toContain('Tang and Werner 2023');
+    expect(layer?.display.tooltip).toContain('Xu et al. 2026');
+    expect(layer?.display.tooltip).toContain('2026-10-21.0');
+    expect(layer?.tiles.type).toBe('vector');
+    expect(layer?.tiles.url).toBeUndefined();
+    const parts = layer?.tiles.features ?? [];
+    expect(parts).toHaveLength(1);
+    const [mines] = parts;
+    expect(mines).toMatchObject({
+      url: 'https://storage.googleapis.com/nature-watch-tiles/mines/2026-10/v1/mines.pmtiles',
+      sourceLayer: 'mines',
+      minzoom: 2,
+      maxzoom: 13,
+      pointMaxZoom: 7,
+      groupProperty: 'kind',
+      yearProperty: 'since',
+      toggleEach: true,
+    });
+    expect(cardMinZoom(mines)).toBe(10);
+    expect(mines.lineWidth).toBeUndefined();
+    expect(mines.groups.map(group => group.id)).toEqual([
+      'mine',
+      'quarry',
+      'mine_waste',
+      'ash',
+      'landfill',
+    ]);
+    // One ochre for every kind, lighter on satellite, with a toggle per kind
+    mines.groups.forEach(group => {
+      expect(group.color).toBe('#b07a12');
+      expect(group.colorSatellite).toBe('#f2c14e');
+    });
+    expect(featureFilterOptions(parts).map(option => option.label)).toEqual([
+      'Mine',
+      'Quarry',
+      'Mine waste',
+      'Ash dump',
+      'Landfill',
+    ]);
+    expect(mines.card.title).toBe('names');
+    expect(mines.card.rows.map(row => row.property)).toEqual([
+      'kind',
+      'since',
+      'operators',
+      'resources',
+      'area_km2',
+      'sources',
+    ]);
+    const since = mines.card.rows.find(row => row.property === 'since');
+    expect(since?.missing).toBe('Not dated');
+    const sources = mines.card.rows.find(row => row.property === 'sources');
+    expect(sources?.format).toBe('bits');
+    expect(Object.keys(sources?.values ?? {})).toEqual([
+      '1',
+      '2',
+      '4',
+      '8',
+      '16',
+      '32',
+    ]);
+    // Only Mines filters by year
+    catalog.layers
+      .filter(entry => entry.id !== 'mines')
+      .flatMap(entry => entry.tiles.features ?? [])
+      .forEach(part => expect(part.yearProperty).toBeUndefined());
+
+    const mapLayer = buildMapLayers(catalog).find(
+      entry => entry.title === 'Mines'
+    );
+    expect(mapLayer?.type).toBe('vector');
+    expect(mapLayer?.features).toEqual(parts);
+    const card = buildInfoCards(catalog).find(entry => entry.title === 'Mines');
+    expect(card?.subtitle).toContain('Xu et al. 2026');
+    expect(card?.content).toContain('CC BY 4.0');
+    expect(card?.content).toContain('OpenStreetMap contributors');
+    expect(card?.content).toContain('ODbL');
+    // The Stamen placeholder is gone
+    expect(JSON.stringify(layer)).not.toContain('stamen');
+  });
+
   it('paints built share graded at every zoom from the buildings archive', () => {
     const layer = catalog.layers.find(entry => entry.id === 'built');
     expect(layer?.title).toBe('Built');
@@ -816,13 +908,32 @@ describe('layer corrections', () => {
       'pipeline',
       'wastewater',
     ]);
+    // Roads and Crops ask for values only on add and reclassify, as before.
     layers
-      .filter(layer => layer.id !== 'water')
+      .filter(layer => !['water', 'mines'].includes(layer.id))
       .forEach(layer => {
         (layer.corrections?.values ?? []).forEach(value => {
           expect(value.actions, layer.id).toBeUndefined();
         });
       });
+  });
+
+  it('asks for the kind of mine on remove and add, and nothing else', () => {
+    const layers = (rawCatalog as unknown as Catalog).layers;
+    const mines = layers.find(layer => layer.id === 'mines');
+    expect(mines?.corrections?.actions).toEqual(['remove', 'add']);
+    expect(mines?.corrections?.values).toHaveLength(1);
+    const kind = mines?.corrections?.values?.[0];
+    expect(kind?.id).toBe('kind');
+    expect(kind?.actions).toEqual(['remove', 'add']);
+    // The kinds the archive and the sprout's seed record
+    expect(kind?.options?.map(option => option.value)).toEqual([
+      'mine',
+      'quarry',
+      'mine_waste',
+      'ash',
+      'landfill',
+    ]);
   });
 
   it('keeps value ids and option values unique', () => {

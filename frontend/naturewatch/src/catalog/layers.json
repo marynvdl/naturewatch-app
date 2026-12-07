@@ -168,18 +168,161 @@
       "id": "mines",
       "title": "Mines",
       "group": "threats",
-      "status": "coming-soon",
+      "status": "published",
       "display": {
         "buttonType": "small",
         "icon": "mdi-shovel",
-        "color": "amber-lighten-4"
+        "color": "#b07a12",
+        "tooltip": "Tang and Werner 2023, Xu et al. 2026, Overture 2026-10-21.0"
       },
       "tiles": {
-        "type": "raster",
-        "url": "https://stamen-tiles.a.ssl.fastly.net/watercolor/{z}/{x}/{y}.jpg"
+        "type": "vector",
+        "features": [
+          {
+            "url": "https://storage.googleapis.com/nature-watch-tiles/mines/2026-10/v1/mines.pmtiles",
+            "sourceLayer": "mines",
+            "toggleEach": true,
+            "dotRadius": 1.5,
+            "minzoom": 2,
+            "maxzoom": 13,
+            "pointMaxZoom": 7,
+            "cardMinZoom": 10,
+            "groupProperty": "kind",
+            "yearProperty": "since",
+            "groups": [
+              {
+                "id": "mine",
+                "label": "Mine",
+                "pluralLabel": "Mines",
+                "color": "#b07a12",
+                "colorSatellite": "#f2c14e"
+              },
+              {
+                "id": "quarry",
+                "label": "Quarry",
+                "pluralLabel": "Quarries",
+                "color": "#b07a12",
+                "colorSatellite": "#f2c14e"
+              },
+              {
+                "id": "mine_waste",
+                "label": "Mine waste",
+                "pluralLabel": "Mine waste",
+                "color": "#b07a12",
+                "colorSatellite": "#f2c14e"
+              },
+              {
+                "id": "ash",
+                "label": "Ash dump",
+                "pluralLabel": "Ash dumps",
+                "color": "#b07a12",
+                "colorSatellite": "#f2c14e"
+              },
+              {
+                "id": "landfill",
+                "label": "Landfill",
+                "pluralLabel": "Landfills",
+                "color": "#b07a12",
+                "colorSatellite": "#f2c14e"
+              }
+            ],
+            "fillOpacity": 0.75,
+            "card": {
+              "title": "names",
+              "rows": [
+                {
+                  "property": "kind",
+                  "label": "Kind",
+                  "format": "group"
+                },
+                {
+                  "property": "since",
+                  "label": "First year",
+                  "values": {
+                    "1990": "1985–1990",
+                    "1995": "1991–1995",
+                    "2000": "1996–2000"
+                  },
+                  "missing": "Not dated"
+                },
+                {
+                  "property": "operators",
+                  "label": "Operators"
+                },
+                {
+                  "property": "resources",
+                  "label": "Resources"
+                },
+                {
+                  "property": "area_km2",
+                  "label": "Area",
+                  "unit": "km²"
+                },
+                {
+                  "property": "sources",
+                  "label": "Sources",
+                  "format": "bits",
+                  "values": {
+                    "1": "Tang and Werner 2023",
+                    "2": "Xu et al. 2026",
+                    "4": "OpenStreetMap",
+                    "8": "OpenStreetMap",
+                    "16": "OpenStreetMap",
+                    "32": "OpenStreetMap"
+                  }
+                }
+              ]
+            }
+          }
+        ]
       },
       "years": {
-        "available": [2016, 2017, 2018, 2019, 2020, 2021, 2022]
+        "available": [
+          2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025
+        ],
+        "meaning": "cumulative",
+        "since": 1990
+      },
+      "source": {
+        "name": "Tang and Werner, Xu et al. and Overture Maps base",
+        "version": "v1",
+        "url": "https://doi.org/10.5281/zenodo.7894216"
+      },
+      "info": {
+        "subtitle": "Tang and Werner 2023, Xu et al. 2026, Overture release 2026-10-21.0",
+        "content": "Land that mines and quarries have dug, dumped on or built over: open pits, waste rock dumps, tailings dams, leach pads and plant, and quarries, mine waste, power-station ash and other landfills. The footprints come from three sources: the <a href=\"https://doi.org/10.5281/zenodo.7894216\" target=\"_blank\">global mining footprint</a> of Tang and Werner, mapped from high-resolution imagery; the <a href=\"https://doi.org/10.5281/zenodo.22922125\" target=\"_blank\">global surface mining time series</a> of Xu et al., mapped from Landsat for 1985–2022; and every quarry and landfill in the <a href=\"https://docs.overturemaps.org/guides/base/\" target=\"_blank\">Overture Maps base</a> land use theme, which comes from OpenStreetMap and is the only source of new mines. Where footprints overlap they are drawn once, as one mine. A mine is a dot to zoom 7, and its outline from zoom 8. A mine dates from the first period in which Xu et al. find a tenth of its damaged land; 1990, 1995 and 2000 stand for 1985–1990, 1991–1995 and 1996–2000. A footprint from the other sources takes the year of the Xu et al. mines it meets. The timeline year shows the mines dated up to that year, and every footprint without a year. The timeline starts in 2016, so earlier years cannot be chosen. A year shows when a mine appeared, not how it grew since. From zoom 10 a click on a footprint shows its kind, first year, names, operators, resources, area and sources, where they are recorded. <b>Kinds</b> in the settings card turns each kind on or off.\n    <ul style=\"list-style: none; padding-left: 0\">\n    <li><span style=\"color:#b07a12\">&#9679;</span> Ochre: every kind of mine footprint, lighter on the satellite basemap</li>\n    </ul>\n    Tang and Werner 2023 and Xu et al. 2026, licence <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>. Overture release 2026-10-21.0: © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap contributors</a>, Overture Maps Foundation. Licence <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\">ODbL</a>."
+      },
+      "corrections": {
+        "actions": ["remove", "add"],
+        "values": [
+          {
+            "id": "kind",
+            "label": "Kind",
+            "actions": ["remove", "add"],
+            "options": [
+              {
+                "value": "mine",
+                "label": "Mine"
+              },
+              {
+                "value": "quarry",
+                "label": "Quarry"
+              },
+              {
+                "value": "mine_waste",
+                "label": "Mine waste"
+              },
+              {
+                "value": "ash",
+                "label": "Ash dump"
+              },
+              {
+                "value": "landfill",
+                "label": "Landfill"
+              }
+            ]
+          }
+        ]
       }
     },
     {
