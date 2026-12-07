@@ -1,6 +1,6 @@
 # Task 01 — Mines recipe and sample
 
-Parcel: [Mines](../../parcels/mines.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Mines](../parcels/mines.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. This is the first task in the parcel.
 

@@ -1,6 +1,6 @@
 # Task 02 — Mines: seed and sprout
 
-Parcel: [Mines](../../parcels/mines.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Mines](../parcels/mines.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. Task 01 is merged (analysis #56, app #511).
 
