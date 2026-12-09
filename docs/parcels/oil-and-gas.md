@@ -39,7 +39,7 @@ The shared design is in [Threat Layers](threat-layers.md#shared-design). The rul
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop` in naturewatch-app, or into `main` in naturewatch-analysis. Task files are written when a task starts.
 
-- [ ] [Task 01 — Oil and gas: recipe and sample](../tasks/task-01-oil-and-gas-recipe-and-sample.md) — naturewatch-analysis
+- [x] [Task 01 — Oil and gas: recipe and sample](../archive/tasks/task-01-oil-and-gas-recipe-and-sample.md) — naturewatch-analysis
   - *Goal:* The user downloads the two Global Energy Monitor trackers. Download OGIM v3.1 and record the releases, licences, fields, and sizes. Count the Overture pipelines by substance. On the laptop, build a seed, sprout, and tile sample for two windows, such as the Niger Delta and the Permian Basin or Alberta. Compare the pipeline sources there against imagery, and OGIM wells against imagery and any national data. Add the recipe, answer the open questions with the user, write the expected global cost and stop for approval.
 - [ ] Task 02 — Oil and gas: seed and sprouts — naturewatch-analysis
   - *Goal:* After approval, write the seed and the sprouts with their VRTs and STAC files, as task 01 prices them. Check the pilot against the sprout VRT before the full run. Record the run cost.
