@@ -45,7 +45,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* After approval, write the seed and the sprouts with their VRTs and STAC files, as task 01 prices them. Check the pilot against the sprout VRT before the full run. Record the run cost.
 - [x] [Task 03 — Oil and gas: tiles](../archive/tasks/task-03-oil-and-gas-tiles.md) — naturewatch-analysis
   - *Goal:* After approval, build the archive, verify it, upload it with the immutable cache header, and record the run cost.
-- [ ] Task 04 — Oil and gas on the map — naturewatch-app
+- [ ] [Task 04 — Oil and gas on the map](../tasks/task-04-oil-and-gas-on-the-map.md) — naturewatch-app
   - *Goal:* Add the layer to `layers.json` with its info card, feature card, and `corrections` block. Update `docs/user/data.md` and `docs/blueprint.md`. Run the catalog tests and a browser check.
 
 ## Done when
