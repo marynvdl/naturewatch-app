@@ -99,6 +99,8 @@ export interface CatalogFeatureGroup {
   colorSatellite?: string;
   /** Plural label, used where groups that share a colour are named together. Leave out to use label. */
   pluralLabel?: string;
+  /** Label of the one filter toggle shared by the groups of the same colour that set it. */
+  toggleLabel?: string;
 }
 
 /** One row of the feature card. */
@@ -136,6 +138,8 @@ export interface CatalogFeatures {
   groups: CatalogFeatureGroup[];
   /** Line width by zoom, as [zoom, px] stops. Lines are drawn only when it is set. */
   lineWidth?: [number, number][];
+  /** Radius of a point by zoom, as [zoom, px] stops. Leave out to grow from dotRadius to 4 px at cardMinZoom and 7 px at zoom 14. */
+  pointRadius?: [number, number][];
   /** Radius of a dot in px, and of a point while zoomed out. Leave out for 2. */
   dotRadius?: number;
   /** Fill opacity at full layer opacity. Leave out for 0.45. */
@@ -144,6 +148,8 @@ export interface CatalogFeatures {
   toggleEach?: boolean;
   /** Property that holds a feature's first year. While set, the part shows the features whose year is at most the timeline year, and every feature without one. */
   yearProperty?: string;
+  /** Property set on a proposed feature. Where it is set, a line is dashed and a point is a ring. */
+  proposedProperty?: string;
   card: {
     /** Property used as the card title. Without a value the title is the group label. */
     title: string;

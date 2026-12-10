@@ -115,6 +115,25 @@ describe('correction form helpers', () => {
     expect(defaultYear(layer('mines'), 2019)).toBe(2019);
   });
 
+  it('asks oil and gas for the kind on remove and add', () => {
+    const oilGas = layer('oil-and-gas').corrections!;
+    expect(askedValues(oilGas, 'remove').map(field => field.id)).toEqual([
+      'kind',
+    ]);
+    expect(askedValues(oilGas, 'add').map(field => field.id)).toEqual(['kind']);
+    expect(buildValue(oilGas, 'add', { kind: 'pipeline' })).toEqual({
+      kind: 'pipeline',
+    });
+    expect(buildValue(oilGas, 'remove', { kind: 'facility' })).toEqual({
+      kind: 'facility',
+    });
+    expect(buildValue(oilGas, 'remove', {})).toBeUndefined();
+    expect(buildValue(oilGas, 'add', { kind: 'quarry' })).toBeUndefined();
+    expect(valueText(oilGas, { kind: 'well' })).toBe('Kind: Well');
+    expect(yearRange(layer('oil-and-gas'))[0]).toBe(FIRST_CORRECTION_YEAR);
+    expect(yearRange(layer('oil-and-gas')).at(-1)).toBe(2025);
+  });
+
   it('refuses a polygon that crosses itself or has too many vertices', () => {
     expect(shapeProblem(square)).toBeNull();
     const bowtie: Polygon = {

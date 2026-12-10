@@ -443,6 +443,11 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "Used where groups that share a colour are named together, such as one filter toggle. Leave out to use label."
+              },
+              "toggleLabel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Label of the one filter toggle shared by the groups of the same colour that set it, such as Facilities."
               }
             }
           }
@@ -451,6 +456,17 @@
           "type": "array",
           "minItems": 2,
           "description": "Line width by zoom, as [zoom, px] stops. Lines are drawn only when it is set.",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "number", "minimum": 0 }
+          }
+        },
+        "pointRadius": {
+          "type": "array",
+          "minItems": 2,
+          "description": "Radius of a point by zoom, as [zoom, px] stops. Leave out to grow from dotRadius to 4 px at cardMinZoom and 7 px at zoom 14.",
           "items": {
             "type": "array",
             "minItems": 2,
@@ -467,6 +483,11 @@
           "type": "string",
           "minLength": 1,
           "description": "Property that holds a feature's first year. While set, the part shows the features whose year is at most the timeline year, and every feature without one."
+        },
+        "proposedProperty": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Property set on a proposed feature. Where it is set, a line is dashed and a point is a ring."
         },
         "toggleEach": {
           "type": "boolean",

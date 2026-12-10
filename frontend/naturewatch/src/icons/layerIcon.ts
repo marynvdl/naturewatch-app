@@ -3,6 +3,7 @@ import {
   Building2,
   Droplets,
   Flame,
+  Fuel,
   Landmark,
   Road,
   Shovel,
@@ -29,6 +30,7 @@ const layerIcons: Record<string, Component> = {
   'mdi-road-variant': Road,
   'mdi-flash': Zap,
   'mdi-waves': Waves,
+  'mdi-oil': Fuel,
 };
 
 /** Lucide icon for a catalog Material name, when one is mapped. */

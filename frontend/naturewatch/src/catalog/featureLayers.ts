@@ -24,6 +24,9 @@ const DOT_RADIUS = 2;
 /** Fill opacity at full layer opacity, so the basemap shows through a site. */
 const FILL_OPACITY = 0.45;
 
+/** Outline width in px of a proposed point, drawn as a ring. */
+const RING_WIDTH = 1.5;
+
 /** A click counts this many pixels from a feature, so a small point is easy to hit. */
 const HIT_SLOP = 6;
 
@@ -288,8 +291,9 @@ export interface FeatureFilterOption {
 /**
  * The filter toggles of a layer's features, one per colour, in catalog order.
  * Groups that share a colour are one toggle, labelled together with their
- * plural labels where set, such as "Other, storage and substations". A part
- * with toggleEach has one toggle per group.
+ * plural labels where set, such as "Other, storage and substations", or with
+ * the toggleLabel they share, such as "Facilities". A part with toggleEach has
+ * one toggle per group.
  * @param parts - The layer's parts.
  */
 export function featureFilterOptions(
@@ -301,12 +305,14 @@ export function featureFilterOptions(
       // A part told apart by shape keeps a toggle per group, whatever its colour.
       const key = part.toggleEach
         ? `${part.sourceLayer}:${group.id}`
-        : group.color;
+        : `${group.color}:${group.toggleLabel ?? ''}`;
       byColor.set(key, [...(byColor.get(key) ?? []), group]);
     })
   );
   return [...byColor.values()].map(groups => {
     const color = groups[0].color;
+    const shared = groups[0].toggleLabel;
+    if (shared) return { label: shared, color, ids: groups.map(g => g.id) };
     const named = (group: CatalogFeatures['groups'][number]) =>
       groups.length > 1 ? (group.pluralLabel ?? group.label) : group.label;
     const labels = groups.map((group, index) =>
@@ -320,15 +326,39 @@ export function featureFilterOptions(
   });
 }
 
-/** Paint properties that carry the layer opacity, from 0 to 1, for one drawing. */
+/** A paint value: a number, or an expression that picks one per feature. */
+type PaintValue = number | ExpressionSpecification;
+
+/** Whether a feature is proposed: the part's proposedProperty is set on it. */
+function proposed(features: CatalogFeatures): ExpressionSpecification | null {
+  const property = features.proposedProperty;
+  return property
+    ? ['to-boolean', ['coalesce', ['get', property], false]]
+    : null;
+}
+
+/**
+ * Paint properties that carry the layer opacity, from 0 to 1, for one drawing.
+ * The points of a part with proposedProperty draw a proposed feature as a
+ * ring: no fill, and an outline at the layer opacity.
+ */
 function opacityPaint(
   part: Part,
   opacity: number,
-  fillOpacity = FILL_OPACITY
-): Record<string, number> {
-  if (part === 'fill') return { 'fill-opacity': opacity * fillOpacity };
+  features?: CatalogFeatures
+): Record<string, PaintValue> {
+  if (part === 'fill') {
+    return {
+      'fill-opacity': opacity * (features?.fillOpacity ?? FILL_OPACITY),
+    };
+  }
   if (part === 'line') return { 'line-opacity': opacity };
-  return { 'circle-opacity': opacity };
+  const ring = part === 'points' && features ? proposed(features) : null;
+  if (!ring) return { 'circle-opacity': opacity };
+  return {
+    'circle-opacity': ['case', ring, 0, opacity],
+    'circle-stroke-opacity': opacity,
+  };
 }
 
 /**
@@ -341,7 +371,7 @@ export function featureOpacityPaint(
   id: string,
   opacity: number,
   parts: CatalogFeatures[] = []
-): Record<string, number> | null {
+): Record<string, PaintValue> | null {
   if (!id.includes('-features-')) return null;
   const part = PARTS.find(entry => id.endsWith(`-${entry}`));
   if (!part) return null;
@@ -350,7 +380,7 @@ export function featureOpacityPaint(
       ? id.endsWith(`-features-${part}`)
       : id.endsWith(`-features-${entry.sourceLayer}-${part}`)
   );
-  return opacityPaint(part, opacity, owner?.fillOpacity);
+  return opacityPaint(part, opacity, owner);
 }
 
 /**
@@ -376,6 +406,33 @@ export function featureLayerSpecs(
     .flatMap(features =>
       partLayerSpecs(base, parts, features, satellite, opacity, off, year)
     );
+}
+
+/** Line dashes of a part with proposedProperty: a proposed line is dashed. */
+function dashPaint(features: CatalogFeatures): Record<string, unknown> {
+  const dashed = proposed(features);
+  if (!dashed) return {};
+  return {
+    'line-dasharray': [
+      'case',
+      dashed,
+      ['literal', [2, 2]],
+      ['literal', [1, 0]],
+    ],
+  };
+}
+
+/** Point outline: none, or a ring in the group colour on a proposed point. */
+function ringPaint(
+  features: CatalogFeatures,
+  color: Color
+): Record<string, unknown> {
+  const ring = proposed(features);
+  if (!ring) return { 'circle-stroke-width': 0 };
+  return {
+    'circle-stroke-width': ['case', ring, RING_WIDTH, 0],
+    'circle-stroke-color': color,
+  };
 }
 
 /** The Mapbox layers of one part. */
@@ -420,7 +477,7 @@ function partLayerSpecs(
     filter: filters.fills,
     paint: {
       'fill-color': color,
-      ...opacityPaint('fill', opacity, features.fillOpacity),
+      ...opacityPaint('fill', opacity, features),
     },
   });
   if (features.lineWidth) {
@@ -438,6 +495,7 @@ function partLayerSpecs(
           ['zoom'],
           ...features.lineWidth.flat(),
         ],
+        ...dashPaint(features),
         ...opacityPaint('line', opacity),
       },
     });
@@ -452,8 +510,9 @@ function partLayerSpecs(
       'circle-color': color,
       // Grows with zoom, so a turbine or point site is easy to see and click.
       // A part drawn as shapes at every zoom starts as small as a dot.
-      'circle-radius':
-        shapesFrom === undefined
+      'circle-radius': features.pointRadius
+        ? ['interpolate', ['linear'], ['zoom'], ...features.pointRadius.flat()]
+        : shapesFrom === undefined
           ? [
               'interpolate',
               ['linear'],
@@ -466,8 +525,8 @@ function partLayerSpecs(
               7,
             ]
           : ['interpolate', ['linear'], ['zoom'], shapesFrom, 4, 14, 7],
-      'circle-stroke-width': 0,
-      ...opacityPaint('points', opacity),
+      ...ringPaint(features, color),
+      ...opacityPaint('points', opacity, features),
     },
   });
   return specs as unknown as LayerSpecification[];

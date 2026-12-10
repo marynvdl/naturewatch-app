@@ -11,7 +11,7 @@ Do one parcel at a time, in this order. The ones after the first are notes until
 1. [Energy](../archive/parcels/energy.md): power lines, power plants, and solar and wind farms.
 2. [Water](../archive/parcels/water.md): dams and reservoirs, water pipelines and canals, treatment plants, and pumping stations. Replaces the current Dams layer.
 3. [Mines](../archive/parcels/mines.md): mine and quarry footprints. Replaces the Mines placeholder.
-4. [Oil and Gas](oil-and-gas.md): pipelines, wells, and facilities.
+4. [Oil and Gas](../archive/parcels/oil-and-gas.md): pipelines, wells, and facilities.
 5. [Transport](../archive/parcels/transport.md): railways added to the Roads layer. Small, so it can go in any gap.
 
 ## Shared design
