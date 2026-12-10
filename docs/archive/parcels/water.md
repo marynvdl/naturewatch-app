@@ -1,6 +1,6 @@
 # Parcel: Water
 
-The second [Threat Layers](../../parcels/threat-layers.md) parcel. One Water layer in the Pressures group shows dams with their reservoirs, and water works: canals, weirs, water pipelines and wastewater ponds. It replaces the Dams layer, which draws an unsourced Mapbox tileset ([data.md](../../user/data.md#dams)).
+The second [Threat Layers](threat-layers.md) parcel. One Water layer in the Pressures group shows dams with their reservoirs, and water works: canals, weirs, water pipelines and wastewater ponds. It replaces the Dams layer, which draws an unsourced Mapbox tileset ([data.md](../../user/data.md#dams)).
 
 *Started 27 November 2026 as notes. Defined 2 December 2026, after [Energy](energy.md).*
 
@@ -20,7 +20,7 @@ Task 01 found no treatment plants or pumping stations in infrastructure, land us
 
 ## Design
 
-The shared design is in [Threat Layers](../../parcels/threat-layers.md#shared-design). For Water:
+The shared design is in [Threat Layers](threat-layers.md#shared-design). For Water:
 
 - **Sprouts.** `dams`, `kind` 1 reservoir, 2 dam: the cells inside a reservoir, and the cells a dam line touches or a dam point falls in. `water-works`, `kind` 1 canal, 2 weir, 3 pipeline, 4 wastewater.
 - **Every dam is kept.** Every Global Dam Watch dam and reservoir, every OpenStreetMap dam, and every OpenStreetMap reservoir that does not meet a Global Dam Watch reservoir, with no size floor. On 2 December 2026 the user chose this because small dams still change a stream. An OpenStreetMap dam within about 1 km of a Global Dam Watch dam is the same dam: its line is drawn, and its name goes first on the Global Dam Watch card, which keeps old names such as Hendrik Verwoerd for Gariep.

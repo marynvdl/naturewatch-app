@@ -1,18 +1,18 @@
 # Threat Layers
 
-Notes for a family of parcels that add pressure layers in the [Roads](../archive/parcels/roads.md) pattern. Each parcel is one theme layer on the map. This page holds the design they share and their order. Their tasks are in the theme parcels.
+Notes for a family of parcels that add pressure layers in the [Roads](roads.md) pattern. Each parcel is one theme layer on the map. This page holds the design they share and their order. Their tasks are in the theme parcels.
 
-*Defined 27 November 2026 as one parcel, taken out of step 1 of [Pressure and Cores](pressure-and-cores.md). Split into theme parcels the same day, after the user looked at Open Infrastructure Map. None of this waits for the [Stats Ledger](stats-ledger.md) or [Shaping Boundaries](../archive/parcels/shaping-boundaries.md).*
+*Defined 27 November 2026 as one parcel, taken out of step 1 of [Pressure and Cores](../../parcels/pressure-and-cores.md). Split into theme parcels the same day, after the user looked at Open Infrastructure Map. None of this waits for the [Stats Ledger](../../parcels/stats-ledger.md) or [Shaping Boundaries](shaping-boundaries.md). Archived 10 December 2026, when the last of the five parcels was done.*
 
 ## Parcels
 
-Do one parcel at a time, in this order. The ones after the first are notes until they start.
+All five were done, one at a time, in this order.
 
-1. [Energy](../archive/parcels/energy.md): power lines, power plants, and solar and wind farms.
-2. [Water](../archive/parcels/water.md): dams and reservoirs, water pipelines and canals, treatment plants, and pumping stations. Replaces the current Dams layer.
-3. [Mines](../archive/parcels/mines.md): mine and quarry footprints. Replaces the Mines placeholder.
-4. [Oil and Gas](../archive/parcels/oil-and-gas.md): pipelines, wells, and facilities.
-5. [Transport](../archive/parcels/transport.md): railways added to the Roads layer. Small, so it can go in any gap.
+1. [Energy](energy.md): power lines, power plants, and solar and wind farms.
+2. [Water](water.md): dams and reservoirs, water pipelines and canals, treatment plants, and pumping stations. Replaces the current Dams layer.
+3. [Mines](mines.md): mine and quarry footprints. Replaces the Mines placeholder.
+4. [Oil and Gas](oil-and-gas.md): pipelines, wells, and facilities.
+5. [Transport](transport.md): railways added to the Roads layer. Small, so it can go in any gap.
 
 ## Shared design
 
@@ -31,6 +31,6 @@ Do one parcel at a time, in this order. The ones after the first are notes until
 
 ## Deferred
 
-- The ledger column for each sprout. It is added with the [Stats Ledger](stats-ledger.md).
-- Pressure weights and distance decay. They are set in the sandbox in [Pressure and Cores](pressure-and-cores.md).
+- The ledger column for each sprout. Taken up by the [Stats Ledger](../../parcels/stats-ledger.md).
+- Pressure weights and distance decay. They are set in the sandbox in [Pressure and Cores](../../parcels/pressure-and-cores.md).
 - Telecoms, which Open Infrastructure Map also shows, until the sandbox shows a need.

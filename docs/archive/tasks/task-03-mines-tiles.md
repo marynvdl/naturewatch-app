@@ -1,6 +1,6 @@
 # Task 03 — Mines: tiles
 
-Parcel: [Mines](../parcels/mines.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Mines](../parcels/mines.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. Task 02 is merged (analysis #57, app #512).
 

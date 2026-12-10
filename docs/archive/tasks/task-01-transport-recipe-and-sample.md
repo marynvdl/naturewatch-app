@@ -1,6 +1,6 @@
 # Task 01 — Transport recipe and sample
 
-Parcel: [Transport](../parcels/transport.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Transport](../parcels/transport.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. This is the first task in the parcel.
 

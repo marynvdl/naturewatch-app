@@ -1,6 +1,6 @@
 # Task 04 — Oil and gas on the map
 
-Parcel: [Oil and Gas](../parcels/oil-and-gas.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Oil and Gas](../parcels/oil-and-gas.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-app. Start from `develop`. Task 03 is merged (analysis #61, app #518), and `oil-gas/2026-10/v1/oil-gas.pmtiles` is published.
 

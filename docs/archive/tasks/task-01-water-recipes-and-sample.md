@@ -1,6 +1,6 @@
 # Task 01 — Water recipes and sample
 
-Parcel: [Water](../parcels/water.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Water](../parcels/water.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. This is the first task in the parcel.
 

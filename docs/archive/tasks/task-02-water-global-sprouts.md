@@ -1,6 +1,6 @@
 # Task 02 — Water: global sprouts
 
-Parcel: [Water](../parcels/water.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Water](../parcels/water.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. Task 01 is merged (analysis #48, app #491).
 

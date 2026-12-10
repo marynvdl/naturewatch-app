@@ -1,6 +1,6 @@
 # Task 03 — Oil and gas: tiles
 
-Parcel: [Oil and Gas](../parcels/oil-and-gas.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Oil and Gas](../parcels/oil-and-gas.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. Task 02 is merged (analysis #60, app #517).
 

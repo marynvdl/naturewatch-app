@@ -1,6 +1,6 @@
 # Task 02 — Oil and gas: seed and sprouts
 
-Parcel: [Oil and Gas](../parcels/oil-and-gas.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Oil and Gas](../parcels/oil-and-gas.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-analysis. Start from `main`. Task 01 is merged (analysis #59, app #516).
 

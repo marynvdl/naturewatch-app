@@ -1,6 +1,6 @@
 # Task 04 — Mines on the map
 
-Parcel: [Mines](../parcels/mines.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Mines](../parcels/mines.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-app. Start from `develop`. Task 03 is merged (analysis #58, app #513), and `mines/2026-10/v1/mines.pmtiles` is published.
 
