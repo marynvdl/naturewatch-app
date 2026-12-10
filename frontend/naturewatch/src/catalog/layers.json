@@ -705,6 +705,388 @@
       }
     },
     {
+      "id": "oil-and-gas",
+      "title": "Oil and gas",
+      "group": "threats",
+      "status": "published",
+      "display": {
+        "buttonType": "small",
+        "icon": "mdi-oil",
+        "color": "#3e5566",
+        "tooltip": "Global Energy Monitor 2026, OGIM v3.1, Overture 2026-10-21.0"
+      },
+      "tiles": {
+        "type": "vector",
+        "features": [
+          {
+            "url": "https://storage.googleapis.com/nature-watch-tiles/oil-gas/2026-10/v1/oil-gas.pmtiles",
+            "sourceLayer": "pipelines",
+            "toggleEach": true,
+            "minzoom": 2,
+            "maxzoom": 13,
+            "cardMinZoom": 10,
+            "yearProperty": "since",
+            "proposedProperty": "proposed",
+            "groups": [
+              {
+                "id": "pipeline",
+                "label": "Pipeline",
+                "pluralLabel": "Pipelines",
+                "toggleLabel": "Pipelines",
+                "color": "#3e5566",
+                "colorSatellite": "#c9d6df"
+              }
+            ],
+            "lineWidth": [
+              [2, 0.5],
+              [8, 1],
+              [13, 2.5]
+            ],
+            "card": {
+              "title": "name",
+              "rows": [
+                {
+                  "property": "kind",
+                  "label": "Kind",
+                  "format": "group"
+                },
+                {
+                  "property": "kind",
+                  "label": "Use",
+                  "values": {
+                    "transmission": "Long-distance",
+                    "gathering": "Gathering",
+                    "other": "Other"
+                  }
+                },
+                {
+                  "property": "fuel",
+                  "label": "Carries",
+                  "values": {
+                    "oil": "Oil",
+                    "gas": "Gas",
+                    "ngl": "Natural gas liquids"
+                  }
+                },
+                {
+                  "property": "status",
+                  "label": "Status",
+                  "values": {
+                    "operating": "Operating",
+                    "construction": "Under construction",
+                    "idle": "Idle",
+                    "mothballed": "Mothballed",
+                    "proposed": "Proposed",
+                    "unknown": "Not known",
+                    "PRODUCING": "Producing",
+                    "ABANDONED": "Abandoned",
+                    "INJECTING": "Injecting",
+                    "PROPOSED": "Proposed",
+                    "COMPLETED": "Completed",
+                    "INACTIVE": "Inactive",
+                    "OPERATIONAL": "Operating",
+                    "OTHER": "Other",
+                    "STORAGE, MAINTENANCE, OR OBSERVATION": "Storage, maintenance or observation",
+                    "SHUT-IN": "Shut in",
+                    "DRILLING": "Drilling",
+                    "SUSPENDED": "Suspended",
+                    "PERMITTING": "Permitting",
+                    "N/A": "Not known"
+                  }
+                },
+                {
+                  "property": "owner",
+                  "label": "Owner"
+                },
+                {
+                  "property": "parent",
+                  "label": "Parent company"
+                },
+                {
+                  "property": "since",
+                  "label": "Start year",
+                  "missing": "Not dated"
+                },
+                {
+                  "property": "source",
+                  "label": "Source",
+                  "values": {
+                    "osm": "OpenStreetMap",
+                    "gem": "Global Energy Monitor",
+                    "ogim": "OGIM"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://storage.googleapis.com/nature-watch-tiles/oil-gas/2026-10/v1/oil-gas.pmtiles",
+            "sourceLayer": "sites",
+            "pointRadius": [
+              [2, 1],
+              [9, 1.5],
+              [10, 3],
+              [14, 6]
+            ],
+            "minzoom": 2,
+            "maxzoom": 13,
+            "cardMinZoom": 10,
+            "groupProperty": "kind",
+            "yearProperty": "since",
+            "proposedProperty": "proposed",
+            "groups": [
+              {
+                "id": "flare",
+                "label": "Flare",
+                "pluralLabel": "Flares",
+                "toggleLabel": "Flares",
+                "color": "#3e5566",
+                "colorSatellite": "#c9d6df"
+              },
+              {
+                "id": "refinery",
+                "label": "Refinery",
+                "pluralLabel": "Refineries",
+                "color": "#3e5566",
+                "colorSatellite": "#c9d6df",
+                "toggleLabel": "Facilities"
+              },
+              {
+                "id": "lng",
+                "label": "LNG terminal",
+                "pluralLabel": "LNG terminals",
+                "color": "#3e5566",
+                "colorSatellite": "#c9d6df",
+                "toggleLabel": "Facilities"
+              },
+              {
+                "id": "processing",
+                "label": "Processing plant",
+                "pluralLabel": "Processing plants",
+                "color": "#3e5566",
+                "colorSatellite": "#c9d6df",
+                "toggleLabel": "Facilities"
+              },
+              {
+                "id": "compressor",
+                "label": "Compressor station",
+                "pluralLabel": "Compressor stations",
+                "color": "#3e5566",
+                "colorSatellite": "#c9d6df",
+                "toggleLabel": "Facilities"
+              },
+              {
+                "id": "terminal",
+                "label": "Oil terminal",
+                "pluralLabel": "Oil terminals",
+                "color": "#3e5566",
+                "colorSatellite": "#c9d6df",
+                "toggleLabel": "Facilities"
+              },
+              {
+                "id": "platform",
+                "label": "Offshore platform",
+                "pluralLabel": "Offshore platforms",
+                "color": "#3e5566",
+                "colorSatellite": "#c9d6df",
+                "toggleLabel": "Facilities"
+              },
+              {
+                "id": "station",
+                "label": "Other station",
+                "pluralLabel": "Other stations",
+                "color": "#3e5566",
+                "colorSatellite": "#c9d6df",
+                "toggleLabel": "Facilities"
+              },
+              {
+                "id": "injection",
+                "label": "Injection or disposal",
+                "pluralLabel": "Injection and disposal",
+                "color": "#3e5566",
+                "colorSatellite": "#c9d6df",
+                "toggleLabel": "Facilities"
+              },
+              {
+                "id": "tank_battery",
+                "label": "Tank battery",
+                "pluralLabel": "Tank batteries",
+                "color": "#3e5566",
+                "colorSatellite": "#c9d6df",
+                "toggleLabel": "Facilities"
+              }
+            ],
+            "card": {
+              "title": "name",
+              "rows": [
+                {
+                  "property": "kind",
+                  "label": "Kind",
+                  "format": "group"
+                },
+                {
+                  "property": "status",
+                  "label": "Status",
+                  "values": {
+                    "operating": "Operating",
+                    "construction": "Under construction",
+                    "idle": "Idle",
+                    "mothballed": "Mothballed",
+                    "proposed": "Proposed",
+                    "unknown": "Not known",
+                    "PRODUCING": "Producing",
+                    "ABANDONED": "Abandoned",
+                    "INJECTING": "Injecting",
+                    "PROPOSED": "Proposed",
+                    "COMPLETED": "Completed",
+                    "INACTIVE": "Inactive",
+                    "OPERATIONAL": "Operating",
+                    "OTHER": "Other",
+                    "STORAGE, MAINTENANCE, OR OBSERVATION": "Storage, maintenance or observation",
+                    "SHUT-IN": "Shut in",
+                    "DRILLING": "Drilling",
+                    "SUSPENDED": "Suspended",
+                    "PERMITTING": "Permitting",
+                    "N/A": "Not known"
+                  }
+                },
+                {
+                  "property": "operator",
+                  "label": "Operator"
+                },
+                {
+                  "property": "owner",
+                  "label": "Owner"
+                },
+                {
+                  "property": "since",
+                  "label": "First year",
+                  "missing": "Not dated"
+                },
+                {
+                  "property": "source",
+                  "label": "Source",
+                  "values": {
+                    "ogim": "OGIM",
+                    "gem": "Global Energy Monitor"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://storage.googleapis.com/nature-watch-tiles/oil-gas/2026-10/v1/oil-gas.pmtiles",
+            "sourceLayer": "wells",
+            "toggleEach": true,
+            "dotRadius": 1.5,
+            "minzoom": 9,
+            "maxzoom": 13,
+            "cardMinZoom": 10,
+            "yearProperty": "since",
+            "groups": [
+              {
+                "id": "well",
+                "label": "Well",
+                "pluralLabel": "Wells",
+                "toggleLabel": "Wells",
+                "color": "#3e5566",
+                "colorSatellite": "#c9d6df"
+              }
+            ],
+            "card": {
+              "title": "name",
+              "rows": [
+                {
+                  "property": "kind",
+                  "label": "Kind",
+                  "format": "group"
+                },
+                {
+                  "property": "status",
+                  "label": "Status",
+                  "values": {
+                    "operating": "Operating",
+                    "construction": "Under construction",
+                    "idle": "Idle",
+                    "mothballed": "Mothballed",
+                    "proposed": "Proposed",
+                    "unknown": "Not known",
+                    "PRODUCING": "Producing",
+                    "ABANDONED": "Abandoned",
+                    "INJECTING": "Injecting",
+                    "PROPOSED": "Proposed",
+                    "COMPLETED": "Completed",
+                    "INACTIVE": "Inactive",
+                    "OPERATIONAL": "Operating",
+                    "OTHER": "Other",
+                    "STORAGE, MAINTENANCE, OR OBSERVATION": "Storage, maintenance or observation",
+                    "SHUT-IN": "Shut in",
+                    "DRILLING": "Drilling",
+                    "SUSPENDED": "Suspended",
+                    "PERMITTING": "Permitting",
+                    "N/A": "Not known"
+                  }
+                },
+                {
+                  "property": "operator",
+                  "label": "Operator"
+                },
+                {
+                  "property": "since",
+                  "label": "Spud year",
+                  "missing": "Not dated"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "years": {
+        "available": [
+          2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025
+        ],
+        "meaning": "cumulative",
+        "since": 1900
+      },
+      "source": {
+        "name": "Global Energy Monitor, OGIM and Overture Maps base",
+        "version": "v1",
+        "url": "https://globalenergymonitor.org/projects/global-oil-infrastructure-tracker/"
+      },
+      "info": {
+        "subtitle": "Global Energy Monitor 2026, OGIM v3.1, Overture release 2026-10-21.0",
+        "content": "Oil and gas pipelines, wells, facilities and gas flares. Pipelines come from three sources: the <a href=\"https://globalenergymonitor.org/projects/global-oil-infrastructure-tracker/\" target=\"_blank\">Global Oil Infrastructure Tracker</a> and <a href=\"https://globalenergymonitor.org/projects/global-gas-infrastructure-tracker/\" target=\"_blank\">Global Gas Infrastructure Tracker</a> of Global Energy Monitor, which record the world's long-distance pipelines and LNG terminals with their owners, status and start years; <a href=\"https://doi.org/10.5281/zenodo.24505991\" target=\"_blank\">OGIM</a>, the Oil and Gas Infrastructure Mapping database of the Environmental Defense Fund and MethaneSAT, which gathers government and industry data on pipelines, wells, facilities and flares; and the oil and gas pipelines of the <a href=\"https://docs.overturemaps.org/guides/base/\" target=\"_blank\">Overture Maps base</a> infrastructure theme, which comes from OpenStreetMap. Where lines of different sources run side by side, the truest route is drawn once, OpenStreetMap's first, and carries Global Energy Monitor's details. Facilities are refineries, LNG terminals, processing plants, compressor stations, oil terminals, offshore platforms, other stations, injection and disposal sites, and tank batteries. Gas distribution mains, water and CO\u2082 lines, oil and gas fields and licence blocks, and equipment are left out, as are shelved, cancelled and retired projects. OGIM's wells cover 27 countries, most of them in the United States and Canada, so most of the world shows no wells. Its lines follow the ground where governments publish them, such as in Texas, and are schematic elsewhere. Pipelines, facilities and flares show at every zoom, and wells from zoom 9. Zoomed out, the shortest lines and the densest sites and wells are thinned. A proposed pipeline is dashed, and a proposed site is a ring. The timeline year shows what there was by that year: a pipeline from its start year, a well from its spud year, a facility from its install year, a flare from its first year of flaring. Undated features show in every year. The timeline starts in 2016, so earlier years cannot be chosen. From zoom 10 a click on a feature shows its kind, status, operator or owner, year and source, where they are recorded. <b>Kinds</b> in the settings card turns pipelines, wells, flares and facilities on or off.\n    <ul style=\"list-style: none; padding-left: 0\">\n    <li><span style=\"color:#3e5566\">&#9679;</span> Slate: every kind, lighter on the satellite basemap</li>\n    </ul>\n    Global Energy Monitor, Global Oil Infrastructure Tracker, June 2026, and Global Gas Infrastructure Tracker, October 2026, licence <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>. OGIM v3.1, Environmental Defense Fund and MethaneSAT (O'Brien et al. 2026; Omara et al. 2023), licence <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>. Overture release 2026-10-21.0: \u00a9 <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap contributors</a>, Overture Maps Foundation. Licence <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\">ODbL</a>."
+      },
+      "corrections": {
+        "actions": ["remove", "add"],
+        "values": [
+          {
+            "id": "kind",
+            "label": "Kind",
+            "actions": ["remove", "add"],
+            "options": [
+              {
+                "value": "pipeline",
+                "label": "Pipeline"
+              },
+              {
+                "value": "well",
+                "label": "Well"
+              },
+              {
+                "value": "flare",
+                "label": "Flare"
+              },
+              {
+                "value": "facility",
+                "label": "Facility"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "water",
       "title": "Dams",
       "group": "threats",

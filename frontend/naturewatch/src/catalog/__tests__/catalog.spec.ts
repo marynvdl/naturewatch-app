@@ -182,6 +182,7 @@ describe('layer catalog', () => {
       'cropland',
       'roads',
       'energy',
+      'oil-and-gas',
       'water',
       'rivers',
     ]);
@@ -780,9 +781,9 @@ describe('layer catalog', () => {
       '16',
       '32',
     ]);
-    // Only Mines filters by year
+    // Only Mines and Oil and gas filter by year
     catalog.layers
-      .filter(entry => entry.id !== 'mines')
+      .filter(entry => !['mines', 'oil-and-gas'].includes(entry.id))
       .flatMap(entry => entry.tiles.features ?? [])
       .forEach(part => expect(part.yearProperty).toBeUndefined());
 
@@ -798,6 +799,145 @@ describe('layer catalog', () => {
     expect(card?.content).toContain('ODbL');
     // The Stamen placeholder is gone
     expect(JSON.stringify(layer)).not.toContain('stamen');
+  });
+
+  it('draws oil and gas from one vector archive in three parts', () => {
+    const layer = catalog.layers.find(entry => entry.id === 'oil-and-gas');
+    expect(layer?.title).toBe('Oil and gas');
+    expect(layer?.group).toBe('threats');
+    expect(layer?.status).toBe('published');
+    expect(layer?.display.icon).toBe('mdi-oil');
+    expect(layer?.years).toEqual({
+      available: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+      meaning: 'cumulative',
+      since: 1900,
+    });
+    expect(layer?.display.tooltip).toContain('Global Energy Monitor');
+    expect(layer?.display.tooltip).toContain('OGIM v3.1');
+    expect(layer?.display.tooltip).toContain('2026-10-21.0');
+    expect(layer?.tiles.type).toBe('vector');
+    expect(layer?.tiles.url).toBeUndefined();
+    const parts = layer?.tiles.features ?? [];
+    const url =
+      'https://storage.googleapis.com/nature-watch-tiles/oil-gas/2026-10/v1/oil-gas.pmtiles';
+    expect(parts.map(part => part.sourceLayer)).toEqual([
+      'pipelines',
+      'sites',
+      'wells',
+    ]);
+    const [pipelines, sites, wells] = parts;
+    parts.forEach(part => {
+      expect(part.url).toBe(url);
+      expect(part.maxzoom).toBe(13);
+      expect(part.pointMaxZoom).toBeUndefined();
+      expect(part.yearProperty).toBe('since');
+      expect(cardMinZoom(part)).toBe(10);
+    });
+    // Pipelines and sites at every zoom, wells from zoom 9
+    expect(parts.map(part => part.minzoom)).toEqual([2, 2, 9]);
+    expect(pipelines.lineWidth).toBeDefined();
+    expect(sites.lineWidth).toBeUndefined();
+    expect(wells.lineWidth).toBeUndefined();
+    // Proposed lines and GEM units are drawn dashed or as rings; wells are never proposed
+    expect(pipelines.proposedProperty).toBe('proposed');
+    expect(sites.proposedProperty).toBe('proposed');
+    expect(wells.proposedProperty).toBeUndefined();
+    expect(sites.groupProperty).toBe('kind');
+    // The kinds of the oil-gas-sites sprout, wells apart
+    expect(sites.groups.map(group => group.id)).toEqual([
+      'flare',
+      'refinery',
+      'lng',
+      'processing',
+      'compressor',
+      'terminal',
+      'platform',
+      'station',
+      'injection',
+      'tank_battery',
+    ]);
+    // One slate for every kind, lighter on satellite, with four toggles
+    parts.forEach(part =>
+      part.groups.forEach(group => {
+        expect(group.color).toBe('#3e5566');
+        expect(group.colorSatellite).toBe('#c9d6df');
+      })
+    );
+    const facilities = sites.groups.filter(group => group.id !== 'flare');
+    facilities.forEach(group => expect(group.toggleLabel).toBe('Facilities'));
+    expect(pipelines.groups[0].toggleLabel).toBe('Pipelines');
+    expect(sites.groups[0].toggleLabel).toBe('Flares');
+    expect(wells.groups[0].toggleLabel).toBe('Wells');
+    // Sites stay small until the card zoom
+    expect(sites.pointRadius).toEqual([
+      [2, 1],
+      [9, 1.5],
+      [10, 3],
+      [14, 6],
+    ]);
+    catalog.layers
+      .filter(entry => entry.id !== 'oil-and-gas')
+      .flatMap(entry => entry.tiles.features ?? [])
+      .forEach(part => expect(part.pointRadius).toBeUndefined());
+    expect(featureFilterOptions(parts).map(option => option.label)).toEqual([
+      'Pipelines',
+      'Flares',
+      'Facilities',
+      'Wells',
+    ]);
+    expect(pipelines.card.rows.map(row => [row.property, row.label])).toEqual([
+      ['kind', 'Kind'],
+      ['kind', 'Use'],
+      ['fuel', 'Carries'],
+      ['status', 'Status'],
+      ['owner', 'Owner'],
+      ['parent', 'Parent company'],
+      ['since', 'Start year'],
+      ['source', 'Source'],
+    ]);
+    expect(sites.card.rows.map(row => row.property)).toEqual([
+      'kind',
+      'status',
+      'operator',
+      'owner',
+      'since',
+      'source',
+    ]);
+    expect(wells.card.rows.map(row => [row.property, row.label])).toEqual([
+      ['kind', 'Kind'],
+      ['status', 'Status'],
+      ['operator', 'Operator'],
+      ['since', 'Spud year'],
+    ]);
+    parts.forEach(part => {
+      const since = part.card.rows.find(row => row.property === 'since');
+      expect(since?.missing).toBe('Not dated');
+      const status = part.card.rows.find(row => row.property === 'status');
+      expect(status?.values?.construction).toBe('Under construction');
+      expect(status?.values?.PRODUCING).toBe('Producing');
+    });
+    // Only Oil and gas draws proposed features, or shares a labelled toggle
+    catalog.layers
+      .filter(entry => entry.id !== 'oil-and-gas')
+      .flatMap(entry => entry.tiles.features ?? [])
+      .forEach(part => {
+        expect(part.proposedProperty).toBeUndefined();
+        part.groups.forEach(group => expect(group.toggleLabel).toBeUndefined());
+      });
+
+    const mapLayer = buildMapLayers(catalog).find(
+      entry => entry.title === 'Oil and gas'
+    );
+    expect(mapLayer?.type).toBe('vector');
+    expect(mapLayer?.features).toEqual(parts);
+    const card = buildInfoCards(catalog).find(
+      entry => entry.title === 'Oil and gas'
+    );
+    expect(card?.subtitle).toContain('OGIM v3.1');
+    expect(card?.content).toContain('Global Energy Monitor');
+    expect(card?.content).toContain('CC BY 4.0');
+    expect(card?.content).toContain('OpenStreetMap contributors');
+    expect(card?.content).toContain('ODbL');
   });
 
   it('paints built share graded at every zoom from the buildings archive', () => {
@@ -910,12 +1050,30 @@ describe('layer corrections', () => {
     ]);
     // Roads and Crops ask for values only on add and reclassify, as before.
     layers
-      .filter(layer => !['water', 'mines'].includes(layer.id))
+      .filter(layer => !['water', 'mines', 'oil-and-gas'].includes(layer.id))
       .forEach(layer => {
         (layer.corrections?.values ?? []).forEach(value => {
           expect(value.actions, layer.id).toBeUndefined();
         });
       });
+  });
+
+  it('asks for the kind of oil and gas feature on remove and add', () => {
+    const layers = (rawCatalog as unknown as Catalog).layers;
+    const layer = layers.find(entry => entry.id === 'oil-and-gas');
+    expect(layer?.corrections?.actions).toEqual(['remove', 'add']);
+    expect(layer?.corrections?.values).toHaveLength(1);
+    const kind = layer?.corrections?.values?.[0];
+    expect(kind?.id).toBe('kind');
+    expect(kind?.label).toBe('Kind');
+    expect(kind?.actions).toEqual(['remove', 'add']);
+    // The same four kinds as the settings card's toggles
+    expect(kind?.options).toEqual([
+      { value: 'pipeline', label: 'Pipeline' },
+      { value: 'well', label: 'Well' },
+      { value: 'flare', label: 'Flare' },
+      { value: 'facility', label: 'Facility' },
+    ]);
   });
 
   it('asks for the kind of mine on remove and add, and nothing else', () => {

@@ -157,6 +157,26 @@ The map button is Mines. Catalog layer id `mines`.
 
 **Corrections.** A correction on Mines names the kind it is about, mine, quarry, mine waste, ash dump or landfill, on Remove here and on Add here. The years of an added mine say when it was there.
 
+## Oil and gas
+
+The map button is Oil and gas. Catalog layer id `oil-and-gas`.
+
+**Sources named in the catalog.** Global Energy Monitor, Global Oil Infrastructure Tracker, June 2026, https://globalenergymonitor.org/projects/global-oil-infrastructure-tracker/, and Global Gas Infrastructure Tracker, October 2026, https://globalenergymonitor.org/projects/global-gas-infrastructure-tracker/, licence CC BY 4.0: 6,534 long-distance pipeline segments with name, fuel, status, owner, parent company and start year, and 1,273 LNG terminal units. OGIM v3.1, Environmental Defense Fund and MethaneSAT (O'Brien et al. 2026; Omara et al. 2023), https://doi.org/10.5281/zenodo.24505991, licence CC BY 4.0: pipelines, 4.5 million wells, facilities and gas flares, from government and industry data. Overture Maps base, infrastructure, https://docs.overturemaps.org/guides/base/, release `2026-10-21.0`: OpenStreetMap pipelines. © OpenStreetMap contributors, Overture Maps Foundation. Licence ODbL.
+
+**What counts.** Pipelines: Global Energy Monitor's and OGIM's oil and gas lines, and OpenStreetMap pipelines tagged for oil or gas, or untagged and within 5 km of another oil or gas feature. Where lines of different sources run side by side within 500 m, one is kept, OpenStreetMap's first, then Global Energy Monitor's accurate routes, then OGIM's, then Global Energy Monitor's other routes, and it takes Global Energy Monitor's details. Lines that only cross are kept. Gas distribution mains, water and CO₂ lines are left out. Operating, under construction, idle and mothballed lines are drawn; proposed lines are drawn dashed; shelved, cancelled, retired and abandoned lines are left out. Sites: every OGIM well, abandoned ones included; OGIM refineries, LNG facilities, processing plants, compressor stations, oil terminals, offshore platforms, other stations, injection and disposal sites and tank batteries; OGIM gas flares seen from space; and Global Energy Monitor's LNG terminal units, proposed units drawn as rings. Fields, licence blocks and equipment are left out. OGIM's wells cover 27 countries, 94% of them in the United States and Canada. Its lines are close to the ground where governments publish them, such as Texas, and schematic elsewhere, such as Nigeria.
+
+**Tile address.** One vector PMTiles archive, `https://storage.googleapis.com/nature-watch-tiles/oil-gas/2026-10/v1/oil-gas.pmtiles`, zooms 2–13, with the layers `pipelines`, `sites` and `wells`. Pipelines and sites show from zoom 2, wells from zoom 9. Below zoom 8 the shortest lines and the densest sites are dropped from crowded tiles, and the densest wells at zooms 9–11. Beyond zoom 13 the map enlarges zoom 13.
+
+**Colour.** Every kind is one slate, `#3e5566` on the monochrome basemap and `#c9d6df` on satellite, with no outline. Sites are points of 1 px at zoom 2, 1.5 px at zoom 9, 3 px at zoom 10 and 6 px at zoom 14.
+
+**Kinds.** The layer's settings card has four toggles: pipelines, flares, facilities and wells. Every facility kind is one toggle. A kind that is off is hidden. The choice lasts until the page is reloaded.
+
+**Year.** Listed for every timeline year from 2016 to 2025. A pipeline dates from Global Energy Monitor's start year or OGIM's install date, a well from its spud date or else its completion date, a facility from its install date or Global Energy Monitor's start year, and a flare from its first year of flaring from 2012. The map shows the features dated up to the timeline year, and every feature without a year at every year.
+
+**Card.** From zoom 10, a click on or within a few pixels of a feature shows its card. A pipeline's shows its name, use (long-distance, gathering or other), what it carries, status, owner, parent company, start year (or "Not dated") and source. A site's shows its name, kind, status, operator, owner, first year and source. A well's shows its name, status, operator and spud year.
+
+**Corrections.** A correction on Oil and gas names the kind it is about, pipeline, well, flare or facility, on Remove here and on Add here.
+
 ## Layers that are not data
 
 All, bare ground, and rivers have status `coming-soon`. Bare ground’s tile URL points at `built/2022`. Rivers and All point at a Stamen watercolor basemap. Those URLs are placeholders.

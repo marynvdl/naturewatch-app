@@ -711,4 +711,124 @@ describe('feature layers', () => {
       { label: 'First year', value: '1985–1990' },
     ]);
   });
+
+  describe('proposed features and shared toggles', () => {
+    const lines: CatalogFeatures = {
+      url: 'https://example.com/oil-gas.pmtiles',
+      sourceLayer: 'pipelines',
+      minzoom: 2,
+      maxzoom: 13,
+      proposedProperty: 'proposed',
+      groups: [{ id: 'pipeline', label: 'Pipeline', color: '#5b3a8c' }],
+      lineWidth: [
+        [2, 0.5],
+        [13, 2.5],
+      ],
+      card: { title: 'name', rows: [] },
+    };
+    const sites: CatalogFeatures = {
+      url: 'https://example.com/oil-gas.pmtiles',
+      sourceLayer: 'sites',
+      minzoom: 2,
+      maxzoom: 13,
+      groupProperty: 'kind',
+      proposedProperty: 'proposed',
+      groups: [
+        { id: 'flare', label: 'Flare', color: '#8f6cc8' },
+        {
+          id: 'refinery',
+          label: 'Refinery',
+          color: '#2f1a52',
+          toggleLabel: 'Facilities',
+        },
+        {
+          id: 'lng',
+          label: 'LNG terminal',
+          color: '#2f1a52',
+          toggleLabel: 'Facilities',
+        },
+      ],
+      card: { title: 'name', rows: [] },
+    };
+    const proposed = ['to-boolean', ['coalesce', ['get', 'proposed'], false]];
+    const paint = (id: string, parts: CatalogFeatures[]) =>
+      featureLayerSpecs('Oil2025', parts, false, 0.8).find(
+        spec => spec.id === id
+      )?.paint as Record<string, unknown>;
+
+    it('dashes a proposed line', () => {
+      expect(paint('Oil2025-features-line', [lines])['line-dasharray']).toEqual(
+        ['case', proposed, ['literal', [2, 2]], ['literal', [1, 0]]]
+      );
+    });
+
+    it('draws a proposed point as a ring in its group colour', () => {
+      const points = paint('Oil2025-features-sites-points', [lines, sites]);
+      expect(points['circle-opacity']).toEqual(['case', proposed, 0, 0.8]);
+      expect(points['circle-stroke-opacity']).toBe(0.8);
+      expect(points['circle-stroke-width']).toEqual(['case', proposed, 1.5, 0]);
+      expect(points['circle-stroke-color']).toEqual(
+        groupColorExpression(sites, false)
+      );
+      expect(
+        featureOpacityPaint('Oil2025-features-sites-points', 0.5, [
+          lines,
+          sites,
+        ])
+      ).toEqual({
+        'circle-opacity': ['case', proposed, 0, 0.5],
+        'circle-stroke-opacity': 0.5,
+      });
+    });
+
+    it('draws a part without proposedProperty as before', () => {
+      const plain = { ...sites, proposedProperty: undefined };
+      const points = paint('Oil2025-features-points', [plain]);
+      expect(points['circle-opacity']).toBe(0.8);
+      expect(points['circle-stroke-width']).toBe(0);
+      expect(points['circle-stroke-color']).toBeUndefined();
+      const line = paint('Oil2025-features-line', [
+        { ...lines, proposedProperty: undefined },
+      ]);
+      expect(line['line-dasharray']).toBeUndefined();
+    });
+
+    it('sizes points by the pointRadius stops of the part', () => {
+      const sized = {
+        ...sites,
+        pointRadius: [
+          [2, 1],
+          [10, 3],
+        ],
+      } as CatalogFeatures;
+      expect(
+        paint('Oil2025-features-points', [sized])['circle-radius']
+      ).toEqual(['interpolate', ['linear'], ['zoom'], 2, 1, 10, 3]);
+    });
+
+    it('gives groups that share a colour and a toggle label one toggle', () => {
+      expect(featureFilterOptions([lines, sites])).toEqual([
+        { label: 'Pipeline', color: '#5b3a8c', ids: ['pipeline'] },
+        { label: 'Flare', color: '#8f6cc8', ids: ['flare'] },
+        {
+          label: 'Facilities',
+          color: '#2f1a52',
+          ids: ['refinery', 'lng'],
+        },
+      ]);
+      // A group of the same colour without the label keeps its own toggle
+      const apart = {
+        ...sites,
+        groups: [
+          ...sites.groups,
+          { id: 'station', label: 'Station', color: '#2f1a52' },
+        ],
+      };
+      expect(featureFilterOptions([apart]).map(o => o.label)).toEqual([
+        'Flare',
+        'Facilities',
+        'Station',
+      ]);
+    });
+  });
 });
