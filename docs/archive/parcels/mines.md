@@ -1,6 +1,6 @@
 # Parcel: Mines
 
-The third [Threat Layers](../../parcels/threat-layers.md) parcel. One Mines layer in the Pressures group shows the land that mines and quarries have dug, dumped on or built over: pits, waste rock dumps, tailings dams, leach pads and plant. It replaces the Mines placeholder, which is in `layers.json` as `coming-soon` with Stamen watercolor tiles ([data.md](../../user/data.md)).
+The third [Threat Layers](threat-layers.md) parcel. One Mines layer in the Pressures group shows the land that mines and quarries have dug, dumped on or built over: pits, waste rock dumps, tailings dams, leach pads and plant. It replaces the Mines placeholder, which is in `layers.json` as `coming-soon` with Stamen watercolor tiles ([data.md](../../user/data.md)).
 
 *Started 27 November 2026 as notes. Defined 5 December 2026, after [Water](water.md).*
 
@@ -22,7 +22,7 @@ Maus et al. 2022 (CC BY-SA 4.0) is left out. Beyond the others it adds mostly co
 
 ## Design
 
-The shared design is in [Threat Layers](../../parcels/threat-layers.md#shared-design). For Mines, approved by the user on 5 December 2026 after the sample:
+The shared design is in [Threat Layers](threat-layers.md#shared-design). For Mines, approved by the user on 5 December 2026 after the sample:
 
 - **Seed.** One row per footprint: source, kind (mine, quarry, mine waste, ash, landfill), name, operator, resource, first year and area.
 - **Years.** A Xu polygon's first year is the first period that holds 10% of its damaged area; 1985–1990, 1991–1995 and 1996–2000 count as 1990, 1995 and 2000. A Tang or OpenStreetMap footprint takes the earliest year of the Xu polygons it meets. A footprint with no year is shown in every year. The years are per polygon, so the map shows when a mine appeared, not how it grew.

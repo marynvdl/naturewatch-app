@@ -2,7 +2,7 @@
 
 Archived 2 December 2026. The Energy layer reads `gs://nature-watch-tiles/energy/2026-10/v1/power-lines.pmtiles` and `power-sites.pmtiles`, with lines in brown and sites in few hues told apart by shade.
 
-The first [Threat Layers](../../parcels/threat-layers.md) parcel. One Energy layer in the Pressures group shows power lines, power plants, and solar and wind farms. Solar and wind farms are large fenced footprints, often far from roads and crops, which matters most in dry places such as the Karoo.
+The first [Threat Layers](threat-layers.md) parcel. One Energy layer in the Pressures group shows power lines, power plants, and solar and wind farms. Solar and wind farms are large fenced footprints, often far from roads and crops, which matters most in dry places such as the Karoo.
 
 *Defined 27 November 2026.*
 
@@ -20,7 +20,7 @@ Task 01 compared Global Renewables Watch with OpenStreetMap and left it out: it 
 
 ## Design
 
-The shared design is in [Threat Layers](../../parcels/threat-layers.md#shared-design). For Energy:
+The shared design is in [Threat Layers](threat-layers.md#shared-design). For Energy:
 
 - **Sprouts.** `power-lines`, with the cells a line touches and its voltage class, and `power-sites`, with the cells inside a site and its source group. The group of a site with several sources is the dirtiest, so the sandbox can weight cleaner and dirtier power apart. A wind farm marks only its turbines' cells: its outline holds the land or sea between them, and offshore outlines were nearly half the global site cells in task 02.
 - **Tiles.** Power lines raster, like Roads. Power sites vector: every site is a point to zoom 9, drawn as a dot, then its shape with the feature card. Only points within 4 screen px merge, summing a weight per group, `w_<group>`, that a later display can use.

@@ -1,6 +1,6 @@
 # Task 04 — Energy on the map
 
-Parcel: [Energy](../parcels/energy.md). Shared design: [Threat Layers](../../parcels/threat-layers.md#shared-design).
+Parcel: [Energy](../parcels/energy.md). Shared design: [Threat Layers](../parcels/threat-layers.md#shared-design).
 
 Repository: naturewatch-app. Start from `develop`. Task 03 is merged in both repos, and both archives are published.
 

@@ -1,6 +1,6 @@
 # Parcel: Transport
 
-A [Threat Layers](../../parcels/threat-layers.md) parcel. Railways join roads in the Roads layer, which keeps its id `roads` and is retitled Transport. Rail is drawn distinct from roads.
+A [Threat Layers](threat-layers.md) parcel. Railways join roads in the Roads layer, which keeps its id `roads` and is retitled Transport. Rail is drawn distinct from roads.
 
 *Started 27 November 2026 as notes. Defined 4 December 2026, while [Water](water.md) is still running. It is small, so it goes in the gap.*
 
@@ -16,7 +16,7 @@ Railways have their own `railways` sprout, so the ledger and the pressure sandbo
 
 ## Design
 
-The shared design is in [Threat Layers](../../parcels/threat-layers.md#shared-design), and the Roads design is in the [Roads parcel](roads.md#design). For Transport:
+The shared design is in [Threat Layers](threat-layers.md#shared-design), and the Roads design is in the [Roads parcel](roads.md#design). For Transport:
 
 - **Seed.** The kept rail segments as GeoParquet split by 10° block, with geometry, Overture `class`, `rail_flags`, OSM way id and name.
 - **Sprout.** `railways`, one COG per 10° block on the roads grid, EPSG:4326 at 0.00025°. One band `status`: 3 working, 2 disused, 1 abandoned, set per part of a line from its flags, the highest winning in a cell. A cell is a rail cell when a line touches it.

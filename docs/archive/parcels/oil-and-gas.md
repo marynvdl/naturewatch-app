@@ -1,6 +1,6 @@
 # Parcel: Oil and Gas
 
-The fourth [Threat Layers](../../parcels/threat-layers.md) parcel. One Oil and gas layer in the Pressures group shows pipelines, wells, and facilities such as compressor stations, processing plants, refineries, and LNG terminals.
+The fourth [Threat Layers](threat-layers.md) parcel. One Oil and gas layer in the Pressures group shows pipelines, wells, and facilities such as compressor stations, processing plants, refineries, and LNG terminals.
 
 *Started 27 November 2026 as notes. Defined 7 December 2026, after [Mines](mines.md).*
 
@@ -20,7 +20,7 @@ Chosen by the user on 8 December 2026, after task 01 compared them in the Niger 
 
 ## Design
 
-The shared design is in [Threat Layers](../../parcels/threat-layers.md#shared-design). The rules are in the recipes `pipelines-2026-10-v1` and `oil-gas-sites-2026-10-v1` in naturewatch-analysis. Approved by the user on 8 and 9 December 2026:
+The shared design is in [Threat Layers](threat-layers.md#shared-design). The rules are in the recipes `pipelines-2026-10-v1` and `oil-gas-sites-2026-10-v1` in naturewatch-analysis. Approved by the user on 8 and 9 December 2026:
 
 - **Pipelines.** The union of the three sources, the best route winning: where lines of different sources run side by side within 500 m, the OpenStreetMap line is kept, then GEM's accurate routes, then OGIM, then GEM's other routes, and a kept line takes GEM's attributes. Lines that only cross are kept. Untagged OpenStreetMap pipelines join within 5 km of an oil or gas feature. OGIM's gas distribution mains, water lines and CO₂ lines are left out. Built lines go into the sprout. Proposed lines are drawn dashed and stay out of it. Shelved, cancelled, retired and abandoned lines are left out.
 - **Sites.** Every OGIM well, abandoned included, its facilities (tank batteries in, equipment out) and flares, and GEM's LNG terminals. Fields and licence blocks are not shown.

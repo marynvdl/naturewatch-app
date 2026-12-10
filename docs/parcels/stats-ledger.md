@@ -2,34 +2,56 @@
 
 Resumes the Stats Pipeline. Each raster is tallied once onto coarse cells, and every place is summed from those cells, so overlapping places (countries, continents, ecoregions, parks) do not read the same pixels again.
 
-*Started 26 November 2026 as notes, from the user's brainstorm. Not defined yet.*
+*Started 26 November 2026 as notes, from the user's brainstorm. Defined on 10 December 2026, after the [Threat Layers](../archive/parcels/threat-layers.md) parcels. The user chose every sprout as a column, Buildings sprout v2 first, Hansen tree loss in this parcel, and the new stats on the place profile.*
 
-## Order
+## Goal
 
-1. **Buildings sprout v2.** Apply the approved speckle rule ([buildings/README.md](https://github.com/marynvdl/naturewatch-analysis/blob/main/buildings/README.md), "Google speckle, resumed": floor 0.012 and seed 0.15 within 2 km, Google cells only) to sprout v1 on Batch. Stats, Tiles and Pressure then read one cleaned layer. Expected about $1–3, priced from a pilot first.
-2. **The ledger.** It reads `stats_eligible_boundaries`, filled by [Shaping Boundaries](../archive/parcels/shaping-boundaries.md) task 01.
+Every eligible place under the vertex cap has stats for crops, built, roads and rail, power, water works and dams, mines, and oil and gas, and tree loss per year, from one ledger. A place profile shows them.
 
-## Design so far
+## Design
 
-- **Tally COGs.** For each sprout and year, one multi-band COG at 0.01° (40 × 40 sprout pixels). Each band sums a value in km² (valid, crops, built, roads by class). The cells line up with the sprout grid, so a cell's sum is exact.
+- **Tally COGs.** For each sprout and year, one multi-band COG at 0.01° (40 × 40 sprout pixels). Each band sums a value in km² (valid, crops, built, roads by class, and one band per threat sprout). The cells line up with the sprout grid, so a cell's sum is exact. Task 03 confirms the cell size.
+- **Columns.** Every sprout in the catalog: cropland, Buildings sprout v2, roads and railways, power lines and power sites, dams and water works, mines, pipelines and oil and gas sites, and Hansen tree loss. Each threat sprout keeps its kinds as separate bands, so the pressure sandbox can weight them apart.
+- **Buildings sprout v2.** The approved speckle rule ([buildings/README.md](https://github.com/marynvdl/naturewatch-analysis/blob/main/buildings/README.md), "Google speckle, resumed": floor 0.012 and seed 0.15 within 2 km, Google cells only) applied to sprout v1. Stats, Tiles and Pressure then read one cleaned layer.
+- **Hansen tree loss.** It is on the same 0.00025° grid. One band per loss year, with the `treecover2000` threshold in the method summary. Task 02 decides between reading the publisher's tiles (read and egress terms into `europe-west1`) and copying it once as a seed.
 - **Covers.** For each boundary version, the list of cells fully inside it (interior) and the cells it crosses (rim), stored as Parquet. It is computed once and serves every layer.
-- **Stat = interior sum + rim pass.** The interior comes from the tally COGs. Rim cells are counted at full resolution with `area-weighted-spheroid-v1`. The result is exact, and its cost follows the perimeter, not the area.
+- **Stat = interior sum + rim pass.** The interior comes from the tally COGs. Rim cells are counted at full resolution with `area-weighted-spheroid-v1`. The result is exact, and its cost follows the perimeter, not the area. The sample checks it against the 22 October 2026 cropland run.
 - **Reverse index.** From a cell to the boundaries whose cover touches it. A changed cell (a correction, a fix) gives the places to recount, not all places.
-- **Reruns.** A new current boundary gets a cover and is counted in a periodic sweep once it is `eligible`. `place_stats` stays append-only.
-- **Hansen tree loss.** It is on the same 0.00025° grid. Read it from the publisher's tiles and keep a column per loss year, with the `treecover2000` threshold in the method summary. To check: read and egress terms into `europe-west1`, or copy it as a seed once.
+- **Reruns.** A new current boundary gets a cover and is counted in a sweep, started by hand, once it is `eligible`. `place_stats` stays append-only.
 - **Earth Engine** only as a seed source for data that lives only there, exported onto the grid. It is not the counting engine.
-- Carried over from Wayfinding: cut boundaries into 1° pieces first; size the job from the 941-place run (872 s on Batch); treat the 198 boundaries with over 100,000 vertices on their own.
-- **The run applies the vertex cap.** Since Shaping Boundaries task 03b, eligible does not mean under the cap. A run selects by the latest `vertex_count` finding and records the cap in its `selection`. The heavy boundaries get a later run of their own, priced and approved first.
+- Carried over from Wayfinding: cut boundaries into 1° pieces first; size the job from the 941-place run (872 s on Batch).
+- **The run applies the vertex cap.** Since Shaping Boundaries task 03b, eligible does not mean under the cap. A run selects by the latest `vertex_count` finding and records the cap in its `selection`.
+- **`stat_run_issues`** is added with its first writer, the ledger run, so one place the run cannot use no longer fails the whole run.
 
 ## Open questions
 
-- The tally cell size: 0.01°, or coarser for a smaller ledger and a larger rim.
-- How often the sweep runs, and whether it is started by hand or on a schedule.
+- The tally cell size: 0.01°, or coarser for a smaller ledger and a larger rim. Task 03 answers it.
+- Which stats the profile shows for each threat (area, length, or count), and how. Task 06 answers it with the user.
 
 ## Deferred
 
 - Summing a continent from its countries. The ledger already covers overlap.
+- The heavy boundaries over the vertex cap. They get a run of their own, priced and approved first.
+- A scheduled sweep. Sweeps are started by hand until the corrections queue needs more.
+- Stats on the places list and in the filter charts beyond cropland.
 
 ## Tasks
 
-None yet.
+Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop` in naturewatch-app, or into `main` in naturewatch-analysis. Task files are written when a task starts.
+
+- [ ] Task 01 — Buildings sprout v2 — naturewatch-analysis
+  - *Goal:* Apply the speckle rule to sprout v1 on a pilot window, check it against the tiles' rule and the sprout VRT, write the expected cost and stop for approval. After approval, write sprout v2 with its VRT and STAC files on Batch, and record the run cost.
+- [ ] Task 02 — Hansen tree loss: source — naturewatch-analysis
+  - *Goal:* Record the release, licence, and read and egress terms of the Hansen Global Forest Change tiles. Choose with the user between reading them in place and copying them once as a seed, price both, and add the recipe. Copy only after approval.
+- [ ] Task 03 — Ledger sample — naturewatch-analysis
+  - *Goal:* On the laptop, build tally cells, covers, and the rim pass for every column over a few windows with known places. Check the cropland numbers against the 22 October 2026 run, and the rest against a full-resolution count. Settle the cell size, write the expected global cost of tallies, covers, and the run, and stop for approval.
+- [ ] Task 04 — Tally COGs — naturewatch-analysis
+  - *Goal:* After approval, write the tally COGs for every column on Batch. Check the pilot against the sprouts before the full run. Record the run cost.
+- [ ] Task 05 — Covers and the first ledger run — both repos
+  - *Goal:* An app migration registers the stats, sprouts, and method, and adds `stat_run_issues`. The analysis job writes covers and the reverse index for every eligible boundary under the cap, then the `place_stats` rows and selections in one run. Run on the hosted database and Batch after approval, and record the cost.
+- [ ] Task 06 — Stats on the place profile — naturewatch-app
+  - *Goal:* The place profile shows the new stats from `place_stats_preferred`, in the Landscape/Measure panel style. Update `docs/user/data.md` and `docs/blueprint.md`. Run the tests and a browser check.
+
+## Done when
+
+Every eligible place under the vertex cap has one ledger run of stats for every column, and its profile shows them. Each stat names its sprout and method. The sample was approved before the global runs, and the costs are in the step READMEs in naturewatch-analysis. The tests pass. No production deploy.
