@@ -2,7 +2,7 @@
 
 Resumes the Stats Pipeline. Each raster is tallied once onto coarse cells, and every place is summed from those cells, so overlapping places (countries, continents, ecoregions, parks) do not read the same pixels again.
 
-*Started 26 November 2026 as notes, from the user's brainstorm. Defined on 10 December 2026, after the [Threat Layers](../archive/parcels/threat-layers.md) parcels. The user chose every sprout as a column, Buildings sprout v2 first, Hansen tree loss in this parcel, and the new stats on the place profile.*
+*Started 26 November 2026 as notes, from the user's brainstorm. Defined on 10 December 2026, after the [Threat Layers](../archive/parcels/threat-layers.md) parcels. The user chose every sprout as a column, Buildings sprout v2 first, Hansen tree loss in this parcel, and the new stats on the place profile. It starts after [Dam Years](dam-years.md).*
 
 ## Goal
 
