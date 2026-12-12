@@ -32,8 +32,7 @@ The shared design is in [Threat Layers](threat-layers.md#shared-design). For Wat
 
 - **Rivers.** River fragmentation and flow, from free-flowing rivers data, in a later parcel that replaces the Rivers placeholder.
 - **Treatment plants and pumping stations** from Overture buildings or another source. Task 01 found them neither in `base/infrastructure` nor in land use.
-- **Dam ids and attribute corrections.** A dam is one thing with a name, a start year and an end year; its wall, reservoir and point are its shapes. Its id is the `gdw_id`, else the OpenStreetMap id of its wall, else that of its reservoir. A small Supabase table would hold reviewed attribute corrections by layer and dam id (`start_year`, `end_year`, `name`), applied at the next tile build, while the dams themselves stay in the seeds. An end year would leave the dam out of later years. Polygon corrections in `layer_corrections` still cover whole areas.
-- **Dam years.** Sources in order: Wikidata (`inception`, CC0, matched by place and name) and Wikipedia's dam lists; national registers, starting with South Africa's List of Registered Dams; a web search by an AI model for named dams still without a year, as suggestions with a source link that a person reviews; and the JRC Global Surface Water history (first year with water, from 1984) only for what remains. Global Dam Watch has a year for 15,229 of its 41,145 dams; OpenStreetMap `start_date` is rare (4 of 2,261 dams in Kruger). Global Dam Watch also has `REM_YEAR` and `TIMELINE` (Removed, Destroyed, Replaced) for a few dozen dams, a first source of end years.
+- **Dam ids, years and attribute corrections** moved to the [Dam Years](../../parcels/dam-years.md) parcel on 12 December 2026.
 - **Sharper reservoir outlines.** A Global Dam Watch reservoir outline is coarser than the OpenStreetMap one over the same water, and the OpenStreetMap one is dropped. Prefer it where they overlap, if the map shows the difference.
 
 ## Tasks
