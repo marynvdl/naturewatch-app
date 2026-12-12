@@ -14,7 +14,7 @@ The year comes from the first source in this list that has one:
 
 1. **Global Dam Watch v1.0** `YEAR_DAM` and OpenStreetMap `start_date`, already in the seeds. Global Dam Watch dates 15,229 of its 41,145 dams. `start_date` is rare: 4 of 2,261 dams in Kruger.
 2. **Wikidata** inception (`P571`) or service entry (`P1619`), CC0, matched by place and name. Then **Wikipedia's dam lists**.
-3. **National registers**, starting with South Africa's List of Registered Dams. Task 02 chooses which others to add.
+3. **National registers**, starting with South Africa's List of Registered Dams. Task 01 chooses which others to add.
 4. **An AI web search** for named dams still without a year. It suggests a year with a source link, and a person reviews it.
 5. **JRC Global Surface Water** history: the first year a reservoir holds water, from 1984. It covers only what remains. A reservoir with water in 1984 is stored as "before 1985".
 
@@ -30,14 +30,14 @@ An approved edit beats every source.
   - the name and other names, river and country;
   - `since`, `year_source` and `year_url`;
   - `barrier`;
-  - the properties the user chooses in task 02, such as owner, operator, height, capacity and main use.
+  - the properties the user chooses in task 01, such as owner, operator, height, capacity and main use.
 
   Every attribute is stored once. A click fetches the row by `dam_id`. An unnamed OpenStreetMap wall without a row shows its kind and source from the tile. The analysis build loads the table, in the way the places layer is loaded. Everyone reads it; only admins write.
-- **Barrier**: `full`, `partial` or `unknown`. A partial dam lets the river flow past its wall, so it will weigh less in combined pressure. Task 02 sets the rule from:
+- **Barrier**: `full`, `partial` or `unknown`. A partial dam lets the river flow past its wall, so it will weigh less in combined pressure. Task 01 sets the rule from:
   - OpenStreetMap weir and run-of-river tags;
   - Global Dam Watch use and power;
   - whether the wall crosses the whole river.
-- **Timeline.** Main timeline, cumulative, 2016–2025, as for Mines (`yearProperty`). A dam shows from its year on, and an undated dam shows in every year. Years before 2016 appear only on the card.
+- **Timeline.** Main timeline, cumulative, 2016–2025, as for Mines (`yearProperty`). A dam shows from its year on, and an undated dam shows in every year. Years before 2016 appear only on the card. On 12 December 2026 the user moved the timeline into task 03: the v3 tiles carry the year only from zoom 10, not on matched walls, and Global Dam Watch dates only 89 dams after 2016.
 - **Dam edits.** A `dam_edits` table holds these columns:
   - `dam_id`;
   - `field` (`since` or `barrier`) and `value`;
@@ -53,7 +53,7 @@ An approved edit beats every source.
 - **Dam names as places.** Searching the `dams` table by name, as places are searched.
 - **Edits to the name and other attributes** in `dam_edits`.
 - **Mine years, ids and edits.** Mines are merged clusters without a stable id.
-- **National registers** beyond those task 02 chooses.
+- **National registers** beyond those task 01 chooses.
 - **The pressure weight of a partial dam**, set in [Pressure and Cores](pressure-and-cores.md).
 - **Sharper reservoir outlines** stay in the Water parcel's Deferred section.
 
@@ -61,19 +61,17 @@ An approved edit beats every source.
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop` in naturewatch-app, or into `main` in naturewatch-analysis. Task files are written when a task starts.
 
-- [ ] Task 01 — Dams on the timeline — naturewatch-app
-  - *Goal:* Set `yearProperty: year` on the dams and reservoirs parts, using the Global Dam Watch year already in the v3 tiles. Make the layer's years cumulative 2016–2025, and update the info text and `docs/user/data.md`. Run the catalog tests and a browser check.
-- [ ] Task 02 — Dam model and free year sources: sample — naturewatch-analysis
+- [ ] Task 01 — Dam model and free year sources: sample — naturewatch-analysis
   - *Goal:* On the Kruger, Orange and Laos windows and all of South Africa, build the `dam_id` rule, the one-point rule and the barrier rule. Match Wikidata, Wikipedia's dam lists and the South African register. Count the years each source adds. For each property a source carries, count how often it fills a card gap, so the user can choose the card properties. Estimate the row count and table size. Price Global Surface Water (the public JRC tiles or Earth Engine) and the AI search on 50 dams. Write the global cost and stop for approval.
-- [ ] Task 03 — Dam records and slim tiles v4 — both repos
-  - *Goal:* An app migration adds the `dams` table. After approval, the analysis build writes the dam records from the task 02 sources and loads them into the hosted table. It then publishes `water/2026-10/v4/water.pmtiles` with the slim shapes and one point per dam. Record the run cost.
-- [ ] Task 04 — Dam cards from the table — naturewatch-app
-  - *Goal:* Move the catalog to v4, `yearProperty: since` and the point rule. A click at any zoom fetches the row by `dam_id`. The card shows the year, its source link and the barrier. Update `docs/blueprint.md` and `docs/user/data.md`. Run the tests and a browser check.
-- [ ] Task 05 — Dam edits — both repos
+- [ ] Task 02 — Dam records and slim tiles v4 — both repos
+  - *Goal:* An app migration adds the `dams` table. After approval, the analysis build writes the dam records from the task 01 sources and loads them into the hosted table. It then publishes `water/2026-10/v4/water.pmtiles` with the slim shapes and one point per dam. Record the run cost.
+- [ ] Task 03 — Dam cards and the timeline — naturewatch-app
+  - *Goal:* Move the catalog to v4 and the point rule. Put Dams on the timeline: `yearProperty: since` on the dam and reservoir parts, years cumulative 2016–2025. A click at any zoom fetches the row by `dam_id`. The card shows the year, its source link and the barrier. Update `docs/blueprint.md` and `docs/user/data.md`. Run the tests and a browser check.
+- [ ] Task 04 — Dam edits — both repos
   - *Goal:* The app adds the `dam_edits` migration, the edit action on the card for admins, the review view in the corrections queue and the live apply on the map. The analysis tiles build reads approved edits.
-- [ ] Task 06 — AI year suggestions — naturewatch-analysis
+- [ ] Task 05 — AI year suggestions — naturewatch-analysis
   - *Goal:* An AI web search looks for a year and a source link for each named dam still without a year. A priced sample comes first, then stop for approval. The approved run writes submitted `dam_edits` rows with `origin = ai`.
-- [ ] Task 07 — Global Surface Water for the rest, tiles v5 — both repos
+- [ ] Task 06 — Global Surface Water for the rest, tiles v5 — both repos
   - *Goal:* Date the reservoirs still without a year from the first year with water. Rebuild the records and tiles with the accepted edits, after a pilot and cost approval, and move the catalog URL.
 
 ## Done when
