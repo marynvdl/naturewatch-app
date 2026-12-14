@@ -12,7 +12,7 @@ On the laptop, try out the parcel's dam model on the Kruger, Orange and Laos win
 - a full or partial barrier;
 - years and properties from the free sources.
 
-Count what each source adds. Price Global Surface Water and the AI search. Then the user chooses the card properties and the barrier rule. Write the global cost of task 02 and stop for approval. There is no Batch job and no write to either bucket.
+Count what each source adds. Price Global Surface Water. Then the user chooses the card properties and the barrier rule. Write the global cost of task 02 and stop for approval. There is no Batch job and no write to either bucket.
 
 ## Facts already stored
 
@@ -63,16 +63,12 @@ Count what each source adds. Price Global Surface Water and the AI search. Then 
 
    Save it to `data/dams/wikidata/`. Match first through the OpenStreetMap `wikidata` tag, then by name and distance (propose the distance). Count the matches and years gained, globally against Global Dam Watch, and in the windows and South Africa against OpenStreetMap too. Check 20 matches by hand.
 7. **Wikipedia lists.** Parse "List of dams and reservoirs in South Africa" and Laos's list. Count what they add beyond Wikidata, then propose whether the global build reads Wikipedia lists at all.
-8. **South Africa's register.** Download the Department of Water and Sanitation List of Registered Dams once to `data/dams/registers/za/`. Record its date, licence or terms, fields and row count. Match by position and name, and count the years, heights, capacities, owners and purposes it adds. Name two or three more national registers worth a later task, with their licence.
+8. **South Africa's register.** Download the Department of Water and Sanitation List of Registered Dams once to `data/dams/registers/za/`. Record its date, licence or terms, fields and row count. Match by position and name (the July 2025 file the user downloaded has no positions, so by name and river), and count the years, heights, capacities, owners and purposes it adds. Name two or three more national registers worth a later task, with their licence. On 14 December 2026 the user chose to add every register we can reach: download each, and match those with positions to Global Dam Watch by place.
 9. **Properties.** For each property a source carries (name, owner, operator, height, capacity, purpose, river), count how often it fills a field that Global Dam Watch and OpenStreetMap leave empty. The user chooses the card properties from this table.
-10. **Global Surface Water.** Find out whether the yearly water history (first year with water) can be read from the public JRC files on Google Cloud Storage, or only from Earth Engine (whose billing project is unresolved). Test the first-year read on Kruger's reservoirs on the laptop, and check about 10 against dams with known years. Price the global read for the reservoirs still undated.
-11. **AI search sample.** With the Claude API web search tool, ask for each of 50 dams their year of completion and a source link:
-    - 25 named dams whose year is known, held out to test accuracy;
-    - 25 named dams without a year.
-
-    Choose the model and prompt with the `claude-api` skill. Record the cost, the accuracy against the known years, and how many answers are usable. Count the named dams that would still lack a year after steps 6–8, and price the full run. The key is read from `ANTHROPIC_API_KEY` in the environment, which the user sets; it is never written to a file.
+10. **Global Surface Water.** Find out whether the yearly water history (first year with water) can be read from the public JRC files on Google Cloud Storage, or only from Earth Engine (whose billing project is unresolved). Test the first-year read on Kruger's reservoirs on the laptop, and check about 10 against dams with known years. Price the global read for the reservoirs still undated. After the sample, on 14 December 2026, the user deferred Global Surface Water to the parcel's Deferred section.
+11. **AI search sample.** Not run. On 12 December 2026 the user deferred the AI search to the parcel's Deferred section on cost, before the sample: about $0.03 a dam on the cheapest model, mostly for web searches at $10 per 1,000.
 12. **Table size.** Count the rows the `dams` table would hold (dams with a name, a year or Global Dam Watch data) and their average row size. Scale the window shares to a global count and size.
-13. **Global cost.** For task 02, estimate the seed reads, the record build, the Supabase load and the v4 tiles; for task 06, Global Surface Water; for task 05, the AI run. Write the estimates in `cookbook/README.md`.
+13. **Global cost.** For task 02, estimate the seed reads, the record build, the Supabase load and the v4 tiles; and Global Surface Water. Write the estimates in `cookbook/README.md`.
 14. **Records.** Write in `dams/README.md`:
     - how to run each script;
     - the counts, the hand checks and the renders;
@@ -88,7 +84,6 @@ Stop once, after step 13. Show:
 - the barrier rule and its counts;
 - the gains per source and the properties table;
 - the Global Surface Water route;
-- the AI sample;
 - the table size and the costs.
 
 The user chooses the card properties, the barrier rule, whether Wikipedia lists are read, and which registers follow. The recipe and the README take the choices before the pull request is ready.
@@ -97,14 +92,13 @@ The user chooses the card properties, the barrier rule, whether Wikipedia lists 
 
 - Do not start a Batch job, write to either bucket, or write to Supabase.
 - Do not change the `water/` rules, the v3 objects or the app catalog.
-- Do not run the AI search beyond the 50 dams. The sample is expected to cost under $3.
 - Do not use Earth Engine if it needs a billing project. Report it instead.
 - Do not build end years, name search or the mine work in the parcel's Deferred section.
 - Do not add a GitHub workflow that starts on push.
 
 ## Done when
 
-- `dams/README.md` holds the counts, checks, renders, sources and licences. `cookbook/README.md` holds the estimates for tasks 02, 05 and 06.
+- `dams/README.md` holds the counts, checks, renders, sources and licences. `cookbook/README.md` holds the estimates for task 02 and Global Surface Water.
 - The draft recipe names the sources in order, the match rules, the barrier rule and the chosen properties.
 - The user chose the card properties, the barrier rule, Wikipedia lists in or out, and the next registers.
 - `python -m pytest cookbook` and `python -m pytest dams` pass, each in its own session.
@@ -114,7 +108,6 @@ The user chooses the card properties, the barrier rule, whether Wikipedia lists 
 
 Read `../naturewatch-analysis/CLAUDE.md` first. Branch `feat/task-01-dam-model-sample` from `main` there, and use the analysis venv. Approving this file approves:
 - the South Africa seed read, under $0.05;
-- the Wikidata, Wikipedia and register downloads, which are free;
-- the AI sample, under $3.
+- the Wikidata, Wikipedia and register downloads, which are free.
 
 Do this task only. Do not commit secrets. Do not add AI or tool attribution.
