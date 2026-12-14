@@ -60,7 +60,7 @@ An approved edit beats every source.
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop` in naturewatch-app, or into `main` in naturewatch-analysis. Task files are written when a task starts.
 
-- [ ] [Task 01 — Dam model and free year sources: sample](../tasks/task-01-dam-model-sample.md) — naturewatch-analysis
+- [x] [Task 01 — Dam model and free year sources: sample](../archive/tasks/task-01-dam-model-sample.md) — naturewatch-analysis
   - *Goal:* On the Kruger, Orange and Laos windows and all of South Africa, build the `dam_id` rule, the one-point rule and the barrier rule. Match Wikidata, Wikipedia's dam lists and the South African register. Count the years each source adds. For each property a source carries, count how often it fills a card gap, so the user can choose the card properties. Estimate the row count and table size. Price Global Surface Water (the public JRC tiles or Earth Engine). Write the global cost and stop for approval.
 - [ ] Task 02 — Dam records and slim tiles v4 — both repos
   - *Goal:* An app migration adds the `dams` table. After approval, the analysis build writes the dam records from the task 01 sources and loads them into the hosted table. It then publishes `water/2026-10/v4/water.pmtiles` with the slim shapes and one point per dam. Record the run cost.

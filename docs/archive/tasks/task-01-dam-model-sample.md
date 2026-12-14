@@ -1,6 +1,6 @@
 # Task 01 — Dam model and free year sources: sample
 
-Parcel: [Dam Years](../parcels/dam-years.md).
+Parcel: [Dam Years](../../parcels/dam-years.md).
 
 Repository: naturewatch-analysis. Start from `main`. This is the first task in the parcel.
 
