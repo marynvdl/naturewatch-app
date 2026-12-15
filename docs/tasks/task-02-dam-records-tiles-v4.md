@@ -87,7 +87,7 @@ Approval then covers:
 ## Done when
 
 - The hosted `dams` table holds the rows, `check` passes, and `anon` can read it but not write.
-- `water/2026-10/v4/water.pmtiles` is published with one point per dam and the slim properties. Its run and cost are recorded, with the scratch deleted.
+- `water/2026-10/v5/water.pmtiles` is published with one point per dam and the slim properties. It replaces v4, which lost 46% of its dots at zoom 7; the small dots now start at zoom 8. Its run and cost are recorded, with the scratch deleted.
 - `docs/database/design.md` and `docs/blueprint.md` name the table and objects.
 - App pytest for `supabase/` passes, and `python -m pytest dams` and `python -m pytest cookbook` each pass in their own session.
 - One pull request into `develop` here and one into `main` in naturewatch-analysis, each linking the other. Claude merges neither.
