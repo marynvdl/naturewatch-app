@@ -19,6 +19,7 @@ test_reconcile_local = importlib.util.module_from_spec(_local)
 _local.loader.exec_module(test_reconcile_local)
 connect = test_reconcile_local.connect
 
+# Ids no real dam has, so the tests also pass on a database with the dams loaded.
 INSERT = (
     "insert into public.dams (dam_id, name, since, before_year, year_source, barrier) "
     "values (%s, %s, %s, %s, %s, %s)"
@@ -44,11 +45,11 @@ class DamsLocalTest(unittest.TestCase):
         self.conn.execute("rollback to savepoint s")
 
     def test_anyone_reads_a_dam(self):
-        self.conn.execute(INSERT, ("gdw:1", "Zqx Dam", 1937, None, "dws-registered-dams", "full"))
+        self.conn.execute(INSERT, ("gdw:999999991", "Zqx Dam", 1937, None, "dws-registered-dams", "full"))
         self.as_role("anon")
         row = self.conn.execute(
             "select d.since, s.title from public.dams d join public.sources s on s.id = d.year_source "
-            "where dam_id = 'gdw:1'"
+            "where dam_id = 'gdw:999999991'"
         ).fetchone()
         self.assertEqual(row["since"], 1937)
         self.assertEqual(row["title"], "List of Registered Dams, July 2025")
@@ -64,11 +65,11 @@ class DamsLocalTest(unittest.TestCase):
     def test_the_rules_shared_by_every_dam(self):
         self.rejects("dam:1", None, None, None, None, "full")  # id format
         self.rejects("osm:1", None, None, None, None, "full")  # osm id needs n, w or r
-        self.rejects("gdw:2", None, 1990, 1985, "global-dam-watch", "full")  # one year only
-        self.rejects("gdw:3", None, 1990, None, None, "full")  # a year needs its source
-        self.rejects("gdw:4", None, None, None, None, "weir")  # barrier values
-        self.conn.execute(INSERT, ("gdw:5", None, None, 1985, "global-dam-watch", "offstream"))
-        self.conn.execute(INSERT, ("osm:r6", None, None, None, None, "partial"))
+        self.rejects("gdw:999999992", None, 1990, 1985, "global-dam-watch", "full")  # one year only
+        self.rejects("gdw:999999993", None, 1990, None, None, "full")  # a year needs its source
+        self.rejects("gdw:999999994", None, None, None, None, "weir")  # barrier values
+        self.conn.execute(INSERT, ("gdw:999999995", None, None, 1985, "global-dam-watch", "offstream"))
+        self.conn.execute(INSERT, ("osm:r999999999996", None, None, None, None, "partial"))
 
     def test_every_year_source_has_a_licence_or_says_none(self):
         rows = self.conn.execute(
