@@ -1,12 +1,12 @@
 # Task 02 — Dam records and slim tiles v4
 
-Parcel: [Dam Years](../parcels/dam-years.md).
+Parcel: [Dam Years](../../parcels/dam-years.md).
 
 Repositories: both. naturewatch-app adds the `dams` migration. naturewatch-analysis builds the records, loads them and publishes the v4 tiles. Each has its own pull request, and each links the other. Start only after task 01 has merged: done on 14 December 2026 (analysis #62, app #523).
 
 ## Goal
 
-Every dam in the v3 water archive gets a `dam_id`, one point and a barrier class. Each dam with a name, a year or Global Dam Watch data gets a row in the hosted `dams` table, with its year from the first source that has one. `gs://nature-watch-tiles/water/2026-10/v4/water.pmtiles` carries the slim shapes and one point per dam. The app catalog stays on v3 until task 03.
+Every dam in the v3 water archive gets a `dam_id`, one point and a barrier class. Each dam with a name, a year or Global Dam Watch data gets a row in the hosted `dams` table, with its year from the first source that has one. `gs://nature-watch-tiles/water/2026-10/v5/water.pmtiles` carries the slim shapes and one point per dam. The app catalog stays on v3 until task 03.
 
 ## Facts already stored
 

@@ -60,7 +60,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
 
 - [x] [Task 01 — Dam model and free year sources: sample](../archive/tasks/task-01-dam-model-sample.md) — naturewatch-analysis
   - *Goal:* On the Kruger, Orange and Laos windows and all of South Africa, build the `dam_id` rule, the one-point rule and the barrier rule. Match Wikidata, Wikipedia's dam lists and the South African register. Count the years each source adds. For each property a source carries, count how often it fills a card gap, so the user can choose the card properties. Estimate the row count and table size. Match the other national registers the user can reach. Price Global Surface Water (the public JRC tiles or Earth Engine). Write the global cost and stop for approval.
-- [ ] [Task 02 — Dam records and slim tiles v4](../tasks/task-02-dam-records-tiles-v4.md) — both repos
+- [x] [Task 02 — Dam records and slim tiles v4](../archive/tasks/task-02-dam-records-tiles-v4.md) — both repos
   - *Goal:* An app migration adds the `dams` table. After approval, the analysis build writes the dam records from the task 01 sources and loads them into the hosted table. It then publishes `water/2026-10/v5/water.pmtiles` with the slim shapes and one point per dam. Record the run cost.
 - [ ] Task 03 — Dam cards and the timeline — naturewatch-app
   - *Goal:* Move the catalog to v5 and the point rule. Put Dams on the timeline: `yearProperty: since` on the dam and reservoir parts, years cumulative 2016–2025. A click at any zoom fetches the row by `dam_id`. The card shows the year, its source link and the barrier. Update `docs/blueprint.md` and `docs/user/data.md`. Run the tests and a browser check.
