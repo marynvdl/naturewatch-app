@@ -17,7 +17,11 @@ import {
   statusRasterPaint,
 } from '../rasterColor';
 import { isPmtilesUrl } from '../rasterSource';
-import { cardMinZoom, featureFilterOptions } from '../featureLayers';
+import {
+  featureLayerSpecs,
+  cardMinZoom,
+  featureFilterOptions,
+} from '../featureLayers';
 import type { Catalog } from '../types';
 
 describe('layer catalog', () => {
@@ -606,14 +610,17 @@ describe('layer catalog', () => {
     expect(layer?.group).toBe('threats');
     expect(layer?.status).toBe('published');
     expect(layer?.display.icon).toBe('mdi-waves');
-    expect(layer?.years).toEqual({ available: [2025], meaning: 'snapshot' });
+    expect(layer?.years).toEqual({
+      available: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+      meaning: 'cumulative',
+    });
     expect(layer?.display.tooltip).toContain('Global Dam Watch v1.0');
     expect(layer?.display.tooltip).toContain('2026-10-21.0');
     expect(layer?.tiles.type).toBe('vector');
     expect(layer?.tiles.url).toBeUndefined();
     const parts = layer?.tiles.features ?? [];
     const url =
-      'https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v3/water.pmtiles';
+      'https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v5/water.pmtiles';
     parts.forEach(part => expect(part.url).toBe(url));
     // The first part draws on top: dams above reservoirs above works
     expect(parts.map(part => part.sourceLayer)).toEqual([
@@ -624,9 +631,16 @@ describe('layer catalog', () => {
     const [dams, reservoirs, works] = parts;
     // Dams are dots to zoom 9 and shapes after; reservoirs and works are shapes at every zoom
     expect(dams).toMatchObject({ minzoom: 2, maxzoom: 13, pointMaxZoom: 9 });
-    expect(cardMinZoom(dams)).toBe(10);
+    // A click opens a dam's card at any zoom, and a water work's from zoom 10
+    expect(cardMinZoom(dams)).toBe(2);
     expect(reservoirs.pointMaxZoom).toBeUndefined();
-    expect(cardMinZoom(reservoirs)).toBe(10);
+    expect(cardMinZoom(reservoirs)).toBe(2);
+    // Dams and reservoirs are dated; water works show in every year
+    expect(parts.map(part => part.yearProperty)).toEqual([
+      'since',
+      'since',
+      undefined,
+    ]);
     expect(works).toMatchObject({ minzoom: 6, groupProperty: 'kind' });
     expect(cardMinZoom(works)).toBe(10);
     expect(dams.lineWidth).toBeDefined();
@@ -656,25 +670,24 @@ describe('layer catalog', () => {
       'Water pipeline',
       'Wastewater pond',
     ]);
-    // Dams and reservoirs share one card; a wall that names only its dam borrows it
+    // A dam's dot, wall and reservoir share one card, read from the dams table
     expect(dams.card).toEqual(reservoirs.card);
-    expect(dams.card.ref).toEqual({ property: 'gdw_id', with: ['source'] });
+    expect(dams.card.record).toBe('dams');
+    expect(works.card.record).toBeUndefined();
     expect(dams.card.rows.map(row => row.property)).toEqual([
-      'kind',
-      'alt_name',
-      'reservoir',
+      'built',
+      'year_source',
+      'barrier',
+      'other_names',
       'river',
       'country',
-      'year',
-      'start_date',
       'height_m',
-      'length_m',
-      'area_km2',
       'capacity_mcm',
+      'area_km2',
       'power_mw',
       'main_use',
       'operator',
-      'source',
+      'owner',
     ]);
     expect(works.card.rows.map(row => row.property)).toEqual([
       'kind',
@@ -699,6 +712,23 @@ describe('layer catalog', () => {
     expect(card?.content).toContain('CC BY 4.0');
     expect(card?.content).toContain('OpenStreetMap contributors');
     expect(card?.content).toContain('ODbL');
+  });
+
+  it('gives every point size rising zoom stops, as Mapbox requires', () => {
+    catalog.layers.forEach(layer =>
+      featureLayerSpecs('X', layer.tiles.features ?? [], false, 1).forEach(
+        spec => {
+          const radius = (spec.paint as Record<string, unknown>)[
+            'circle-radius'
+          ];
+          if (!Array.isArray(radius)) return;
+          const zooms = radius.slice(3).filter((_, index) => index % 2 === 0);
+          expect(zooms, spec.id).toEqual(
+            [...new Set(zooms)].sort((a, b) => Number(a) - Number(b))
+          );
+        }
+      )
+    );
   });
 
   it('has no Dams layer or circle tiles left', () => {
@@ -783,7 +813,7 @@ describe('layer catalog', () => {
     ]);
     // Only Mines and Oil and gas filter by year
     catalog.layers
-      .filter(entry => !['mines', 'oil-and-gas'].includes(entry.id))
+      .filter(entry => !['mines', 'oil-and-gas', 'water'].includes(entry.id))
       .flatMap(entry => entry.tiles.features ?? [])
       .forEach(part => expect(part.yearProperty).toBeUndefined());
 
@@ -876,7 +906,7 @@ describe('layer catalog', () => {
       [14, 6],
     ]);
     catalog.layers
-      .filter(entry => entry.id !== 'oil-and-gas')
+      .filter(entry => !['oil-and-gas', 'water'].includes(entry.id))
       .flatMap(entry => entry.tiles.features ?? [])
       .forEach(part => expect(part.pointRadius).toBeUndefined());
     expect(featureFilterOptions(parts).map(option => option.label)).toEqual([

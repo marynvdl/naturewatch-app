@@ -123,19 +123,23 @@ The map button is Dams. Catalog layer id `water`.
 
 **Sources named in the catalog.** Global Dam Watch v1.0 (Lehner et al. 2024), https://www.globaldamwatch.org/, licence CC BY 4.0, for 41,145 dams and 35,295 reservoir outlines with their name, river, year built, height, capacity, power and main use. Overture Maps base, water and infrastructure, https://docs.overturemaps.org/guides/base/, release `2026-10-21.0`, for OpenStreetMap dams, reservoirs, canals, weirs, water pipelines and wastewater ponds. One global snapshot. © OpenStreetMap contributors, Overture Maps Foundation. Licence ODbL.
 
+**Sources of the year and details.** South Africa's List of Registered Dams (July 2025, no licence stated), the US National Inventory of Dams (public domain), Norway's NVE dams (NLOD 1.0) and Wikidata (CC0) add years, names, sizes, uses and owners to the two sources above. Registers come first for the year, then Global Dam Watch, OpenStreetMap and Wikidata.
+
 **What counts.** Every Global Dam Watch dam and reservoir and every OpenStreetMap dam, with no size floor. A reservoir is water tagged as one, water an OpenStreetMap dam touches (up to 10 km², or any size when named as a reservoir), or water named as a dam or reservoir even where no wall is mapped. Natural lakes that a dam controls, such as Lake Victoria, are drawn as lakes, not reservoirs. An OpenStreetMap dam within about 1 km of a Global Dam Watch dam is the same dam. Canals include irrigation canals. Ditches and drains are left out, and so are pipelines without a tag saying they carry water. Wastewater ponds stand in for treatment works. Small dams are often unmapped in OpenStreetMap.
 
-**Tile address.** One vector PMTiles archive, `https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v3/water.pmtiles`, zooms 2–13, with layers `dams`, `reservoirs` and `works`. To zoom 9 a dam is a dot of 1.5 px radius: Global Dam Watch dams from zoom 2, OpenStreetMap dams from zoom 7. From zoom 10 a dam is its wall, or a dot where no wall is mapped. Reservoirs show at every zoom and works from zoom 6. Beyond zoom 13 the map enlarges zoom 13.
+**Tile address.** One vector PMTiles archive, `https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v5/water.pmtiles`, zooms 2–13, with layers `dams`, `reservoirs` and `works`. Every dam has one dot: Global Dam Watch dams from zoom 2, the rest from zoom 8. The dot is 1.5 px in radius to zoom 9 and grows to 4 px at zoom 13. From zoom 10 the dam's wall is drawn too, and the dot goes once the reservoir is big enough to see. Reservoirs show at every zoom and works from zoom 6. Beyond zoom 13 the map enlarges zoom 13.
 
 **Colour.** Every kind is one blue, `#3182bd`, on both basemaps, with no outline. Kinds are told apart by shape: dots and walls are dams, filled areas are reservoirs and wastewater ponds, and lines are canals, weirs and water pipelines.
 
 **Kinds.** The layer's settings card has a toggle per kind: dams, reservoirs, canals, weirs, water pipelines and wastewater ponds. A kind that is off is hidden. The choice lasts until the page is reloaded.
 
-**Card.** From zoom 10, a click on or within a few pixels of a dam or reservoir shows its name, other name, reservoir, river, country, year built, start date, height, length, area, capacity, power, main use, operator and source, where the sources record them. A wall linked to a Global Dam Watch dam shows that dam's card when the dam is in view. A water work shows its kind, name, operator, usage and location. Both link to the OpenStreetMap feature where there is one. Global Dam Watch has a year built for 15,229 of its dams. OpenStreetMap rarely records one.
+**Card.** At any zoom, a click on a dam's dot, wall or reservoir opens the same card. Below zoom 10 a click counts within 3 pixels, and the nearest dot wins. The card shows when the dam was built, the source of the year with a link, whether it blocks the river, and, where a source records them, up to three other names, river, country, height, capacity, reservoir area, power, main use, operator, owner and the Wikipedia article. 257,249 of the 1,340,798 dams have a name, a year or Global Dam Watch details. The rest show only the barrier, the reservoir area and a link to OpenStreetMap. From zoom 10, a click on a water work shows its kind, name, operator, usage and location.
+
+**River barrier.** "Partial" lets the river flow past: a Global Dam Watch lock or low permeable dam. "None" is a Global Dam Watch dam that stands off the river. "Full" is any other Global Dam Watch dam, or a dam with a mapped wall. About 72% of dams are "Not known".
 
 **Corrections.** A correction on Dams names the kind it is about, reservoir, dam, canal, weir, water pipeline or wastewater pond, on Remove here and on Add here.
 
-**Year.** Listed as 2025, the last timeline year. A year before 2025 does not request the layer. A dam does not leave the map for years before it was built.
+**Year.** Listed for every timeline year from 2016 to 2025. The map hides the dams built after the timeline year. 67,327 dams have a year, and 471 of them were built from 2017 to 2025. Dams without a year, dams known only to be built before a year, and all water works show in every year.
 
 ## Mines
 

@@ -115,6 +115,8 @@ export interface CatalogFeatureRow {
   unit?: string;
   /** Words for stored values, such as gdw → Global Dam Watch. */
   values?: Record<string, string>;
+  /** Property holding the web address the value links to. Leave out to show plain text. */
+  link?: string;
 }
 
 /**
@@ -156,11 +158,8 @@ export interface CatalogFeatures {
     rows: CatalogFeatureRow[];
     /** Property holding an OpenStreetMap id such as w123, linked from the card. */
     osmId?: string;
-    /**
-     * A feature that carries only this property and the ones in with stands
-     * for another: its card is that of a feature of the layer with the same value.
-     */
-    ref?: { property: string; with?: string[] };
+    /** The table a click reads the card's details from. Leave out when the tiles hold them. */
+    record?: 'dams';
   };
 }
 

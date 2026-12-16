@@ -536,23 +536,19 @@
                       "minLength": 1
                     },
                     "description": "Words for stored values, such as gdw for Global Dam Watch."
+                  },
+                  "link": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Property holding the web address the value links to. Leave out to show plain text."
                   }
                 }
               }
             },
             "osmId": { "type": "string", "minLength": 1 },
-            "ref": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["property"],
-              "description": "A feature that carries only this property and the ones in with stands for another: its card is that of a feature of the layer with the same value.",
-              "properties": {
-                "property": { "type": "string", "minLength": 1 },
-                "with": {
-                  "type": "array",
-                  "items": { "type": "string", "minLength": 1 }
-                }
-              }
+            "record": {
+              "const": "dams",
+              "description": "The table a click reads the card's details from: dams, by the feature's dam_id."
             }
           }
         }
