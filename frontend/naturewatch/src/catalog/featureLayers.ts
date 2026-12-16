@@ -4,6 +4,7 @@ import type {
   FilterSpecification,
   Map as MapboxMap,
   PointLike,
+  GeoJSONFeature,
 } from 'mapbox-gl';
 import type { CatalogFeatureRow, CatalogFeatures } from './types';
 
@@ -29,6 +30,10 @@ const RING_WIDTH = 1.5;
 
 /** A click counts this many pixels from a feature, so a small point is easy to hit. */
 const HIT_SLOP = 6;
+
+/** Below this zoom, a part whose cards open there has a short reach, so a place between its dots stays easy to click. */
+const NEAR_ZOOM = 10;
+const DOT_HIT_SLOP = 3;
 
 /** A color, or an expression that picks one per feature. */
 type Color = string | ExpressionSpecification;
@@ -451,7 +456,13 @@ function partLayerSpecs(
   const fromShapes = shapesFrom === undefined ? {} : { minzoom: shapesFrom };
   const color = groupColorExpression(features, satellite);
   const filters = featureFilters(features, off, year);
-  const common = { source, 'source-layer': features.sourceLayer };
+  const common = {
+    source,
+    'source-layer': features.sourceLayer,
+    ...(cardMinZoom(features) < NEAR_ZOOM
+      ? { metadata: { cardsZoomedOut: true } satisfies ClickMetadata }
+      : {}),
+  };
   const id = (part: Part) => partId(base, parts, features, part);
   const specs: Record<string, unknown>[] = [];
   if (dotted) {
@@ -575,30 +586,73 @@ export function applyFeatureFilter(
   });
 }
 
+/** What a click reads from a drawn layer's metadata. */
+interface ClickMetadata {
+  /** The part's cards open below NEAR_ZOOM, so its dots are clickable and its reach is short there. */
+  cardsZoomedOut?: boolean;
+}
+
+/** Squared distance in pixels from a click to a drawn point. Other shapes count as far. */
+function distance(map: MapboxMap, x: number, y: number, hit: GeoJSONFeature) {
+  if (hit.geometry.type !== 'Point') return Infinity;
+  const [lng, lat] = hit.geometry.coordinates;
+  const drawn = map.project([lng, lat]);
+  return (drawn.x - x) ** 2 + (drawn.y - y) ** 2;
+}
+
 /**
  * The clickable feature drawn at or near a point, from any catalog layer.
- * A click a few pixels off a small point still finds it.
+ * A click a few pixels off a small point still finds it. Of several features
+ * at one spot the top one wins, and among dots the nearest.
  * @param map - The map.
  * @param point - The point, in pixels.
  */
 export function featureAt(map: MapboxMap, point: PointLike): FeatureHit | null {
-  const layers = (map.getStyle()?.layers ?? [])
-    .map(layer => layer.id)
-    .filter(
-      id =>
-        id.includes('-features-') &&
-        CLICKABLE.some(part => id.endsWith(`-${part}`))
-    );
-  if (!layers.length) return null;
+  const drawn = (map.getStyle()?.layers ?? []).filter(layer =>
+    layer.id.includes('-features-')
+  );
+  const zoomedOut = (layer: LayerSpecification) =>
+    !!(layer.metadata as ClickMetadata | undefined)?.cardsZoomedOut;
+  const clickable = drawn.filter(
+    layer =>
+      CLICKABLE.some(part => layer.id.endsWith(`-${part}`)) ||
+      (layer.id.endsWith('-dots') && zoomedOut(layer))
+  );
+  if (!clickable.length) return null;
   const [x, y] = Array.isArray(point) ? point : [point.x, point.y];
-  const hit =
-    map.queryRenderedFeatures([x, y], { layers })[0] ??
-    map.queryRenderedFeatures(
-      [
-        [x - HIT_SLOP, y - HIT_SLOP],
-        [x + HIT_SLOP, y + HIT_SLOP],
-      ],
-      { layers }
+  const within = (layers: LayerSpecification[], reach: number) =>
+    layers.length
+      ? map.queryRenderedFeatures(
+          reach
+            ? [
+                [x - reach, y - reach],
+                [x + reach, y + reach],
+              ]
+            : [x, y],
+          { layers: layers.map(layer => layer.id) }
+        )
+      : [];
+  const exact = within(clickable, 0)[0];
+  const near =
+    clickable.some(zoomedOut) && map.getZoom() < NEAR_ZOOM
+      ? clickable.filter(zoomedOut)
+      : [];
+  let hit: GeoJSONFeature | undefined = exact;
+  if (near.length && (!exact || exact.layer?.id.endsWith('-dots'))) {
+    const found = within(near, DOT_HIT_SLOP);
+    hit = found.reduce<GeoJSONFeature | undefined>(
+      (best, next) =>
+        !best || distance(map, x, y, next) < distance(map, x, y, best)
+          ? next
+          : best,
+      undefined
+    );
+  }
+  hit ??=
+    exact ??
+    within(
+      clickable.filter(layer => !near.includes(layer)),
+      HIT_SLOP
     )[0];
   if (!hit?.layer) return null;
   return {
@@ -633,52 +687,6 @@ export function cardMinZoom(features: CatalogFeatures): number {
   );
 }
 
-/**
- * Whether a feature only stands for another: it carries the part's ref
- * property and nothing but the properties ref.with names.
- * @param features - The part.
- * @param properties - The feature's properties.
- */
-export function standsFor(
-  features: CatalogFeatures,
-  properties: Record<string, unknown>
-): boolean {
-  const ref = features.card.ref;
-  if (!ref || properties[ref.property] === undefined) return false;
-  const allowed = new Set([ref.property, ...(ref.with ?? [])]);
-  return Object.keys(properties).every(key => allowed.has(key));
-}
-
-/**
- * The feature a reference stands for, among the loaded tiles of every part
- * that has the same ref property. Null when none is loaded.
- * @param map - The map.
- * @param base - Map id of the catalog layer for the year.
- * @param parts - The layer's parts.
- * @param property - The ref property.
- * @param value - Its value.
- */
-export function referencedFeature(
-  map: MapboxMap,
-  base: string,
-  parts: CatalogFeatures[],
-  property: string,
-  value: unknown
-): { part: CatalogFeatures; properties: Record<string, unknown> } | null {
-  for (const part of parts) {
-    if (part.card.ref?.property !== property) continue;
-    const found = map
-      .querySourceFeatures(featureSourceId(base, parts, part), {
-        sourceLayer: part.sourceLayer,
-        filter: ['==', ['get', property], value as string | number],
-      })
-      .map(feature => ({ ...(feature.properties ?? {}) }))
-      .find(properties => !standsFor(part, properties));
-    if (found) return { part, properties: found };
-  }
-  return null;
-}
-
 /** The text of the card's link to the OpenStreetMap feature. */
 export const OSM_LINK_LABEL = 'OpenStreetMap';
 
@@ -686,6 +694,8 @@ export const OSM_LINK_LABEL = 'OpenStreetMap';
 export interface FeatureCardRow {
   label: string;
   value: string;
+  /** The web address the value links to. */
+  url?: string;
 }
 
 /** What a feature card shows. */
@@ -724,6 +734,16 @@ export function formatNumber(value: number, unit?: string): string {
           maximumFractionDigits: size < 10 ? 2 : size < 100 ? 1 : 0,
         });
   return unit ? `${shown} ${unit}` : shown;
+}
+
+/**
+ * A whole web address, or null when the value is not one.
+ * @param value - The stored address.
+ */
+export function webUrl(value: unknown): string | null {
+  const shown = text(value);
+  if (!shown || /\s/.test(shown) || !/^https?:\/\//i.test(shown)) return null;
+  return shown;
 }
 
 /**
@@ -810,7 +830,9 @@ export function featureCard(
     const repeats = shownAlready.some(
       shown => shown.toLowerCase() === value?.toLowerCase()
     );
-    if (value && !repeats) rows.push({ label: row.label, value });
+    if (!value || repeats) return;
+    const url = row.link ? webUrl(properties[row.link]) : null;
+    rows.push({ label: row.label, value, ...(url ? { url } : {}) });
   });
   return { title, rows, osmUrl: link };
 }

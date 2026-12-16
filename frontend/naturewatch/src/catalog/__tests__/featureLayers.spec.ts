@@ -13,8 +13,6 @@ import {
   formatNumber,
   groupColorExpression,
   osmUrl,
-  referencedFeature,
-  standsFor,
   yearFilter,
   bitLabels,
 } from '../featureLayers';
@@ -342,7 +340,6 @@ describe('feature layers', () => {
         },
       ],
       osmId: 'osm_id',
-      ref: { property: 'gdw_id', with: ['source'] },
     };
     const dams: CatalogFeatures = {
       url,
@@ -582,35 +579,101 @@ describe('feature layers', () => {
       expect(formatNumber(12.34, 'm')).toBe('12.3 m');
     });
 
-    it('lets a wall that names only its dam stand for that dam', () => {
-      expect(standsFor(dams, { gdw_id: 7, source: 'osm' })).toBe(true);
-      expect(standsFor(dams, { gdw_id: 7, source: 'osm', name: 'X' })).toBe(
-        false
-      );
-      expect(standsFor(dams, { source: 'osm' })).toBe(false);
-      expect(standsFor(works, { gdw_id: 7 })).toBe(false);
-      const asked: { source: string; options: unknown }[] = [];
-      const map = {
-        querySourceFeatures: (source: string, options: unknown) => {
-          asked.push({ source, options });
-          const layer = (options as { sourceLayer: string }).sourceLayer;
-          return layer === 'dams'
-            ? [{ properties: { gdw_id: 7, source: 'osm' } }]
-            : [{ properties: { gdw_id: 7, source: 'gdw', name: 'Gariep' } }];
+    it('links a row to a whole web address only', () => {
+      const linked: CatalogFeatures = {
+        ...reservoirs,
+        card: {
+          title: 'name',
+          rows: [{ property: 'source', label: 'Source', link: 'page' }],
         },
-      } as unknown as mapboxgl.Map;
-      expect(referencedFeature(map, 'W', parts, 'gdw_id', 7)).toEqual({
-        part: reservoirs,
-        properties: { gdw_id: 7, source: 'gdw', name: 'Gariep' },
+      };
+      const row = (page: unknown) =>
+        featureCard(linked, { name: 'X', source: 'Register', page }).rows[0];
+      expect(row('https://example.com/7')).toEqual({
+        label: 'Source',
+        value: 'Register',
+        url: 'https://example.com/7',
       });
-      expect(asked.map(entry => entry.options)).toEqual([
-        { sourceLayer: 'dams', filter: ['==', ['get', 'gdw_id'], 7] },
-        { sourceLayer: 'reservoirs', filter: ['==', ['get', 'gdw_id'], 7] },
-      ]);
-      const empty = {
-        querySourceFeatures: () => [],
-      } as unknown as mapboxgl.Map;
-      expect(referencedFeature(empty, 'W', parts, 'gdw_id', 7)).toBeNull();
+      ['see page 7', 'https://example.com/WY1 /x', 'javascript:alert(1)', null]
+        .map(row)
+        .forEach(shown =>
+          expect(shown).toEqual({ label: 'Source', value: 'Register' })
+        );
+    });
+
+    describe('a click on dots', () => {
+      const near: CatalogFeatures = { ...dams, cardMinZoom: 2 };
+      interface Drawn {
+        layer: string;
+        x: number;
+        y: number;
+        id: string;
+      }
+      /** A map holding the parts' layers, with 2 px dots drawn at pixel places. */
+      const drawnMap = (
+        zoom: number,
+        spec: CatalogFeatures[],
+        drawn: Drawn[]
+      ) =>
+        ({
+          getStyle: () => ({ layers: featureLayerSpecs('W', spec, false, 1) }),
+          getZoom: () => zoom,
+          project: ([x, y]: [number, number]) => ({ x, y }),
+          queryRenderedFeatures: (
+            box: [number, number] | [[number, number], [number, number]],
+            options: { layers: string[] }
+          ) => {
+            const [[x1, y1], [x2, y2]] = Array.isArray(box[0])
+              ? (box as [[number, number], [number, number]])
+              : [box as [number, number], box as [number, number]];
+            return drawn
+              .filter(
+                dot =>
+                  options.layers.includes(dot.layer) &&
+                  dot.x >= x1 - 2 &&
+                  dot.x <= x2 + 2 &&
+                  dot.y >= y1 - 2 &&
+                  dot.y <= y2 + 2
+              )
+              .map(dot => ({
+                layer: { id: dot.layer },
+                sourceLayer: 'dams',
+                geometry: { type: 'Point', coordinates: [dot.x, dot.y] },
+                properties: { dam_id: dot.id },
+              }));
+          },
+        }) as unknown as mapboxgl.Map;
+      const dot = (x: number, id: string, layer = 'W-features-dots') => ({
+        layer,
+        x,
+        y: 50,
+        id,
+      });
+
+      it('finds a dot only where the part opens cards zoomed out', () => {
+        const drawn = [dot(50, 'a')];
+        expect(
+          featureAt(drawnMap(5, [near], drawn), [50, 50])?.properties
+        ).toEqual({ dam_id: 'a' });
+        // Energy's and Mines' dots open no card
+        expect(featureAt(drawnMap(5, [dams], drawn), [50, 50])).toBeNull();
+      });
+
+      it('takes the nearest dot, within a short reach', () => {
+        const map = drawnMap(5, [near], [dot(53, 'far'), dot(49, 'near')]);
+        expect(featureAt(map, [50, 50])?.properties).toEqual({
+          dam_id: 'near',
+        });
+        // 3 px past a 2 px dot is the last pixel that counts
+        expect(featureAt(map, [58, 50])?.properties).toEqual({ dam_id: 'far' });
+        expect(featureAt(map, [59, 50])).toBeNull();
+      });
+
+      it('keeps the longer reach from zoom 10', () => {
+        const map = drawnMap(11, [near], [dot(50, 'a', 'W-features-points')]);
+        expect(featureAt(map, [58, 50])?.properties).toEqual({ dam_id: 'a' });
+        expect(featureAt(map, [59, 50])).toBeNull();
+      });
     });
   });
 

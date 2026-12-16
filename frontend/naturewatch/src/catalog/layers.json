@@ -5,8 +5,14 @@
     "minYear": 2016
   },
   "groups": [
-    { "id": "threats", "title": "Pressures" },
-    { "id": "interest", "title": "Environment" }
+    {
+      "id": "threats",
+      "title": "Pressures"
+    },
+    {
+      "id": "interest",
+      "title": "Environment"
+    }
   ],
   "layers": [
     {
@@ -1055,7 +1061,7 @@
       },
       "info": {
         "subtitle": "Global Energy Monitor 2026, OGIM v3.1, Overture release 2026-10-21.0",
-        "content": "Oil and gas pipelines, wells, facilities and gas flares. Pipelines come from three sources: the <a href=\"https://globalenergymonitor.org/projects/global-oil-infrastructure-tracker/\" target=\"_blank\">Global Oil Infrastructure Tracker</a> and <a href=\"https://globalenergymonitor.org/projects/global-gas-infrastructure-tracker/\" target=\"_blank\">Global Gas Infrastructure Tracker</a> of Global Energy Monitor, which record the world's long-distance pipelines and LNG terminals with their owners, status and start years; <a href=\"https://doi.org/10.5281/zenodo.24505991\" target=\"_blank\">OGIM</a>, the Oil and Gas Infrastructure Mapping database of the Environmental Defense Fund and MethaneSAT, which gathers government and industry data on pipelines, wells, facilities and flares; and the oil and gas pipelines of the <a href=\"https://docs.overturemaps.org/guides/base/\" target=\"_blank\">Overture Maps base</a> infrastructure theme, which comes from OpenStreetMap. Where lines of different sources run side by side, the truest route is drawn once, OpenStreetMap's first, and carries Global Energy Monitor's details. Facilities are refineries, LNG terminals, processing plants, compressor stations, oil terminals, offshore platforms, other stations, injection and disposal sites, and tank batteries. Gas distribution mains, water and CO\u2082 lines, oil and gas fields and licence blocks, and equipment are left out, as are shelved, cancelled and retired projects. OGIM's wells cover 27 countries, most of them in the United States and Canada, so most of the world shows no wells. Its lines follow the ground where governments publish them, such as in Texas, and are schematic elsewhere. Pipelines, facilities and flares show at every zoom, and wells from zoom 9. Zoomed out, the shortest lines and the densest sites and wells are thinned. A proposed pipeline is dashed, and a proposed site is a ring. The timeline year shows what there was by that year: a pipeline from its start year, a well from its spud year, a facility from its install year, a flare from its first year of flaring. Undated features show in every year. The timeline starts in 2016, so earlier years cannot be chosen. From zoom 10 a click on a feature shows its kind, status, operator or owner, year and source, where they are recorded. <b>Kinds</b> in the settings card turns pipelines, wells, flares and facilities on or off.\n    <ul style=\"list-style: none; padding-left: 0\">\n    <li><span style=\"color:#3e5566\">&#9679;</span> Slate: every kind, lighter on the satellite basemap</li>\n    </ul>\n    Global Energy Monitor, Global Oil Infrastructure Tracker, June 2026, and Global Gas Infrastructure Tracker, October 2026, licence <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>. OGIM v3.1, Environmental Defense Fund and MethaneSAT (O'Brien et al. 2026; Omara et al. 2023), licence <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>. Overture release 2026-10-21.0: \u00a9 <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap contributors</a>, Overture Maps Foundation. Licence <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\">ODbL</a>."
+        "content": "Oil and gas pipelines, wells, facilities and gas flares. Pipelines come from three sources: the <a href=\"https://globalenergymonitor.org/projects/global-oil-infrastructure-tracker/\" target=\"_blank\">Global Oil Infrastructure Tracker</a> and <a href=\"https://globalenergymonitor.org/projects/global-gas-infrastructure-tracker/\" target=\"_blank\">Global Gas Infrastructure Tracker</a> of Global Energy Monitor, which record the world's long-distance pipelines and LNG terminals with their owners, status and start years; <a href=\"https://doi.org/10.5281/zenodo.24505991\" target=\"_blank\">OGIM</a>, the Oil and Gas Infrastructure Mapping database of the Environmental Defense Fund and MethaneSAT, which gathers government and industry data on pipelines, wells, facilities and flares; and the oil and gas pipelines of the <a href=\"https://docs.overturemaps.org/guides/base/\" target=\"_blank\">Overture Maps base</a> infrastructure theme, which comes from OpenStreetMap. Where lines of different sources run side by side, the truest route is drawn once, OpenStreetMap's first, and carries Global Energy Monitor's details. Facilities are refineries, LNG terminals, processing plants, compressor stations, oil terminals, offshore platforms, other stations, injection and disposal sites, and tank batteries. Gas distribution mains, water and CO₂ lines, oil and gas fields and licence blocks, and equipment are left out, as are shelved, cancelled and retired projects. OGIM's wells cover 27 countries, most of them in the United States and Canada, so most of the world shows no wells. Its lines follow the ground where governments publish them, such as in Texas, and are schematic elsewhere. Pipelines, facilities and flares show at every zoom, and wells from zoom 9. Zoomed out, the shortest lines and the densest sites and wells are thinned. A proposed pipeline is dashed, and a proposed site is a ring. The timeline year shows what there was by that year: a pipeline from its start year, a well from its spud year, a facility from its install year, a flare from its first year of flaring. Undated features show in every year. The timeline starts in 2016, so earlier years cannot be chosen. From zoom 10 a click on a feature shows its kind, status, operator or owner, year and source, where they are recorded. <b>Kinds</b> in the settings card turns pipelines, wells, flares and facilities on or off.\n    <ul style=\"list-style: none; padding-left: 0\">\n    <li><span style=\"color:#3e5566\">&#9679;</span> Slate: every kind, lighter on the satellite basemap</li>\n    </ul>\n    Global Energy Monitor, Global Oil Infrastructure Tracker, June 2026, and Global Gas Infrastructure Tracker, October 2026, licence <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>. OGIM v3.1, Environmental Defense Fund and MethaneSAT (O'Brien et al. 2026; Omara et al. 2023), licence <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>. Overture release 2026-10-21.0: © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap contributors</a>, Overture Maps Foundation. Licence <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\">ODbL</a>."
       },
       "corrections": {
         "actions": ["remove", "add"],
@@ -1101,13 +1107,15 @@
         "type": "vector",
         "features": [
           {
-            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v3/water.pmtiles",
+            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v5/water.pmtiles",
             "sourceLayer": "dams",
             "toggleEach": true,
             "dotRadius": 1.5,
             "minzoom": 2,
             "maxzoom": 13,
             "pointMaxZoom": 9,
+            "cardMinZoom": 2,
+            "yearProperty": "since",
             "groups": [
               {
                 "id": "dam",
@@ -1120,21 +1128,36 @@
               [10, 2],
               [13, 4]
             ],
+            "pointRadius": [
+              [9, 1.5],
+              [13, 4]
+            ],
             "card": {
               "title": "name",
+              "record": "dams",
               "rows": [
                 {
-                  "property": "kind",
-                  "label": "Kind",
-                  "format": "group"
+                  "property": "built",
+                  "label": "Built"
                 },
                 {
-                  "property": "alt_name",
-                  "label": "Other name"
+                  "property": "year_source",
+                  "label": "Year source",
+                  "link": "year_link"
                 },
                 {
-                  "property": "reservoir",
-                  "label": "Reservoir"
+                  "property": "barrier",
+                  "label": "River barrier",
+                  "values": {
+                    "full": "Full: blocks the river",
+                    "partial": "Partial: the river flows past",
+                    "offstream": "None: off the river",
+                    "unknown": "Not known"
+                  }
+                },
+                {
+                  "property": "other_names",
+                  "label": "Other names"
                 },
                 {
                   "property": "river",
@@ -1145,32 +1168,19 @@
                   "label": "Country"
                 },
                 {
-                  "property": "year",
-                  "label": "Year built"
-                },
-                {
-                  "property": "start_date",
-                  "label": "Start date"
-                },
-                {
                   "property": "height_m",
                   "label": "Height",
                   "unit": "m"
                 },
                 {
-                  "property": "length_m",
-                  "label": "Length",
-                  "unit": "m"
-                },
-                {
-                  "property": "area_km2",
-                  "label": "Area",
-                  "unit": "km²"
-                },
-                {
                   "property": "capacity_mcm",
                   "label": "Capacity",
                   "unit": "million m³"
+                },
+                {
+                  "property": "area_km2",
+                  "label": "Reservoir area",
+                  "unit": "km²"
                 },
                 {
                   "property": "power_mw",
@@ -1186,29 +1196,22 @@
                   "label": "Operator"
                 },
                 {
-                  "property": "source",
-                  "label": "Source",
-                  "values": {
-                    "gdw": "Global Dam Watch",
-                    "osm": "OpenStreetMap"
-                  }
+                  "property": "owner",
+                  "label": "Owner"
                 }
               ],
-              "osmId": "osm_id",
-              "ref": {
-                "property": "gdw_id",
-                "with": ["source"]
-              }
+              "osmId": "osm_id"
             }
           },
           {
-            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v3/water.pmtiles",
+            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v5/water.pmtiles",
             "sourceLayer": "reservoirs",
             "toggleEach": true,
             "dotRadius": 1.5,
             "minzoom": 2,
             "maxzoom": 13,
-            "cardMinZoom": 10,
+            "cardMinZoom": 2,
+            "yearProperty": "since",
             "groups": [
               {
                 "id": "reservoir",
@@ -1218,21 +1221,36 @@
               }
             ],
             "fillOpacity": 0.75,
+            "pointRadius": [
+              [9, 1.5],
+              [13, 4]
+            ],
             "card": {
               "title": "name",
+              "record": "dams",
               "rows": [
                 {
-                  "property": "kind",
-                  "label": "Kind",
-                  "format": "group"
+                  "property": "built",
+                  "label": "Built"
                 },
                 {
-                  "property": "alt_name",
-                  "label": "Other name"
+                  "property": "year_source",
+                  "label": "Year source",
+                  "link": "year_link"
                 },
                 {
-                  "property": "reservoir",
-                  "label": "Reservoir"
+                  "property": "barrier",
+                  "label": "River barrier",
+                  "values": {
+                    "full": "Full: blocks the river",
+                    "partial": "Partial: the river flows past",
+                    "offstream": "None: off the river",
+                    "unknown": "Not known"
+                  }
+                },
+                {
+                  "property": "other_names",
+                  "label": "Other names"
                 },
                 {
                   "property": "river",
@@ -1243,32 +1261,19 @@
                   "label": "Country"
                 },
                 {
-                  "property": "year",
-                  "label": "Year built"
-                },
-                {
-                  "property": "start_date",
-                  "label": "Start date"
-                },
-                {
                   "property": "height_m",
                   "label": "Height",
                   "unit": "m"
                 },
                 {
-                  "property": "length_m",
-                  "label": "Length",
-                  "unit": "m"
-                },
-                {
-                  "property": "area_km2",
-                  "label": "Area",
-                  "unit": "km²"
-                },
-                {
                   "property": "capacity_mcm",
                   "label": "Capacity",
                   "unit": "million m³"
+                },
+                {
+                  "property": "area_km2",
+                  "label": "Reservoir area",
+                  "unit": "km²"
                 },
                 {
                   "property": "power_mw",
@@ -1284,23 +1289,15 @@
                   "label": "Operator"
                 },
                 {
-                  "property": "source",
-                  "label": "Source",
-                  "values": {
-                    "gdw": "Global Dam Watch",
-                    "osm": "OpenStreetMap"
-                  }
+                  "property": "owner",
+                  "label": "Owner"
                 }
               ],
-              "osmId": "osm_id",
-              "ref": {
-                "property": "gdw_id",
-                "with": ["source"]
-              }
+              "osmId": "osm_id"
             }
           },
           {
-            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v3/water.pmtiles",
+            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v5/water.pmtiles",
             "sourceLayer": "works",
             "toggleEach": true,
             "dotRadius": 1.5,
@@ -1366,17 +1363,19 @@
         ]
       },
       "years": {
-        "available": [2025],
-        "meaning": "snapshot"
+        "available": [
+          2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025
+        ],
+        "meaning": "cumulative"
       },
       "source": {
         "name": "Global Dam Watch and Overture Maps base",
-        "version": "v3",
+        "version": "v5",
         "url": "https://www.globaldamwatch.org/"
       },
       "info": {
         "subtitle": "Global Dam Watch v1.0, Overture release 2026-10-21.0",
-        "content": "Dams and the reservoirs behind them from <a href=\"https://www.globaldamwatch.org/\" target=\"_blank\">Global Dam Watch</a> and OpenStreetMap, and canals, weirs, water pipelines and wastewater ponds from the <a href=\"https://docs.overturemaps.org/guides/base/\" target=\"_blank\">Overture Maps base</a> water and infrastructure themes, which come from OpenStreetMap, in one global snapshot. Every kind is drawn in one blue and told apart by its shape. Dams are dots to zoom 9: Global Dam Watch dams from zoom 2 and OpenStreetMap dams from zoom 7. From zoom 10 a dam is drawn as its wall, or as a dot where no wall is mapped. Reservoirs show at every zoom, and water works from zoom 6. Water named as a dam or reservoir counts as a reservoir even where no wall is mapped. Natural lakes that a dam controls, such as Lake Victoria, are not reservoirs. Ditches, drains and pipelines without a tag for water are left out. From zoom 10 a click on a dam, reservoir or water work shows its name, river, year, height, capacity and main use, or its kind and operator, where the sources record them. <b>Kinds</b> in the settings card turns each kind on or off. A timeline year before 2025 does not show this layer.\n    <ul>\n    <li>Dots and walls: dams</li>\n    <li>Filled areas: reservoirs and wastewater ponds</li>\n    <li>Lines: canals, weirs and water pipelines</li>\n    </ul>\n    Global Dam Watch v1.0, Lehner et al. 2024, licence <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>. \u00a9 <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap contributors</a>, Overture Maps Foundation. Licence <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\">ODbL</a>."
+        "content": "Dams and the reservoirs behind them from <a href=\"https://www.globaldamwatch.org/\" target=\"_blank\">Global Dam Watch</a> and OpenStreetMap, and canals, weirs, water pipelines and wastewater ponds from the <a href=\"https://docs.overturemaps.org/guides/base/\" target=\"_blank\">Overture Maps base</a> water and infrastructure themes, which come from OpenStreetMap. Every kind is drawn in one blue and told apart by its shape. Each dam is a dot, from zoom 2 for Global Dam Watch dams and from zoom 8 for the rest. From zoom 10 its wall is drawn too, and the dot goes once the reservoir is big enough to see. Reservoirs show at every zoom, and water works from zoom 6. Water named as a dam or reservoir counts as a reservoir even where no wall is mapped. Natural lakes that a dam controls, such as Lake Victoria, are not reservoirs. Ditches, drains and pipelines without a tag for water are left out.<br><br>The timeline shows the dams built by the chosen year. Most dams have no known year, and they show in every year, as water works do. Years come from the dam registers of <a href=\"https://www.dws.gov.za/DSO/Publications.aspx\" target=\"_blank\">South Africa</a>, the <a href=\"https://nid.sec.usace.army.mil/\" target=\"_blank\">United States</a> and <a href=\"https://www.nve.no/\" target=\"_blank\">Norway</a>, then Global Dam Watch, OpenStreetMap and <a href=\"https://www.wikidata.org/\" target=\"_blank\">Wikidata</a>.<br><br>Click a dam or reservoir at any zoom to see when it was built, where the year comes from, and whether it blocks the river. From zoom 10 a click on a water work shows its kind and operator. <b>Kinds</b> in the settings card turns each kind on or off.\n    <ul>\n    <li>Dots and walls: dams</li>\n    <li>Filled areas: reservoirs and wastewater ponds</li>\n    <li>Lines: canals, weirs and water pipelines</li>\n    </ul>\n    Global Dam Watch v1.0, Lehner et al. 2024, licence <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>. © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap contributors</a>, Overture Maps Foundation. Licence <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\">ODbL</a>. Norwegian dams: NVE, licence <a href=\"https://data.norge.no/nlod/en/1.0\" target=\"_blank\">NLOD 1.0</a>."
       },
       "corrections": {
         "actions": ["remove", "add"],

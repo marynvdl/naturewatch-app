@@ -57,9 +57,30 @@ watch(() => props.card, place, { immediate: true });
     <dl v-if="card.rows.length" class="feature-card-rows">
       <template v-for="row in card.rows" :key="row.label">
         <dt>{{ row.label }}</dt>
-        <dd>{{ row.value }}</dd>
+        <dd>
+          <a v-if="row.url" :href="row.url" target="_blank" rel="noopener">
+            {{ row.value }}
+          </a>
+          <template v-else>{{ row.value }}</template>
+        </dd>
       </template>
     </dl>
+    <p v-if="card.details" class="feature-card-note" role="status">
+      {{
+        card.details === 'loading'
+          ? 'Loading details…'
+          : 'Details could not be loaded.'
+      }}
+    </p>
+    <a
+      v-if="card.articleUrl"
+      class="feature-card-link"
+      :href="card.articleUrl"
+      target="_blank"
+      rel="noopener"
+    >
+      Wikipedia
+    </a>
     <a
       v-if="card.osmUrl"
       class="feature-card-link"
@@ -131,10 +152,22 @@ watch(() => props.card, place, { immediate: true });
   overflow-wrap: anywhere;
 }
 
+.feature-card-rows a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.feature-card-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--map-section);
+}
+
 /* As small as a place's source line. */
 .feature-card-link {
   display: inline-block;
-  margin-top: 8px;
+  margin: 8px 12px 0 0;
   font-size: 10px;
   line-height: 1.5;
   color: var(--muted-foreground);

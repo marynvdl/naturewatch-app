@@ -9,16 +9,27 @@ import {
   featureCard,
   featureGroup,
   hitPart,
-  referencedFeature,
-  standsFor,
+  featureSourceId,
+  webUrl,
   type FeatureCardContent,
 } from '@/catalog/featureLayers';
+import {
+  damProperties,
+  knownDam,
+  loadDam,
+  type DamRecord,
+} from '@/catalog/dams';
+import type { CatalogFeatures } from '@/catalog/types';
 
 /** An open feature card, at a point on the map in pixels. */
 export interface OpenFeatureCard extends FeatureCardContent {
   base: string;
   /** The feature's group, so turning it off in the filter closes the card. */
   group: string;
+  /** The dam's Wikipedia article. */
+  articleUrl?: string;
+  /** Whether the details are on their way, or could not be read. */
+  details?: 'loading' | 'failed';
   x: number;
   y: number;
 }
@@ -26,6 +37,37 @@ export interface OpenFeatureCard extends FeatureCardContent {
 /** A tap moves less than this, in pixels, and lasts less than this, in ms. */
 const TAP_SLOP = 10;
 const TAP_TIME = 500;
+
+/**
+ * The area of a dam's reservoir. A wall does not carry it, so it is read from
+ * the dam's reservoir or point among the loaded tiles.
+ * @param map - The map.
+ * @param base - Map id of the catalog layer for the year.
+ * @param parts - The layer's parts.
+ * @param properties - The clicked feature's properties.
+ */
+export function damArea(
+  map: mapboxgl.Map,
+  base: string,
+  parts: CatalogFeatures[],
+  properties: Record<string, unknown>
+): unknown {
+  if (properties.area_km2 !== undefined) return properties.area_km2;
+  for (const part of parts.filter(entry => entry.card.record === 'dams')) {
+    const found = map
+      .querySourceFeatures(featureSourceId(base, parts, part), {
+        sourceLayer: part.sourceLayer,
+        filter: [
+          'all',
+          ['==', ['get', 'dam_id'], String(properties.dam_id)],
+          ['has', 'area_km2'],
+        ],
+      })
+      .find(feature => feature.properties?.area_km2 !== undefined);
+    if (found) return found.properties?.area_km2;
+  }
+  return undefined;
+}
 
 /**
  * The card of a clicked catalog feature, such as a power site or a dam.
@@ -39,8 +81,12 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
   const timelineStore = useTimelineStore();
   const card = ref<OpenFeatureCard | null>(null);
 
+  /** Counts the choices, so a late answer for an earlier click is dropped. */
+  let choice = 0;
+
   /** Close the card. */
   function close() {
+    choice += 1;
     card.value = null;
   }
 
@@ -59,36 +105,47 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
         )
       : undefined;
     const parts = layer?.features;
-    let part = hit && parts ? hitPart(parts, hit) : undefined;
+    const part = hit && parts ? hitPart(parts, hit) : undefined;
     if (!hit || !parts || !part || map.getZoom() < cardMinZoom(part)) {
       close();
       return;
     }
-    let properties = hit.properties;
-    // A wall that only names its Global Dam Watch dam shows that dam's card.
-    if (standsFor(part, properties)) {
-      const ref = part.card.ref!.property;
-      const found = referencedFeature(
-        map,
-        hit.base,
-        parts,
-        ref,
-        properties[ref]
-      );
-      if (!found) {
-        close();
-        return;
-      }
-      part = found.part;
-      properties = found.properties;
-    }
-    card.value = {
-      ...featureCard(part, properties),
+    const at = {
       base: hit.base,
-      group: featureGroup(part, properties),
+      group: featureGroup(part, hit.properties),
       x: point.x,
       y: point.y,
     };
+    choice += 1;
+    if (part.card.record !== 'dams') {
+      card.value = { ...featureCard(part, hit.properties), ...at };
+      return;
+    }
+    const properties = {
+      ...hit.properties,
+      area_km2: damArea(map, hit.base, parts, hit.properties),
+    };
+    /** Show the dam with what is known of its row. */
+    const show = (record: DamRecord) => {
+      const article =
+        record.status === 'ok' ? webUrl(record.row.wikipedia) : null;
+      card.value = {
+        ...featureCard(part, damProperties(properties, record)),
+        ...at,
+        ...(article ? { articleUrl: article } : {}),
+        ...(record.status === 'loading' ? { details: 'loading' as const } : {}),
+        ...(record.status === 'error' ? { details: 'failed' as const } : {}),
+      };
+    };
+    const known = knownDam(properties);
+    show(known);
+    if (known.status !== 'loading') return;
+    const mine = choice;
+    void loadDam(String(hit.properties.dam_id))
+      .catch((): DamRecord => ({ status: 'error' }))
+      .then(record => {
+        if (mine === choice) show(record);
+      });
   }
 
   let touchStart: { x: number; y: number; time: number } | null = null;
