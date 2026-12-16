@@ -1,6 +1,6 @@
 # Task 01 — Corrections mask, and 2024 rebuilt with it
 
-Parcel: [Crop Years](../parcels/crop-years.md).
+Parcel: [Crop Years](../../parcels/crop-years.md).
 
 Repository: naturewatch-analysis. naturewatch-app holds only this file and the parcel. Nothing has to merge first. It runs beside Dam Years task 04.
 
@@ -10,7 +10,7 @@ The cropland tile build applies the approved crop corrections. `gs://nature-watc
 
 ## Facts already stored
 
-- **Corrections.** `public.layer_corrections`: `layer_id`, `geom` (MultiPolygon, WGS 84), `years`, `action`, `value`, `review_status`. On 16 December 2026 `cropland` had 56 approved and 2 rejected rows, all `remove`. The approved rows cover 2015–2024 and lie in southern Africa, East Africa, Ethiopia, the Senegal delta and northern India. Only admins and the owner can read the table. `places/protected_areas.py` shows how scripts here connect with `DATABASE_URL`.
+- **Corrections.** `public.layer_corrections`: `layer_id`, `geom` (MultiPolygon, WGS 84), `years`, `action`, `value`, `review_status`. On 16 December 2026, after a morning of new approvals, `cropland` had 103 approved and 2 rejected rows, all `remove`. The approved rows cover 2015–2024 and touch 12 of the 302 shards. Only admins and the owner can read the table. `places/protected_areas.py` shows how scripts here connect with `DATABASE_URL`.
 - **The tile build** is `tiles/global_cropland.py`: 302 shards at zoom 5 (`run_shard`), then `run_merge`.
   - A shard copies the sprout COGs it needs to its own disk and builds a VRT over them. Every tile is rendered from that VRT.
   - `config_of` gives one settings digest for the whole run. A shard whose record has that digest is skipped.

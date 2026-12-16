@@ -14,7 +14,7 @@ With Crops on, the timeline shows the cropland of the chosen year, from 2015 to 
 
 ## Corrections mask
 
-- **What is applied:** approved `cropland` rows of `layer_corrections` whose `years` include the tile year. On 16 December 2026 that is 56 `remove` areas, all covering 2015–2024, about 1,780 km² if overlaps count twice. Submitted and rejected rows are ignored.
+- **What is applied:** approved `cropland` rows of `layer_corrections` whose `years` include the tile year. On 16 December 2026 that is 103 `remove` areas, all covering 2015–2024, about 2,240 km² if overlaps count twice. Submitted and rejected rows are ignored.
 - **Where:** in the tile build, on the shard's local copy of the sprout, before any zoom is made. Inside a removed area, class 1 becomes class 0. A pixel is inside when its centre is inside. Nodata stays nodata.
 - **The stored sprout is not changed.** Corrections are an overlay.
 - **One frozen snapshot for all ten years**, in the private bucket, with ids, shapes, years and action only. Its checksum goes in the recipes and the archive metadata.
@@ -70,7 +70,7 @@ Estimated on 16 December 2026 from the recorded 2024 runs, at list prices, with 
 What keeps it low:
 
 - **Seeds are deleted after the checks.** The sprout keeps every pixel and only renames 100 to 1. A manifest with each file's size and checksum stays beside the sprout. This saves about $1.10 a month. The user chose it on 16 December 2026.
-- **A temporary bucket in `europe-west1`**, where the jobs run, holds the seeds, the shards and a working copy of the sprout. It deletes its contents after 14 days and is removed at the end. Our READMEs say that reading the EU bucket from `europe-west1` is free, but [Google's price page](https://cloud.google.com/storage/pricing) charges $0.02 per GiB, because a multi-region is not the same location as a region inside it. The bucket saves about $4–5. Task 01 checks this against the billing report.
+- **A temporary bucket in `europe-west1`**, where the jobs run, holds the seeds, the shards and a working copy of the sprout. It deletes its contents after 14 days and is removed at the end. Our READMEs say that reading the EU bucket from `europe-west1` is free, but [Google's price page](https://cloud.google.com/storage/pricing) charges $0.02 per GiB, because a multi-region is not the same location as a region inside it. The bucket saves about $4–5. Task 02 checks this against the billing report for the task 01 run.
 - **No separate seed check.** The sprout task already checks each tile's grid and values, and recounts after writing.
 - **The mask and the years are built together**, so no new year is tiled twice.
 
@@ -93,10 +93,10 @@ What keeps it low:
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop` in naturewatch-app, or into `main` in naturewatch-analysis. Task files are written when a task starts.
 
-- [ ] [Task 01 — Corrections mask, and 2024 rebuilt with it](../tasks/task-01-crop-corrections-mask.md) — naturewatch-analysis
-  - *Goal:* Export the snapshot. Add the mask, the per-shard corrections record, the kept shard summaries and the 2024 v4 recipe, with tests. Try it on a small window around Gonarezhou. Write the cost, with the temporary bucket and its access grant, and stop for approval. Then build 2024 v4. Outside the corrected areas every tile from zoom 5 up equals v3, and inside them the removed cropland is gone. Record the billed cost.
+- [x] [Task 01 — Corrections mask, and 2024 rebuilt with it](../archive/tasks/task-01-crop-corrections-mask.md) — naturewatch-analysis
+  - *Goal:* Export the snapshot. Add the mask, the per-shard corrections record, the kept shard summaries and the 2024 v4 recipe, with tests. Try it on a small window around Gonarezhou. Write the cost, with the temporary bucket and its access grant, and stop for approval. Then build 2024 v4. Outside the corrected areas every tile from zoom 5 up equals v3, and inside them the removed cropland is gone. Record the cost.
 - [ ] Task 02 — The nine new years, 2015–2023 — naturewatch-analysis
-  - *Goal:* Add the nine recipes and make the seed script year-aware. Update the estimate and stop for approval. Run 2015 from source to tiles, compare it with 2024 in a few known places, and go on to 2016–2023 only after the user has seen it. Compare total cropland across the ten years and look into any jump before publishing. Write the manifests, delete the seeds, scratch and temporary bucket, and record the cost.
+  - *Goal:* Add the nine recipes and make the seed script year-aware. Check the task 01 run against the billing report, and correct the "no egress" statements in the READMEs if reading the EU bucket was charged. Update the estimate and stop for approval. Run 2015 from source to tiles, compare it with 2024 in a few known places, and go on to 2016–2023 only after the user has seen it. Compare total cropland across the ten years and look into any jump before publishing. Write the manifests, delete the seeds, scratch and temporary bucket, and record the cost.
 - [ ] Task 03 — Crop years on the map, timeline from 2015 — naturewatch-app
   - *Goal:* Point Crops at the v4 archives, years 2015–2024, with new About text. Start the timeline at 2015 and add 2015 to Treeloss, Mines, Oil and gas, and Dams. Update `docs/blueprint.md`, `docs/database/design.md` and `docs/user/`. Run the tests and a browser check that also measures what playing the years downloads. Ask before deleting the 2024 v3 archive, once no deployed app reads it.
 - [ ] Task 04 — Corrections updates — both repos
