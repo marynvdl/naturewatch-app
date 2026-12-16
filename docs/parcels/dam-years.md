@@ -64,6 +64,8 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* An app migration adds the `dams` table. After approval, the analysis build writes the dam records from the task 01 sources and loads them into the hosted table. It then publishes `water/2026-10/v5/water.pmtiles` with the slim shapes and one point per dam. Record the run cost.
 - [x] [Task 03 — Dam cards and the timeline](../archive/tasks/task-03-dam-cards-timeline.md) — naturewatch-app
   - *Goal:* Move the catalog to v5 and the point rule. Put Dams on the timeline: `yearProperty: since` on the dam and reservoir parts, years cumulative 2016–2025. A click at any zoom fetches the row by `dam_id`. The card shows the year, its source link and the barrier. Update `docs/blueprint.md` and `docs/user/data.md`. Run the tests and a browser check.
+- [ ] [Task 03b — Dam record fixes](../tasks/task-03b-dam-record-fixes.md) — both repos
+  - *Goal:* Match the registers and Wikidata to the right dam, drop impossible values, add the years the user checked, and publish records v2 and tiles v6. Keep the map drawn while the timeline year changes.
 - [ ] Task 04 — Dam edits — both repos
   - *Goal:* The app adds the `dam_edits` migration, the edit action on the card for admins, the review view in the corrections queue and the live apply on the map. The analysis tiles build reads approved edits.
 
