@@ -1,8 +1,8 @@
 # Parcel: Dam Years
 
-Gives each dam a start year, so the main timeline filters the Dams layer. Each dam becomes one record with one card. Builds on the [Water](../archive/parcels/water.md) parcel, which made the layer.
+Gives each dam a start year, so the main timeline filters the Dams layer. Each dam becomes one record with one card. Builds on the [Water](water.md) parcel, which made the layer.
 
-*Defined 12 December 2026, from the Water parcel's Deferred section. It goes before [Stats Ledger](stats-ledger.md).*
+*Defined 12 December 2026, from the Water parcel's Deferred section. It goes before [Stats Ledger](../../parcels/stats-ledger.md).*
 
 ## Goal
 
@@ -54,22 +54,22 @@ An approved edit beats every source.
 - **JRC Global Surface Water.** The first year a reservoir holds water, from 1984 to 2021. Deferred by the user on 14 December 2026: in the Kruger window it dated 127 more dams, but only 3 after 2016, where the timeline would change, and the JRC download runs at about 65 KB a second. Earth Engine would cost nothing once a project is registered. The sample and costs are in naturewatch-analysis `dams/README.md`.
 - **Completion years for China's reservoirs.** A University of Hong Kong dataset dates every reservoir there over 0.01 km³ (datahub.hku.hk, item 30305068). Its licence is CC BY-NC 4.0, so it needs a decision first.
 - **More national registers.** Spain's completion years are due on MITECO's site in 2026, and its download refused the script. India's National Register of Large Dams answered HTTP 401. Brazil's SNISB has positions but no build year. South Africa's Category 1–3 overlay (KMZ) would give its register positions; its download was not found.
-- **The pressure weight of a partial dam**, set in [Pressure and Cores](pressure-and-cores.md).
+- **The pressure weight of a partial dam**, set in [Pressure and Cores](../../parcels/pressure-and-cores.md).
 - **Sharper reservoir outlines** stay in the Water parcel's Deferred section.
 
 ## Tasks
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop` in naturewatch-app, or into `main` in naturewatch-analysis. Task files are written when a task starts.
 
-- [x] [Task 01 — Dam model and free year sources: sample](../archive/tasks/task-01-dam-model-sample.md) — naturewatch-analysis
+- [x] [Task 01 — Dam model and free year sources: sample](../tasks/task-01-dam-model-sample.md) — naturewatch-analysis
   - *Goal:* On the Kruger, Orange and Laos windows and all of South Africa, build the `dam_id` rule, the one-point rule and the barrier rule. Match Wikidata, Wikipedia's dam lists and the South African register. Count the years each source adds. For each property a source carries, count how often it fills a card gap, so the user can choose the card properties. Estimate the row count and table size. Match the other national registers the user can reach. Price Global Surface Water (the public JRC tiles or Earth Engine). Write the global cost and stop for approval.
-- [x] [Task 02 — Dam records and slim tiles v4](../archive/tasks/task-02-dam-records-tiles-v4.md) — both repos
+- [x] [Task 02 — Dam records and slim tiles v4](../tasks/task-02-dam-records-tiles-v4.md) — both repos
   - *Goal:* An app migration adds the `dams` table. After approval, the analysis build writes the dam records from the task 01 sources and loads them into the hosted table. It then publishes `water/2026-10/v5/water.pmtiles` with the slim shapes and one point per dam. Record the run cost.
-- [x] [Task 03 — Dam cards and the timeline](../archive/tasks/task-03-dam-cards-timeline.md) — naturewatch-app
+- [x] [Task 03 — Dam cards and the timeline](../tasks/task-03-dam-cards-timeline.md) — naturewatch-app
   - *Goal:* Move the catalog to v5 and the point rule. Put Dams on the timeline: `yearProperty: since` on the dam and reservoir parts, years cumulative 2016–2025. A click at any zoom fetches the row by `dam_id`. The card shows the year, its source link and the barrier. Update `docs/blueprint.md` and `docs/user/data.md`. Run the tests and a browser check.
-- [x] [Task 03b — Dam record fixes](../archive/tasks/task-03b-dam-record-fixes.md) — both repos
+- [x] [Task 03b — Dam record fixes](../tasks/task-03b-dam-record-fixes.md) — both repos
   - *Goal:* Match the registers and Wikidata to the right dam, drop impossible values, add the years the user checked, and publish records v2 and tiles v6. Keep the map drawn while the timeline year changes.
-- [x] [Task 04 — Dam edits](../archive/tasks/task-04-dam-edits.md) — both repos
+- [x] [Task 04 — Dam edits](../tasks/task-04-dam-edits.md) — both repos
   - *Goal:* The app adds the `dam_edits` migration, the edit action on the card for admins, the review view in the corrections queue and the live apply on the map. The analysis tiles build reads approved edits.
 
 ## Done when

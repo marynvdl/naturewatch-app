@@ -32,7 +32,7 @@ The shared design is in [Threat Layers](threat-layers.md#shared-design). For Wat
 
 - **Rivers.** River fragmentation and flow, from free-flowing rivers data, in a later parcel that replaces the Rivers placeholder.
 - **Treatment plants and pumping stations** from Overture buildings or another source. Task 01 found them neither in `base/infrastructure` nor in land use.
-- **Dam ids, years and attribute corrections** moved to the [Dam Years](../../parcels/dam-years.md) parcel on 12 December 2026.
+- **Dam ids, years and attribute corrections** moved to the [Dam Years](dam-years.md) parcel on 12 December 2026.
 - **Sharper reservoir outlines.** A Global Dam Watch reservoir outline is coarser than the OpenStreetMap one over the same water, and the OpenStreetMap one is dropped. Prefer it where they overlap, if the map shows the difference.
 
 ## Tasks

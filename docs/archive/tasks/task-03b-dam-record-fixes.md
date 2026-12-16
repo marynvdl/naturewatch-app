@@ -1,6 +1,6 @@
 # Task 03b — Dam record fixes
 
-Parcel: [Dam Years](../../parcels/dam-years.md).
+Parcel: [Dam Years](../parcels/dam-years.md).
 
 Repositories: both. naturewatch-analysis corrects the records, reloads the hosted table and rebuilds the tiles. naturewatch-app reads the new archive and stops the flicker between years. Start after app #525 is merged.
 

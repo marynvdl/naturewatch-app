@@ -1,6 +1,6 @@
 # Task 02 — Dam records and slim tiles v4
 
-Parcel: [Dam Years](../../parcels/dam-years.md).
+Parcel: [Dam Years](../parcels/dam-years.md).
 
 Repositories: both. naturewatch-app adds the `dams` migration. naturewatch-analysis builds the records, loads them and publishes the v4 tiles. Each has its own pull request, and each links the other. Start only after task 01 has merged: done on 14 December 2026 (analysis #62, app #523).
 
