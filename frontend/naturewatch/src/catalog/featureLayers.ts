@@ -235,18 +235,37 @@ export interface FeatureFilters {
   points: FilterSpecification;
 }
 
+/** The year of each dam with an approved year edit, by dam_id. It beats the year in the tiles. */
+export type EditedYears = Record<string, number>;
+
 /**
  * The features of a part dated at most the year, and those without a year.
  * Null when the part has no yearProperty or no year is given.
  * @param features - The part.
  * @param year - The timeline year.
+ * @param edited - Edited dam years, for a part whose cards are dams.
  */
 export function yearFilter(
   features: CatalogFeatures,
-  year?: number
+  year?: number,
+  edited: EditedYears = {}
 ): ExpressionSpecification | null {
   const property = features.yearProperty;
   if (!property || year === undefined) return null;
+  const edits = features.card.record === 'dams' ? Object.entries(edited) : [];
+  if (edits.length) {
+    // An undated feature counts as year 0, so it shows in every year.
+    return [
+      '<=',
+      [
+        'match',
+        ['get', 'dam_id'],
+        ...edits.flat(),
+        ['to-number', ['coalesce', ['get', property], 0]],
+      ],
+      year,
+    ] as ExpressionSpecification;
+  }
   return [
     'any',
     ['!', ['has', property]],
@@ -261,11 +280,13 @@ export function yearFilter(
  * @param features - The part.
  * @param off - Group ids turned off in the filter.
  * @param year - The timeline year.
+ * @param edited - Edited dam years.
  */
 export function featureFilters(
   features: CatalogFeatures,
   off: string[] = [],
-  year?: number
+  year?: number,
+  edited: EditedYears = {}
 ): FeatureFilters {
   const shown = shownGroups(features, off).map(group => group.id);
   const hiding = shown.length < features.groups.length;
@@ -278,7 +299,7 @@ export function featureFilters(
   const fill: ExpressionSpecification = features.lineWidth
     ? IS_POLYGON
     : ['!', IS_POINT];
-  const dated = yearFilter(features, year);
+  const dated = yearFilter(features, year, edited);
   const keep = (shape: ExpressionSpecification): FilterSpecification => {
     const clauses = [
       shape,
@@ -413,6 +434,7 @@ export function featureOpacityPaint(
  * @param opacity - Layer opacity, 0 to 1.
  * @param off - Group ids turned off in the filter.
  * @param year - The timeline year, for parts with yearProperty.
+ * @param edited - Edited dam years.
  */
 export function featureLayerSpecs(
   base: string,
@@ -420,12 +442,22 @@ export function featureLayerSpecs(
   satellite: boolean,
   opacity: number,
   off: string[] = [],
-  year?: number
+  year?: number,
+  edited: EditedYears = {}
 ): LayerSpecification[] {
   return [...parts]
     .reverse()
     .flatMap(features =>
-      partLayerSpecs(base, parts, features, satellite, opacity, off, year)
+      partLayerSpecs(
+        base,
+        parts,
+        features,
+        satellite,
+        opacity,
+        off,
+        year,
+        edited
+      )
     );
 }
 
@@ -464,14 +496,15 @@ function partLayerSpecs(
   satellite: boolean,
   opacity: number,
   off: string[],
-  year?: number
+  year?: number,
+  edited: EditedYears = {}
 ): LayerSpecification[] {
   const source = featureSourceId(base, parts, features);
   const dotted = features.pointMaxZoom !== undefined;
   const shapesFrom = dotted ? features.pointMaxZoom! + 1 : undefined;
   const fromShapes = shapesFrom === undefined ? {} : { minzoom: shapesFrom };
   const color = groupColorExpression(features, satellite);
-  const filters = featureFilters(features, off, year);
+  const filters = featureFilters(features, off, year, edited);
   const common = {
     source,
     'source-layer': features.sourceLayer,
@@ -574,6 +607,7 @@ export interface FeatureHit {
  * @param satellite - Whether the satellite basemap is on.
  * @param off - Group ids turned off in the filter.
  * @param year - The timeline year, for parts with yearProperty.
+ * @param edited - Edited dam years.
  */
 export function applyFeatureFilter(
   map: MapboxMap,
@@ -581,10 +615,11 @@ export function applyFeatureFilter(
   parts: CatalogFeatures[],
   satellite: boolean,
   off: string[],
-  year?: number
+  year?: number,
+  edited: EditedYears = {}
 ) {
   parts.forEach(features => {
-    const filters = featureFilters(features, off, year);
+    const filters = featureFilters(features, off, year, edited);
     const id = (part: Part) => partId(base, parts, features, part);
     if (map.getLayer(id('dots'))) {
       map.setFilter(id('dots'), filters.dots);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { catalog } from '..';
 import {
   dotColorExpression,
   featureAt,
@@ -725,6 +726,37 @@ describe('feature layers', () => {
         '"<="'
       )
     );
+  });
+
+  it('takes an edited dam year before the year in the tiles', () => {
+    const water = catalog.layers.find(layer => layer.id === 'water')!.tiles
+      .features!;
+    const edited = { 'gdw:7': 2020, 'osm:w1': 1970 };
+    expect(yearFilter(water[0], 2019, edited)).toEqual([
+      '<=',
+      [
+        'match',
+        ['get', 'dam_id'],
+        'gdw:7',
+        2020,
+        'osm:w1',
+        1970,
+        ['to-number', ['coalesce', ['get', 'since'], 0]],
+      ],
+      2019,
+    ]);
+    // Only dams have edits, and without any the filter is as before
+    const mines: CatalogFeatures = { ...features, yearProperty: 'since' };
+    expect(yearFilter(mines, 2019, edited)).toEqual(yearFilter(mines, 2019));
+    expect(yearFilter(water[0], 2019, {})).toEqual(yearFilter(water[0], 2019));
+    // Canals and weirs have no year
+    expect(yearFilter(water[2], 2019, edited)).toBeNull();
+    const specs = featureLayerSpecs('Dams', water, false, 1, [], 2019, edited);
+    expect(
+      specs.filter(spec =>
+        JSON.stringify(spec).includes('"match",["get","dam_id"]')
+      )
+    ).not.toHaveLength(0);
   });
 
   it('lists the sources a bit value holds, each once', () => {

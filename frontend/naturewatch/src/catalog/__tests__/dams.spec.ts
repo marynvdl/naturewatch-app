@@ -15,6 +15,7 @@ import { featureCard, featureLayerSpecs } from '../featureLayers';
 import { useFeatureCard } from '../useFeatureCard';
 import useMapLayerStore from '@/store/MapLayerStore';
 import useTimelineStore from '@/store/TimelineStore';
+import useDamEditsStore from '@/store/DamEditsStore';
 
 interface Answer {
   data: unknown;
@@ -22,9 +23,11 @@ interface Answer {
 }
 const asked: string[] = [];
 let answer: (damId: string) => Promise<Answer>;
+let approved: unknown = [];
 
 vi.mock('@/plugins/supabase', () => ({
   supabaseClient: () => ({
+    rpc: async () => ({ data: approved, error: null }),
     from: () => ({
       select: () => ({
         eq: (_: string, damId: string) => ({
@@ -77,6 +80,7 @@ const ok = (changes: Partial<DamRow>): DamRecord => ({
 beforeEach(() => {
   clearDams();
   asked.length = 0;
+  approved = [];
   answer = async () => ({ data: row, error: null });
 });
 
@@ -199,6 +203,7 @@ describe('a click on a dam', () => {
       },
       getZoom: () => 5,
       project: () => ({ x: 10, y: 10 }),
+      unproject: () => ({ lng: 25.5, lat: -30.6 }),
       getStyle: () => ({ layers: featureLayerSpecs(base, parts, false, 1) }),
       queryRenderedFeatures: () => [
         {
@@ -254,6 +259,43 @@ describe('a click on a dam', () => {
     click({ dam_id: 'osm:w1', named: false, barrier: 'full' });
     expect(open.card.value?.title).toBe('Unnamed dam');
     expect(asked).toEqual([]);
+  });
+
+  it('gives the edit form the dam once its details are known', async () => {
+    const { open, click } = setup();
+    click(tile);
+    expect(open.card.value?.dam).toBeUndefined();
+    await settle();
+    expect(open.card.value?.dam).toEqual({
+      damId: 'gdw:7',
+      name: 'Gariep Dam',
+      since: 1971,
+      barrier: 'full',
+      lon: 25.5,
+      lat: -30.6,
+    });
+  });
+
+  it('reads the row an approved edit gave a dam, and shows a new edit in the open card', async () => {
+    const { open, click } = setup();
+    const bare = { dam_id: 'osm:w1', named: false, barrier: 'full' };
+    click(bare);
+    expect(open.card.value?.dam).toMatchObject({ name: null, since: null });
+    approved = [{ dam_id: 'osm:w1', field: 'since', value: '2020' }];
+    answer = async () => ({
+      data: { ...row, name: null, since: 2020 },
+      error: null,
+    });
+    await useDamEditsStore().changed();
+    await settle();
+    expect(asked).toEqual(['osm:w1']);
+    expect(open.card.value?.title).toBe('Unnamed dam');
+    expect(open.card.value?.rows[0]).toEqual({ label: 'Built', value: '2020' });
+    // A closed card stays closed
+    open.close();
+    await useDamEditsStore().changed();
+    await settle();
+    expect(open.card.value).toBeNull();
   });
 
   it('says when the details could not be read', async () => {

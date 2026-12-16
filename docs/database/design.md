@@ -520,7 +520,7 @@ Supabase Auth does all sign-in. There are no password, session, or identity tabl
 
 Approving copies the text, as the reviewer edited it, into `place_curations.tagline`.
 
-**`audit_log`**: `id` bigint identity, `table_name`, `row_id`, `action`, `actor` (from `auth.uid()`), `changed_at`, `old_values` jsonb, `new_values` jsonb. Filled by trigger on `places`, `place_curations`, `place_boundaries` (without `geom`), `place_source_ids`, `place_relationships`, `images`, `place_images`, `place_tagline_suggestions`, `user_roles`, `stat_selections`, `layer_corrections`. Each trigger is added with the first screen that edits its table. Not on `place_stats` or `boundary_checks`, which are append-only already.
+**`audit_log`**: `id` bigint identity, `table_name`, `row_id`, `action`, `actor` (from `auth.uid()`), `changed_at`, `old_values` jsonb, `new_values` jsonb. Filled by trigger on `places`, `place_curations`, `place_boundaries` (without `geom`), `place_source_ids`, `place_relationships`, `images`, `place_images`, `place_tagline_suggestions`, `user_roles`, `stat_selections`, `layer_corrections`, `dam_edits`. Each trigger is added with the first screen that edits its table. Not on `place_stats` or `boundary_checks`, which are append-only already.
 
 ### 4.7 Corrections
 
@@ -567,7 +567,26 @@ Admins write it only through `submit_correction(layer_id, layer_version, geojson
 | `wikipedia` | text, null | English article URL |
 | `created_at`, `updated_at` | timestamptz | |
 
-Everyone reads it; no role but the owner writes it. It has no audit trigger, as a load replaces every row. The migration adds the year sources `global-dam-watch`, `openstreetmap`, `dws-registered-dams`, `usace-nid` and `nve-dams` (`wikidata` was there), and the licences `odbl-1.0` and `nlod-1.0`.
+Everyone reads it. A load writes it as the owner, and an approved dam edit changes it. It has no audit trigger, as a load replaces every row. The migration adds the year sources `global-dam-watch`, `openstreetmap`, `dws-registered-dams`, `usace-nid` and `nve-dams` (`wikidata` was there), and the licences `odbl-1.0` and `nlod-1.0`.
+
+**`dam_edits`**
+
+*In place* since Dam Years task 04 (`20261217100000_dam_edits.sql`). A year or barrier an admin set for a dam. The naturewatch-analysis merge puts approved edits before every source, and its load stops when they are not in the file.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `dam_id` | text | No FK: a load replaces every `dams` row, and most dams have none |
+| `field` | text | CHECK in `since`, `barrier` |
+| `value` | text | A year from 1 to 2100, or a `dams.barrier` value |
+| `source_url`, `note` | text, null | A year needs a link, a barrier a link or a note |
+| `lon`, `lat` | float | Where the dam was clicked, for the review list |
+| `barrier_shown` | text | The barrier on the card when edited. A dam without a row has it only in the tiles. |
+| `replaced` | jsonb, null | While approved: the `dams` values the edit replaced, `{}` when the dam had no row |
+| `review_status`, `submitted_by`, `reviewed_by`, `reviewed_at`, `review_note` | | As in `layer_corrections` |
+| `created_at`, `updated_at` | timestamptz | |
+
+At most one edit per dam and field is approved (unique partial index). Admins write it only through `submit_dam_edit(…, approve)` and `review_dam_edit(id, status, note)`, which keep the `dams` row in step: approving writes the value, gives a dam without a row one, and rejects the older approved edit; setting back restores `replaced`, or deletes a row that held only edits. Only admins read it, directly or through `admin_dam_edit_list(statuses, limit, offset)`. Everyone can call `approved_dam_edits()`, which returns `dam_id`, `field` and `value` of the approved edits as one JSON array. `audit_row()` is on the table.
 
 ## 5. Diagrams
 
@@ -750,6 +769,7 @@ erDiagram
   profiles |o--o{ images : uploaded
   profiles |o--o{ place_boundaries : "submitted or reviewed"
   profiles |o--o{ layer_corrections : "submitted or reviewed"
+  profiles |o--o{ dam_edits : "submitted or reviewed"
 
   place_relationships {
     uuid id PK
@@ -793,6 +813,14 @@ erDiagram
     text review_status
     uuid submitted_by FK
   }
+  dam_edits {
+    uuid id PK
+    text dam_id
+    text field
+    text value
+    text review_status
+    uuid submitted_by FK
+  }
 ```
 
 ## 6. Access and row-level security
@@ -809,7 +837,7 @@ Rules:
 - **`geom` is never granted** to `anon` or `authenticated`. Grants on `place_boundaries` list the other columns. Map shapes come from PMTiles. `place_bounds` reads the bbox columns.
 - **Every table**: enable RLS, `revoke all … from public, anon, authenticated`, then grant what is needed. Supabase grants new objects in `public` to `anon` and `authenticated` by default.
 - **Every function**: `revoke execute … from public`, then grant to the roles that need it. Postgres grants new functions to `public`.
-- **Privileged RPCs** (`curate_place`, `set_place_relationship`, `add_place_image`, `link_place_image`, `set_place_image`, `order_place_images`, `purge_rejected_photos`, `set_place_publication`, `set_place_attention`, `place_status_reasons`, `admin_place_list`, `submit_correction`, `review_correction`, `set_correction_photos`, `admin_correction_list`, `approve_boundary`, `set_stats_eligibility`, `review_boundary`, `boundary_review_notes`, `confirm_source_match`, `review_overlap`, `overlap_review_notes`, `submit_boundary`, `reject_boundary`, `proposed_boundary`, `current_boundary_shape`): `security definer`, `set search_path = ''`, check `has_role()` inside, execute granted to `authenticated` only.
+- **Privileged RPCs** (`curate_place`, `set_place_relationship`, `add_place_image`, `link_place_image`, `set_place_image`, `order_place_images`, `purge_rejected_photos`, `set_place_publication`, `set_place_attention`, `place_status_reasons`, `admin_place_list`, `submit_correction`, `review_correction`, `set_correction_photos`, `admin_correction_list`, `submit_dam_edit`, `review_dam_edit`, `admin_dam_edit_list`, `approve_boundary`, `set_stats_eligibility`, `review_boundary`, `boundary_review_notes`, `confirm_source_match`, `review_overlap`, `overlap_review_notes`, `submit_boundary`, `reject_boundary`, `proposed_boundary`, `current_boundary_shape`): `security definer`, `set search_path = ''`, check `has_role()` inside, execute granted to `authenticated` only.
 - **Views** use `security_invoker = true`. Supabase's linter flags views that run as their owner. The tables under each view need their own public policy.
 - **Policies** wrap `auth.uid()` as `(select auth.uid())` so it runs once per query. Columns used in policies are indexed.
 
