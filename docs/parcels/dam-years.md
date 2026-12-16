@@ -6,7 +6,7 @@ Gives each dam a start year, so the main timeline filters the Dams layer. Each d
 
 ## Goal
 
-With Dams on, the timeline hides dams dated after the chosen year. A click on any dam, reservoir or wall opens one card, at any zoom where the feature is drawn. The card gives the dam's year and the year's source, and whether the dam is full or partial. Every dam has a point. At high zoom the point is drawn while the reservoir is still too small to see. An admin can set a dam's year and barrier from its card, and another admin reviews the edit.
+With Dams on, the timeline hides dams dated after the chosen year. A click on any dam, reservoir or wall opens one card, at any zoom where the feature is drawn. The card gives the dam's year and the year's source, and whether the dam is full or partial. Every dam has a point. At high zoom the point is drawn while the reservoir is still too small to see. An admin can set a dam's year and barrier from its card, and an admin reviews the edit, who may be the same one.
 
 ## Sources
 
@@ -37,16 +37,18 @@ An approved edit beats every source.
   - `dam_id`;
   - `field` (`since` or `barrier`) and `value`;
   - `source_url` and `note`;
+  - the clicked point, since `dams` has no position, and the barrier the card showed;
+  - `replaced`, the values the edit replaced, for setting it back;
   - the review columns and RLS of `layer_corrections`.
 
-  An admin edits from the dam's card. Edits are reviewed in the corrections queue, with plain labels. Approving an edit updates the `dams` row. The map applies an approved `since` at once, with a `match` on `dam_id`, until the next tiles build folds it in.
+  An admin edits from the dam's card, and approves the edit at once or submits it for review (the user's choice, 16 December 2026). Edits are reviewed in the corrections queue, under **Dams**, with plain labels. Approving an edit updates the `dams` row. The map applies an approved `since` at once, with a `match` on `dam_id`, until the next tiles build folds it in.
 
 ## Deferred
 
 - **AI year suggestions.** A web search by an AI model for named dams still without a year, with a source link that a person reviews. On 12 December 2026 the user deferred it on cost: the task 01 estimate was about $0.03 a dam on the cheapest model, mostly for web searches at $10 per 1,000.
 - **End years.** Global Dam Watch `REM_YEAR` and `TIMELINE` (Removed, Destroyed, Replaced) cover a few dozen dams. An end year needs an end filter on the map.
 - **Dam names as places.** Searching the `dams` table by name, as places are searched.
-- **Edits to the name and other attributes** in `dam_edits`.
+- **Edits to the name and other attributes** in `dam_edits`, and an edit that removes a year ("Not dated").
 - **Mine years, ids and edits.** Mines are merged clusters without a stable id.
 - **Wikipedia's dam lists.** Left out on 14 December 2026: the South Africa list added one year beyond Wikidata.
 - **JRC Global Surface Water.** The first year a reservoir holds water, from 1984 to 2021. Deferred by the user on 14 December 2026: in the Kruger window it dated 127 more dams, but only 3 after 2016, where the timeline would change, and the JRC download runs at about 65 KB a second. Earth Engine would cost nothing once a project is registered. The sample and costs are in naturewatch-analysis `dams/README.md`.
