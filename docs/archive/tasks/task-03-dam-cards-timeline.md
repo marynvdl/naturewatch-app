@@ -1,6 +1,6 @@
 # Task 03 — Dam cards and the timeline
 
-Parcel: [Dam Years](../parcels/dam-years.md).
+Parcel: [Dam Years](../../parcels/dam-years.md).
 
 Repository: naturewatch-app. Start from `develop`. Task 02 is merged (analysis #63, app #524), the hosted `dams` table is loaded, and `water/2026-10/v5/water.pmtiles` is published.
 
