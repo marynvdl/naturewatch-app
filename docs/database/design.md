@@ -546,6 +546,29 @@ Approving copies the text, as the reviewer edited it, into `place_curations.tagl
 
 Admins write it only through `submit_correction(layer_id, layer_version, geojson, years, action, value, note)`, which reads a GeoJSON Polygon or MultiPolygon and returns the new id, and `review_correction(id, status, note)`, which approves or rejects a correction, or sets it back to `submitted`, and `set_correction_photos(id, paths)`, which replaces `photo_paths` with at most 6 paths, each `<id>/<file>` (since task 03, `20261205100000_correction_queue.sql`). Only admins read it, directly or through `admin_correction_list(statuses, limit, offset)`, which returns the corrections with any of the statuses, newest first, with each polygon as GeoJSON and the total. The bucket `correction-photos` is private: JPEG, PNG, or WebP, at most 10 MB, and only admins read and write it. `audit_row()` is on the table.
 
+### 4.8 Dams
+
+*In place* since Dam Years task 02 (`20261214120000_dams.sql`). One row per dam that has a name, a year or Global Dam Watch data. A dam is its reservoir: its walls and its one point share its `dam_id` in the water tiles, which carry only `dam_id`, `since`, `barrier`, `named` and `area_km2`. A click reads the row. The naturewatch-analysis build (`dams/load.py`) loads the table as the owner. The year order, the match rules and the barrier rule are in the `dam-records-v1` recipe there.
+
+**`dams`**
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `dam_id` | text PK | `gdw:<GDW_ID>`, else `osm:` and the OpenStreetMap type letter and id of the reservoir, else of the wall |
+| `name`, `other_names` | text, text[] | |
+| `river`, `iso3` | text, null | |
+| `since` | integer, null | The year built, from the first source that has one |
+| `before_year` | integer, null | A Global Dam Watch "built before" year, only when there is no `since` |
+| `year_source` | text FK → `sources`, null | Set exactly when `since` or `before_year` is |
+| `year_url` | text, null | The dam's page in its year source |
+| `barrier` | text | CHECK in `full`, `partial`, `offstream`, `unknown` |
+| `height_m`, `capacity_mcm`, `power_mw` | numeric, null | Capacity in million m³ |
+| `main_use`, `operator`, `owner` | text, null | |
+| `wikipedia` | text, null | English article URL |
+| `created_at`, `updated_at` | timestamptz | |
+
+Everyone reads it; no role but the owner writes it. It has no audit trigger, as a load replaces every row. The migration adds the year sources `global-dam-watch`, `openstreetmap`, `dws-registered-dams`, `usace-nid` and `nve-dams` (`wikidata` was there), and the licences `odbl-1.0` and `nlod-1.0`.
+
 ## 5. Diagrams
 
 ### Places and boundaries
@@ -798,7 +821,7 @@ Public read policies:
 | `place_boundaries` | `is_current and exists (select 1 from places p where p.id = place_id and p.publication_status = 'published')`. Check with `explain analyze` on the list query. |
 | details tables, `place_relationships` | the place is published, and for relationships `status = 'confirmed'` |
 | `place_images`, `images` | `status = 'approved'` and `image_status = 'active'` |
-| `sources`, `source_releases`, `licences`, `place_types`, `place_categories`, `stats`, `stat_methods`, `sprouts`, `stat_runs`, `stat_selections`, `place_stats` | `true` |
+| `sources`, `source_releases`, `licences`, `dams`, `place_types`, `place_categories`, `stats`, `stat_methods`, `sprouts`, `stat_runs`, `stat_selections`, `place_stats` | `true` |
 
 Boundaries are submitted through `submit_boundary(place_id, geojson, source_url, derived_from_boundary_id)`, not a table insert. PostGIS does not read GeoJSON on insert. The RPC is admin only for now. It takes a Polygon or MultiPolygon of at most 100,000 points in longitude and latitude, refuses an empty or invalid shape with the reason, and stores it as the place's next version, `proposed`, with source `sooty-earth-contributors` and `submitted_by`. It refuses a place without a current boundary or with a proposed one, and returns only the id. A shape edited on the map names the boundary it was edited from, which must be the place's current one, and it is stored in `derived_from_boundary_id`. An upload leaves it null.
 
