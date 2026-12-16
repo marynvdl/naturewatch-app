@@ -1107,7 +1107,7 @@
         "type": "vector",
         "features": [
           {
-            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v5/water.pmtiles",
+            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v6/water.pmtiles",
             "sourceLayer": "dams",
             "toggleEach": true,
             "dotRadius": 1.5,
@@ -1204,7 +1204,7 @@
             }
           },
           {
-            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v5/water.pmtiles",
+            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v6/water.pmtiles",
             "sourceLayer": "reservoirs",
             "toggleEach": true,
             "dotRadius": 1.5,
@@ -1297,7 +1297,7 @@
             }
           },
           {
-            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v5/water.pmtiles",
+            "url": "https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v6/water.pmtiles",
             "sourceLayer": "works",
             "toggleEach": true,
             "dotRadius": 1.5,
@@ -1370,7 +1370,7 @@
       },
       "source": {
         "name": "Global Dam Watch and Overture Maps base",
-        "version": "v5",
+        "version": "v6",
         "url": "https://www.globaldamwatch.org/"
       },
       "info": {

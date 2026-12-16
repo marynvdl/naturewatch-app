@@ -620,7 +620,7 @@ describe('layer catalog', () => {
     expect(layer?.tiles.url).toBeUndefined();
     const parts = layer?.tiles.features ?? [];
     const url =
-      'https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v5/water.pmtiles';
+      'https://storage.googleapis.com/nature-watch-tiles/water/2026-10/v6/water.pmtiles';
     parts.forEach(part => expect(part.url).toBe(url));
     // The first part draws on top: dams above reservoirs above works
     expect(parts.map(part => part.sourceLayer)).toEqual([

@@ -9,6 +9,7 @@ import {
   featureCard,
   featureGroup,
   hitPart,
+  layerBase,
   featureSourceId,
   webUrl,
   type FeatureCardContent,
@@ -101,7 +102,7 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
           entry =>
             entry.visible &&
             entry.features &&
-            entry.title + timelineStore.activeYear === hit.base
+            layerBase(entry, timelineStore.activeYear) === hit.base
         )
       : undefined;
     const parts = layer?.features;
@@ -200,13 +201,15 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
     if (!open && was) document.removeEventListener('keydown', onKeydown);
   });
 
-  // Turning the layer or the card's group off, or moving the timeline, closes the card.
+  watch(() => timelineStore.activeYear, close);
+
+  // Turning the layer or the card's group off closes the card.
   watch(
     () =>
       mapLayerStore.MapLayers.filter(entry => entry.visible && entry.features)
         .map(
           entry =>
-            `${entry.title + timelineStore.activeYear}:${(entry.feature_groups_off ?? []).join(',')}`
+            `${entry.title}:${(entry.feature_groups_off ?? []).join(',')}`
         )
         .join('|'),
     () => {
@@ -216,7 +219,7 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
         entry =>
           entry.visible &&
           entry.features &&
-          entry.title + timelineStore.activeYear === open.base
+          layerBase(entry, timelineStore.activeYear) === open.base
       );
       if (!layer || layer.feature_groups_off?.includes(open.group)) close();
     }
