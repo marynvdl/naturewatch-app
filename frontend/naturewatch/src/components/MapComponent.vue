@@ -43,6 +43,9 @@ import {
 } from '@/catalog/featureLayers';
 import { useFeatureCard } from '@/catalog/useFeatureCard';
 import FeatureCard from '@/components/FeatureCard.vue';
+import DamEditForm from '@/components/DamEditForm.vue';
+import useDamEditsStore from '@/store/DamEditsStore';
+import { useDamEditMarker } from '@/corrections/damEditMarker';
 import usePlacesStore from '@/store/PlacesStore';
 import { usePlaceBoundaries } from '@/places/usePlaceBoundaries';
 import { useCorrectionOutlines } from '@/corrections/outlines';
@@ -60,6 +63,7 @@ const mapLayerStore = useMapLayerStore();
 const timelineStore = useTimelineStore();
 const placesStore = usePlacesStore();
 const drawerStore = useDrawerStore();
+const damEdits = useDamEditsStore();
 const drawerVisible = computed(() => drawerStore.visible);
 const toggleDrawerVisibility = drawerStore.toggleDrawerVisibility;
 const placesOpen = ref(false);
@@ -116,6 +120,7 @@ const { zoomToSelectedPlace, followPanels, flyToBox } = usePlaceBoundaries(
   () => map.value
 );
 useCorrectionOutlines(map as Ref<mapboxgl.Map | null>, flyToBox);
+useDamEditMarker(map as Ref<mapboxgl.Map | null>, flyToBox);
 useBoundaryPreview(map as Ref<mapboxgl.Map | null>, flyToBox);
 useBoundaryEdit(map as Ref<mapboxgl.Map | null>, flyToBox);
 const featureCard = useFeatureCard(
@@ -331,12 +336,29 @@ watch(
     });
   }
 );
-// Apply the feature filter from a layer's settings card
+/** Whether the Dams layer is on. Its approved edits are read the first time. */
+const damsOn = computed(() =>
+  mapLayerStore.MapLayers.some(
+    layer =>
+      layer.visible && layer.features?.some(part => part.card.record === 'dams')
+  )
+);
 watch(
-  () =>
-    mapLayerStore.MapLayers.map(layer =>
-      (layer.feature_groups_off ?? []).join(',')
-    ),
+  damsOn,
+  on => {
+    if (on) void damEdits.ensure();
+  },
+  { immediate: true }
+);
+// Apply the feature filter from a layer's settings card, and edited dam years
+watch(
+  [
+    () =>
+      mapLayerStore.MapLayers.map(layer =>
+        (layer.feature_groups_off ?? []).join(',')
+      ),
+    () => damEdits.years,
+  ],
   () => {
     const mapInstance = map.value as mapboxgl.Map | null;
     if (!mapInstance) return;
@@ -348,7 +370,8 @@ watch(
         layer.features,
         currentBasemap.value.title === 'Satellite',
         layer.feature_groups_off ?? [],
-        activeYear.value
+        activeYear.value,
+        damEdits.years
       );
     });
   }
@@ -637,7 +660,8 @@ function updateMapLayer(
         layer.features,
         currentBasemap.value.title === 'Satellite',
         layer.feature_groups_off ?? [],
-        activeYear.value
+        activeYear.value,
+        damEdits.years
       );
     } else {
       addSourceAndLayer(layer, activeYear.value, map);
@@ -841,7 +865,8 @@ function addLayerToMap(layer: MapLayer, map: mapboxgl.Map | null) {
         currentBasemap.value.title === 'Satellite',
         currentOpacity,
         layer.feature_groups_off ?? [],
-        activeYear.value
+        activeYear.value,
+        damEdits.years
       ).forEach(spec => {
         if (onStandard) spec.slot = 'middle';
         map.addLayer(spec, onStandard ? undefined : firstLabelId);
@@ -892,7 +917,9 @@ function addSourceAndLayer(
           v-if="featureCard.card.value"
           :card="featureCard.card.value"
           @close="featureCard.close()"
+          @edit="dam => (damEdits.editing = dam)"
         />
+        <DamEditForm />
         <div class="map-logo">
           <img :src="mark" alt="Nature Watch" />
         </div>

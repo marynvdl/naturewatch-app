@@ -59,7 +59,7 @@ export function outlineFeatures(
 
 /**
  * Outline the submitted (dashed) and approved (solid) corrections while an
- * admin has the Corrections list open, draw the chosen one thicker, and fly
+ * admin has the Areas list of Corrections open, draw the chosen one thicker, and fly
  * to it.
  * @param map - The Mapbox map, once MapComponent has made it.
  * @param flyToBox - Flies to a box with room for the open panels.
@@ -73,7 +73,10 @@ export function useCorrectionOutlines(
   const placesStore = usePlacesStore();
   const shown = computed(
     () =>
-      auth.isAdmin && auth.editMode && placesStore.adminList === 'corrections'
+      auth.isAdmin &&
+      auth.editMode &&
+      placesStore.adminList === 'corrections' &&
+      corrections.kind === 'areas'
   );
   let stored: StoredCorrection[] = [];
   let request = 0;

@@ -67,6 +67,8 @@ const emit = defineEmits<{ submit: [] }>();
             >
               Cancel
             </Button>
+            <!-- Other ways to save, before the main one. -->
+            <slot name="actions" />
             <Button type="submit" :disabled="submitDisabled || busy">
               {{ submitLabel }}
             </Button>
@@ -172,6 +174,7 @@ const emit = defineEmits<{ submit: [] }>();
 .edit-foot {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   padding: 16px 24px;

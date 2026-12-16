@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue';
-import { X } from '@lucide/vue';
+import { Pencil, X } from '@lucide/vue';
 import type { OpenFeatureCard } from '@/catalog/useFeatureCard';
 import { OSM_LINK_LABEL } from '@/catalog/featureLayers';
+import type { DamTarget } from '@/corrections/damEdits';
+import useAuthStore from '@/store/AuthStore';
 
 const props = defineProps<{ card: OpenFeatureCard }>();
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; edit: [dam: DamTarget] }>();
+const auth = useAuthStore();
 
 /** Gap between the card and the clicked point, and the map's edge. */
 const GAP = 12;
@@ -90,6 +93,15 @@ watch(() => props.card, place, { immediate: true });
     >
       {{ OSM_LINK_LABEL }}
     </a>
+    <button
+      v-if="card.dam && auth.isAdmin && auth.editMode"
+      type="button"
+      class="feature-card-edit map-control"
+      @click="emit('edit', card.dam)"
+    >
+      <Pencil :size="14" aria-hidden="true" />
+      Edit
+    </button>
   </section>
 </template>
 
@@ -162,6 +174,12 @@ watch(() => props.card, place, { immediate: true });
   font-size: 13px;
   line-height: 1.3;
   color: var(--map-section);
+}
+
+.feature-card-edit {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
 }
 
 /* As small as a place's source line. */

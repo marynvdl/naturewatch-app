@@ -9,7 +9,7 @@ import {
 } from '@lucide/vue';
 import PlaceCard from '@/components/PlaceCard.vue';
 import AdminPlaceList from '@/components/AdminPlaceList.vue';
-import AdminCorrectionList from '@/components/AdminCorrectionList.vue';
+import AdminCorrections from '@/components/AdminCorrections.vue';
 import PlacesFilterDialog from '@/components/PlacesFilterDialog.vue';
 import PlaceTypeButtons from '@/components/PlaceTypeButtons.vue';
 import {
@@ -998,7 +998,7 @@ watch(
         v-if="auth.isAdmin && placeListKind"
         :kind="placeListKind"
       />
-      <AdminCorrectionList
+      <AdminCorrections
         v-else-if="auth.isAdmin && placesStore.adminList === 'corrections'"
       />
       <template v-if="anyType || searchingAll || adminFilterMode">

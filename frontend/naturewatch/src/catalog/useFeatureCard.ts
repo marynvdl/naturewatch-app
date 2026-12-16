@@ -21,6 +21,8 @@ import {
   type DamRecord,
 } from '@/catalog/dams';
 import type { CatalogFeatures } from '@/catalog/types';
+import type { DamTarget } from '@/corrections/damEdits';
+import useDamEditsStore from '@/store/DamEditsStore';
 
 /** An open feature card, at a point on the map in pixels. */
 export interface OpenFeatureCard extends FeatureCardContent {
@@ -31,6 +33,8 @@ export interface OpenFeatureCard extends FeatureCardContent {
   articleUrl?: string;
   /** Whether the details are on their way, or could not be read. */
   details?: 'loading' | 'failed';
+  /** The dam, once its details are known, for an admin to edit. */
+  dam?: DamTarget;
   x: number;
   y: number;
 }
@@ -80,14 +84,18 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
   const measureStore = useMeasureStore();
   const mapLayerStore = useMapLayerStore();
   const timelineStore = useTimelineStore();
+  const damEdits = useDamEditsStore();
   const card = ref<OpenFeatureCard | null>(null);
 
   /** Counts the choices, so a late answer for an earlier click is dropped. */
   let choice = 0;
+  /** Reads the open dam again and shows it. Null when no dam is open. */
+  let refresh: (() => void) | null = null;
 
   /** Close the card. */
   function close() {
     choice += 1;
+    refresh = null;
     card.value = null;
   }
 
@@ -118,16 +126,22 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
       y: point.y,
     };
     choice += 1;
+    refresh = null;
     if (part.card.record !== 'dams') {
       card.value = { ...featureCard(part, hit.properties), ...at };
       return;
     }
-    const properties = {
+    const properties: Record<string, unknown> = {
       ...hit.properties,
       area_km2: damArea(map, hit.base, parts, hit.properties),
     };
+    const damId = String(hit.properties.dam_id);
+    const { lng, lat } = map.unproject(point);
     /** Show the dam with what is known of its row. */
     const show = (record: DamRecord) => {
+      const row = record.status === 'ok' ? record.row : null;
+      const settled = record.status === 'ok' || record.status === 'none';
+      const since = row ? row.since : properties.since;
       const article =
         record.status === 'ok' ? webUrl(record.row.wikipedia) : null;
       card.value = {
@@ -136,17 +150,34 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
         ...(article ? { articleUrl: article } : {}),
         ...(record.status === 'loading' ? { details: 'loading' as const } : {}),
         ...(record.status === 'error' ? { details: 'failed' as const } : {}),
+        ...(settled
+          ? {
+              dam: {
+                damId,
+                name: row?.name ?? null,
+                since: since ? Number(since) : null,
+                barrier: String(row?.barrier ?? properties.barrier),
+                lon: lng,
+                lat,
+              },
+            }
+          : {}),
       };
     };
-    const known = knownDam(properties);
-    show(known);
-    if (known.status !== 'loading') return;
     const mine = choice;
-    void loadDam(String(hit.properties.dam_id))
-      .catch((): DamRecord => ({ status: 'error' }))
-      .then(record => {
-        if (mine === choice) show(record);
-      });
+    /** Show what is known, and read the row when it is not. */
+    const open = () => {
+      const known = knownDam(properties, damEdits.ids.has(damId));
+      show(known);
+      if (known.status !== 'loading') return;
+      void loadDam(damId)
+        .catch((): DamRecord => ({ status: 'error' }))
+        .then(record => {
+          if (mine === choice) show(record);
+        });
+    };
+    refresh = open;
+    open();
   }
 
   let touchStart: { x: number; y: number; time: number } | null = null;
@@ -202,6 +233,12 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
   });
 
   watch(() => timelineStore.activeYear, close);
+
+  // A saved or reviewed edit changes the open dam.
+  watch(
+    () => damEdits.version,
+    () => refresh?.()
+  );
 
   // Turning the layer or the card's group off closes the card.
   watch(

@@ -1,0 +1,163 @@
+/* The Corrections lists: areas and dams. */
+/* Reaches into the left padding, as the Places list does. */
+.queue {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  width: 0;
+  min-width: calc(100% + var(--map-panel-padding));
+  min-height: 0;
+  margin-left: calc(-1 * var(--map-panel-padding));
+  padding-left: var(--map-panel-padding);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.queue-status,
+.queue-count {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 2px 0 0;
+  list-style: none;
+}
+
+.correction-entry {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--map-control-radius);
+  background: var(--background);
+}
+
+.correction-entry.is-chosen {
+  border-color: var(--foreground);
+}
+
+.correction-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--map-control-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.correction-summary:hover,
+.is-chosen .correction-summary {
+  background: var(--accent);
+}
+
+.correction-summary:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.correction-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.correction-line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+a.correction-line {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.correction-note {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.is-chosen .correction-note {
+  display: block;
+}
+
+.correction-date {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.correction-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.correction-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.correction-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.correction-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.correction-input:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.correction-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--destructive, #b42318);
+}
+
+.correction-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.queue-more {
+  align-self: flex-start;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 720px) {
+  .queue {
+    overflow-y: visible;
+  }
+}

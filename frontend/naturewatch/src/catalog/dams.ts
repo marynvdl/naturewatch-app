@@ -42,9 +42,13 @@ const records = new Map<string, DamRecord>();
  * The record of a dam before any request: from the session, or none when the
  * tile says the dam has no row.
  * @param properties - The clicked feature's properties.
+ * @param edited - Whether the dam has an approved edit, which gives it a row the tile does not know of.
  */
-export function knownDam(properties: Record<string, unknown>): DamRecord {
-  if (!properties.named) return { status: 'none' };
+export function knownDam(
+  properties: Record<string, unknown>,
+  edited = false
+): DamRecord {
+  if (!properties.named && !edited) return { status: 'none' };
   return records.get(String(properties.dam_id)) ?? { status: 'loading' };
 }
 
