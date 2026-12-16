@@ -2,7 +2,7 @@
 
 Puts every year of GLAD annual cropland on the map, 2015–2024, with the approved crop corrections applied. Builds on [Cropland 2024 global](../archive/parcels/cropland-2024-global.md), [Cropland tiles for Safari](../archive/parcels/cropland-safari-safe-tiles.md) and [Corrections](../archive/parcels/corrections.md).
 
-*Defined 16 December 2026. It runs in parallel with [Dam Years](dam-years.md) and goes before [Stats Ledger](stats-ledger.md), so the first ledger run can count every crop year.*
+*Defined 16 December 2026. It runs in parallel with [Dam Years](../archive/parcels/dam-years.md) and goes before [Stats Ledger](stats-ledger.md), so the first ledger run can count every crop year.*
 
 ## Goal
 
