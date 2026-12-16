@@ -2,7 +2,7 @@
 
 Resumes the Stats Pipeline. Each raster is tallied once onto coarse cells, and every place is summed from those cells, so overlapping places (countries, continents, ecoregions, parks) do not read the same pixels again.
 
-*Started 26 November 2026 as notes, from the user's brainstorm. Defined on 10 December 2026, after the [Threat Layers](../archive/parcels/threat-layers.md) parcels. The user chose every sprout as a column, Buildings sprout v2 first, Hansen tree loss in this parcel, and the new stats on the place profile. It starts after [Dam Years](dam-years.md).*
+*Started 26 November 2026 as notes, from the user's brainstorm. Defined on 10 December 2026, after the [Threat Layers](../archive/parcels/threat-layers.md) parcels. The user chose every sprout as a column, Buildings sprout v2 first, Hansen tree loss in this parcel, and the new stats on the place profile. It starts after [Dam Years](dam-years.md) and [Crop Years](crop-years.md).*
 
 ## Goal
 
@@ -11,12 +11,13 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 ## Design
 
 - **Tally COGs.** For each sprout and year, one multi-band COG at 0.01° (40 × 40 sprout pixels). Each band sums a value in km² (valid, crops, built, roads by class, and one band per threat sprout). The cells line up with the sprout grid, so a cell's sum is exact. Task 03 confirms the cell size.
-- **Columns.** Every sprout in the catalog: cropland, Buildings sprout v2, roads and railways, power lines and power sites, dams and water works, mines, pipelines and oil and gas sites, and Hansen tree loss. Each threat sprout keeps its kinds as separate bands, so the pressure sandbox can weight them apart.
+- **Columns.** Every sprout in the catalog: cropland for each year 2015–2024, Buildings sprout v2, roads and railways, power lines and power sites, dams and water works, mines, pipelines and oil and gas sites, and Hansen tree loss. Each threat sprout keeps its kinds as separate bands, so the pressure sandbox can weight them apart.
 - **Buildings sprout v2.** The approved speckle rule ([buildings/README.md](https://github.com/marynvdl/naturewatch-analysis/blob/main/buildings/README.md), "Google speckle, resumed": floor 0.012 and seed 0.15 within 2 km, Google cells only) applied to sprout v1. Stats, Tiles and Pressure then read one cleaned layer.
 - **Hansen tree loss.** It is on the same 0.00025° grid. One band per loss year, with the `treecover2000` threshold in the method summary. Task 02 decides between reading the publisher's tiles (read and egress terms into `europe-west1`) and copying it once as a seed.
 - **Covers.** For each boundary version, the list of cells fully inside it (interior) and the cells it crosses (rim), stored as Parquet. It is computed once and serves every layer.
 - **Stat = interior sum + rim pass.** The interior comes from the tally COGs. Rim cells are counted at full resolution with `area-weighted-spheroid-v1`. The result is exact, and its cost follows the perimeter, not the area. The sample checks it against the 22 October 2026 cropland run.
 - **Reverse index.** From a cell to the boundaries whose cover touches it. A changed cell (a correction, a fix) gives the places to recount, not all places.
+- **Crop corrections.** Cropland is counted with the corrections mask and snapshot from [Crop Years](crop-years.md), so a place's figures match the map.
 - **Reruns.** A new current boundary gets a cover and is counted in a sweep, started by hand, once it is `eligible`. `place_stats` stays append-only.
 - **Earth Engine** only as a seed source for data that lives only there, exported onto the grid. It is not the counting engine.
 - Carried over from Wayfinding: cut boundaries into 1° pieces first; size the job from the 941-place run (872 s on Batch).
