@@ -38,6 +38,22 @@ const DOT_HIT_SLOP = 3;
 /** A color, or an expression that picks one per feature. */
 type Color = string | ExpressionSpecification;
 
+/**
+ * Map id of a catalog layer for a timeline year, the start of its source and
+ * map layer ids. A vector layer reads the same tiles in every year, so its id
+ * has no year: a year change moves its filters and the map keeps drawing it.
+ * @param layer - The layer.
+ * @param layer.title - Its title.
+ * @param layer.type - Its tile type.
+ * @param year - The timeline year.
+ */
+export function layerBase(
+  layer: { title: string; type?: string },
+  year: number
+): string {
+  return layer.type === 'vector' ? layer.title : layer.title + year;
+}
+
 /** The prefix of every map layer and source drawn from a layer's features. */
 function prefix(base: string): string {
   return `${base}-features`;

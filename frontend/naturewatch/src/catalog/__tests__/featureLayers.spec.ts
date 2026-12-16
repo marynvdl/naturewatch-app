@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   dotColorExpression,
   featureAt,
+  layerBase,
   featureCard,
   featureFilterOptions,
   featureFilters,
@@ -675,6 +676,13 @@ describe('feature layers', () => {
         expect(featureAt(map, [59, 50])).toBeNull();
       });
     });
+  });
+
+  it('keeps the map id of a vector layer across years, so it is not drawn again', () => {
+    const vector = { title: 'Dams', type: 'vector' };
+    expect(layerBase(vector, 2019)).toBe(layerBase(vector, 2025));
+    const raster = { title: 'Fire', type: 'raster' };
+    expect(layerBase(raster, 2019)).toBe('Fire2019');
   });
 
   it('filters a dated part by the timeline year, keeping undated features', () => {

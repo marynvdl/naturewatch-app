@@ -35,6 +35,7 @@ import {
 import { rasterSourceSpec } from '@/catalog/rasterSource';
 import {
   applyFeatureFilter,
+  layerBase,
   featureLayerSpecs,
   featureMapIds,
   featureOpacityPaint,
@@ -343,7 +344,7 @@ watch(
       if (!layer.features || !layer.visible) return;
       applyFeatureFilter(
         mapInstance,
-        layer.title + activeYear.value,
+        layerBase(layer, activeYear.value),
         layer.features,
         currentBasemap.value.title === 'Satellite',
         layer.feature_groups_off ?? [],
@@ -385,12 +386,14 @@ function updateLayerOpacityOnMap(
 ) {
   if (!map) return;
   const opacityValue = opacity / 100;
-  for (const fullLayerId of rasterMapIds(layerTitle, activeYear.value, map)) {
+  const mapLayer = mapLayerStore.MapLayers.find(
+    entry => entry.title === layerTitle
+  );
+  if (!mapLayer) return;
+  const parts = mapLayer.features;
+  for (const fullLayerId of rasterMapIds(mapLayer, activeYear.value, map)) {
     const layer = map.getLayer(fullLayerId);
     if (!layer) continue;
-    const parts = mapLayerStore.MapLayers.find(
-      entry => entry.title === layerTitle
-    )?.features;
     const featurePaint = featureOpacityPaint(fullLayerId, opacityValue, parts);
     if (featurePaint) {
       Object.entries(featurePaint).forEach(([name, value]) =>
@@ -406,11 +409,11 @@ function updateLayerOpacityOnMap(
 
 /** Mapbox layer ids for a catalog layer in a given year, including the solid share companion, overlays and any features. */
 function rasterMapIds(
-  layerTitle: string,
+  layer: Pick<MapLayer, 'title' | 'type'>,
   year: number,
   map: mapboxgl.Map
 ): string[] {
-  const base = layerTitle + year;
+  const base = layerBase(layer, year);
   const overlays = (map.getStyle()?.layers ?? [])
     .map(entry => entry.id)
     .filter(id => id.startsWith(`${base}-overlay-`));
@@ -428,11 +431,11 @@ function overlayId(base: string, index: number): string {
 
 /** Remove the map layers for a catalog layer in a given year. */
 function removeRasterLayers(
-  layerTitle: string,
+  layer: Pick<MapLayer, 'title' | 'type'>,
   year: number,
   map: mapboxgl.Map
 ) {
-  rasterMapIds(layerTitle, year, map).forEach(id => map.removeLayer(id));
+  rasterMapIds(layer, year, map).forEach(id => map.removeLayer(id));
 }
 
 onMounted(() => {
@@ -617,14 +620,32 @@ function updateMapLayer(
   map: mapboxgl.Map,
   previousYear?: number
 ) {
-  if (layer.visible) {
-    addSourceAndLayer(layer, activeYear.value, map);
-    if (previousYear) {
-      removeRasterLayers(layer.title, previousYear, map);
-    }
-  } else {
-    removeRasterLayers(layer.title, activeYear.value, map);
+  if (!layer.visible) {
+    removeRasterLayers(layer, activeYear.value, map);
+    return;
   }
+  if (previousYear && layer.type === 'vector') {
+    // The same tiles serve every year, so only what is shown of them changes.
+    const base = layerBase(layer, activeYear.value);
+    const drawn = featureMapIds(map, base).length > 0;
+    if (getLayerUrl(layer, activeYear.value) === 'None') {
+      removeRasterLayers(layer, activeYear.value, map);
+    } else if (drawn && layer.features) {
+      applyFeatureFilter(
+        map,
+        base,
+        layer.features,
+        currentBasemap.value.title === 'Satellite',
+        layer.feature_groups_off ?? [],
+        activeYear.value
+      );
+    } else {
+      addSourceAndLayer(layer, activeYear.value, map);
+    }
+    return;
+  }
+  addSourceAndLayer(layer, activeYear.value, map);
+  if (previousYear) removeRasterLayers(layer, previousYear, map);
 }
 
 /**
@@ -671,23 +692,23 @@ function addSourceToMap(
   if (map) {
     if (
       layer.type === 'raster' &&
-      !map.getSource(layer.title + activeYear.value)
+      !map.getSource(layerBase(layer, activeYear.value))
     ) {
       map.addSource(
-        layer.title + activeYear.value,
+        layerBase(layer, activeYear.value),
         rasterSourceSpec(layerUrl, layer.max_zoom, layer.tile_size)
       );
     } else if (
       layer.type === 'line' &&
-      !map.getSource(layer.title + activeYear.value)
+      !map.getSource(layerBase(layer, activeYear.value))
     ) {
-      map.addSource(layer.title + activeYear.value, {
+      map.addSource(layerBase(layer, activeYear.value), {
         type: 'vector',
         url: layerUrl,
       });
     }
     (layer.overlays ?? []).forEach((overlay, index) => {
-      const id = overlayId(layer.title + activeYear.value, index);
+      const id = overlayId(layerBase(layer, activeYear.value), index);
       if (!map.getSource(id)) {
         map.addSource(
           id,
@@ -695,7 +716,7 @@ function addSourceToMap(
         );
       }
     });
-    featureSources(layer.title + activeYear.value, layer.features ?? [])
+    featureSources(layerBase(layer, activeYear.value), layer.features ?? [])
       .filter(source => !map.getSource(source.id))
       .forEach(({ id, ...source }) =>
         map.addSource(id, { type: 'vector', ...source })
@@ -725,7 +746,7 @@ function addLayerToMap(layer: MapLayer, map: mapboxgl.Map | null) {
       }
     }
 
-    const layerId = layer.title + activeYear.value;
+    const layerId = layerBase(layer, activeYear.value);
     const onStandard = !!style?.imports?.length;
     if (layer.type === 'raster') {
       const share = layer.share_paint

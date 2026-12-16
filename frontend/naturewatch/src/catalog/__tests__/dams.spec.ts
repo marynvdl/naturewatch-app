@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 import type * as mapboxgl from 'mapbox-gl';
 import { catalog, buildMapLayers } from '..';
 import {
@@ -189,7 +190,7 @@ describe('a click on a dam', () => {
     const store = useMapLayerStore();
     store.MapLayers = buildMapLayers(catalog);
     store.MapLayers.find(layer => layer.title === 'Dams')!.visible = true;
-    const base = `Dams${useTimelineStore().activeYear}`;
+    const base = 'Dams';
     let under: Record<string, unknown> = {};
     let onClick: (event: unknown) => void = () => undefined;
     const map = {
@@ -237,6 +238,15 @@ describe('a click on a dam', () => {
     click(tile);
     expect(open.card.value?.title).toBe('Gariep Dam');
     expect(asked).toEqual(['gdw:7']);
+  });
+
+  it('closes when the timeline year moves', async () => {
+    const { open, click } = setup();
+    click({ dam_id: 'osm:w1', named: false, barrier: 'full' });
+    expect(open.card.value).not.toBeNull();
+    useTimelineStore().setActiveYear(2019);
+    await nextTick();
+    expect(open.card.value).toBeNull();
   });
 
   it('asks nothing for a dam without a row', () => {
