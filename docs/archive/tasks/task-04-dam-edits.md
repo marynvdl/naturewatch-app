@@ -1,6 +1,6 @@
 # Task 04 — Dam edits
 
-Parcel: [Dam Years](../parcels/dam-years.md).
+Parcel: [Dam Years](../../parcels/dam-years.md).
 
 Repositories: both. naturewatch-app adds the edits, their review and the live change on the map. naturewatch-analysis reads approved edits in the next build. Start after app #526 and analysis #64 are merged (both merged on 16 December 2026).
 

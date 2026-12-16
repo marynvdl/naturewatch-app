@@ -69,7 +69,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Move the catalog to v5 and the point rule. Put Dams on the timeline: `yearProperty: since` on the dam and reservoir parts, years cumulative 2016–2025. A click at any zoom fetches the row by `dam_id`. The card shows the year, its source link and the barrier. Update `docs/blueprint.md` and `docs/user/data.md`. Run the tests and a browser check.
 - [x] [Task 03b — Dam record fixes](../archive/tasks/task-03b-dam-record-fixes.md) — both repos
   - *Goal:* Match the registers and Wikidata to the right dam, drop impossible values, add the years the user checked, and publish records v2 and tiles v6. Keep the map drawn while the timeline year changes.
-- [ ] [Task 04 — Dam edits](../tasks/task-04-dam-edits.md) — both repos
+- [x] [Task 04 — Dam edits](../archive/tasks/task-04-dam-edits.md) — both repos
   - *Goal:* The app adds the `dam_edits` migration, the edit action on the card for admins, the review view in the corrections queue and the live apply on the map. The analysis tiles build reads approved edits.
 
 ## Done when
