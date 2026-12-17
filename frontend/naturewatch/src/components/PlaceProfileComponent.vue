@@ -14,6 +14,7 @@ import PlaceEditField, {
 } from '@/components/PlaceEditField.vue';
 import PlacePhotos from '@/components/PlacePhotos.vue';
 import PlacePhotosEditor from '@/components/PlacePhotosEditor.vue';
+import PlaceMark from '@/components/PlaceMark.vue';
 import PlaceStatusEditor from '@/components/PlaceStatusEditor.vue';
 import useAuthStore from '@/store/AuthStore';
 import usePlacesStore from '@/store/PlacesStore';
@@ -483,9 +484,16 @@ function onTabKey(event: KeyboardEvent, index: number) {
         :start="place?.source.name ?? null"
         :save="value => saveField('display_name', value)"
       >
-        <!-- The asterisk marks this place in the decisions on Related. -->
+        <!-- The tree stands for this place in the decisions on Related. -->
         <h2 class="place-title panel-heading">
-          {{ editing && activeTab === 'related' ? `${title}*` : title }}
+          <PlaceMark
+            v-if="editing && activeTab === 'related'"
+            end="open"
+            :name="title"
+            :size="22"
+            aria-hidden="true"
+          />
+          {{ title }}
         </h2>
       </PlaceEditField>
       <ul

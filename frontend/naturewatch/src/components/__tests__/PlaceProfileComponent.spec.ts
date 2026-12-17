@@ -450,6 +450,15 @@ describe('Place profile', () => {
       };
     }
 
+    /** The text of an element, with each mark read as the place it stands for. */
+    function withNames(element: Element): string {
+      const copy = element.cloneNode(true) as Element;
+      copy.querySelectorAll('.place-mark').forEach(mark => {
+        mark.replaceWith(mark.getAttribute('aria-label') ?? '');
+      });
+      return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+    }
+
     /** Switch to edit mode and open Related, which edits the links. */
     async function openLinks(attach = false) {
       const auth = useAuthStore();
@@ -828,9 +837,9 @@ describe('Place profile', () => {
       expect(actions('t')).toEqual([]);
       const proposed = wrapper.get('[data-link="p"]').text();
       expect(proposed).toContain('Recognised by');
-      expect(proposed).toContain(
-        'Kruger National Park* overlaps 62% with Kruger to Canyons.'
-      );
+      expect(
+        withNames(wrapper.get('[data-link="p"] .links-share').element)
+      ).toBe('Kruger National Park overlaps 62% with Kruger to Canyons.');
       const confirmed = wrapper.get('[data-link="c"] .links-note').text();
       expect(confirmed).toBe('Added by an admin');
       expect(wrapper.get('[data-link="p"] .links-note').text()).toBe(
@@ -893,23 +902,27 @@ describe('Place profile', () => {
         wrapper
           .get(`[data-link="${id}"]`)
           .findAll('.links-actions button')
-          .map(button => button.text());
+          .map(button => button.attributes('aria-label'));
       expect(actions('pair')).toEqual([
         'Keep both as they are',
-        'Make Sabi Sand an additional designation of Kruger National Park*',
-        'Hide Sabi Sand: replaced by Kruger National Park*',
+        'Make Sabi Sand an additional designation of Kruger National Park',
+        'Hide Sabi Sand: replaced by Kruger National Park',
         'Not related',
       ]);
-      expect(wrapper.get('.place-title').text()).toBe('Kruger National Park*');
+      // The tree is the open place, the leaf the one on the card
+      expect(wrapper.find('.place-title .is-open').exists()).toBe(true);
+      expect(
+        wrapper.find('[data-link="pair"] .place-card-name .is-related').exists()
+      ).toBe(true);
       expect(actions('mixed')).toEqual(['Keep link', 'Not related']);
       expect(
         wrapper
           .get('[data-link="pair"]')
           .findAll('.links-share')
-          .map(line => line.text())
+          .map(line => withNames(line.element))
       ).toEqual([
-        'Sabi Sand overlaps 92% with Kruger National Park*.',
-        'Kruger National Park* overlaps 40% with Sabi Sand.',
+        'Sabi Sand overlaps 92% with Kruger National Park.',
+        'Kruger National Park overlaps 40% with Sabi Sand.',
       ]);
       const places = usePlacesStore();
       const loadWithdrawn = vi

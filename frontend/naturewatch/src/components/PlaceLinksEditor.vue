@@ -12,6 +12,7 @@ import {
 import { Plus } from '@lucide/vue';
 import EditDialog from '@/components/EditDialog.vue';
 import PlaceCard from '@/components/PlaceCard.vue';
+import PlaceMark from '@/components/PlaceMark.vue';
 import { Button } from '@/components/ui/button';
 import {
   LINK_CHOICES,
@@ -71,10 +72,19 @@ interface LinkGroup {
   links: PlaceLink[];
 }
 
+/** Text with the marks of the two places in it. */
+type Marked = (string | { mark: 'open' | 'related' })[];
+
 /** One button under a card: a status to set, or a decision on a proposed link. */
 type LinkAction =
   | { kind: 'status'; status: LinkStatus; label: string }
-  | { kind: 'decision'; decision: OverlapDecision; label: string };
+  | {
+      kind: 'decision';
+      decision: OverlapDecision;
+      /** What the button does, with the places' names where it shows marks. */
+      label: string;
+      marked?: Marked;
+    };
 
 /** The decisions about the place on the card, not the link alone. */
 const ABOUT_CARD: OverlapDecision[] = ['replaced', 'additional_designation'];
@@ -185,30 +195,34 @@ function noteOf(link: PlaceLink, group: LinkGroup): string {
     .join(' · ');
 }
 
-/**
- * This place's name with an asterisk, as in the profile's heading. Overlapping
- * places can have the same name.
- */
-const ownName = computed(() => `${props.placeName}*`);
+const OPEN = { mark: 'open' } as const;
+const RELATED = { mark: 'related' } as const;
 
 /** The name of the place on a card. */
 function otherNameOf(link: PlaceLink): string {
   return link.otherName ?? 'the other place';
 }
 
+/** The name a mark under a card stands for. */
+function nameOf(mark: 'open' | 'related', link: PlaceLink): string {
+  return mark === 'open' ? props.placeName : otherNameOf(link);
+}
+
 /**
- * The shares of a derived link, by name: "North Dartmoor overlaps 100% with
- * Dartmoor*." The place more inside the other comes first.
+ * The shares of a derived link: "leaf overlaps 100% with tree." The place more
+ * inside the other comes first.
  */
-function sharesOf(link: PlaceLink): string[] {
-  const here = { name: ownName.value, share: link.coverage };
-  const there = { name: otherNameOf(link), share: link.otherCoverage };
+function sharesOf(link: PlaceLink): Marked[] {
+  const here = { mark: OPEN, share: link.coverage };
+  const there = { mark: RELATED, share: link.otherCoverage };
   const order =
     (there.share ?? 0) > (here.share ?? 0) ? [there, here] : [here, there];
   return order.flatMap((end, index) => {
     if (end.share == null) return [];
     const percent = formatPercent(end.share * 100).replace(/\.0$/, '');
-    return [`${end.name} overlaps ${percent}% with ${order[1 - index].name}.`];
+    return [
+      [end.mark, ` overlaps ${percent}% with `, order[1 - index].mark, '.'],
+    ];
   });
 }
 
@@ -239,8 +253,12 @@ watch(
 );
 
 /** A button for a decision. */
-function decisionButton(decision: OverlapDecision, label: string): LinkAction {
-  return { kind: 'decision', decision, label };
+function decisionButton(
+  decision: OverlapDecision,
+  label: string,
+  marked?: Marked
+): LinkAction {
+  return { kind: 'decision', decision, label, marked };
 }
 
 /** Subject and object of a link, in the order the database stores them. */
@@ -262,16 +280,22 @@ function actionsOf(link: PlaceLink): LinkAction[] {
     const notRelated = decisionButton('not_related', 'Not related');
     if (!same) return [decisionButton('keep', 'Keep link'), notRelated];
     const other = otherNameOf(link);
-    const here = ownName.value;
+    const here = props.placeName;
     return [
       decisionButton('keep', 'Keep both as they are'),
       ...(link.ownRole === 'management_unit'
         ? [
             decisionButton(
               'additional_designation',
-              `Make ${other} an additional designation of ${here}`
+              `Make ${other} an additional designation of ${here}`,
+              [RELATED, ' is an additional designation of ', OPEN]
             ),
-            decisionButton('replaced', `Hide ${other}: replaced by ${here}`),
+            decisionButton('replaced', `Hide ${other}: replaced by ${here}`, [
+              RELATED,
+              ' is replaced by ',
+              OPEN,
+              ', hide it',
+            ]),
           ]
         : []),
       notRelated,
@@ -564,12 +588,24 @@ onBeforeUnmount(() => {
               isDesignationGroup(group) ? link.otherDesignation : null
             "
             :photo="mainPhotoOf(link.otherId)"
+            related
             @click="emit('open', link.otherId)"
             @highlight="on => emit('highlight', link.otherId, on)"
           />
           <p v-else class="links-name">{{ link.otherId }}</p>
-          <p v-for="line in sharesOf(link)" :key="line" class="links-share">
-            {{ line }}
+          <p
+            v-for="(line, row) in sharesOf(link)"
+            :key="row"
+            class="links-share"
+          >
+            <template v-for="(part, at) in line" :key="at">
+              <template v-if="typeof part === 'string'">{{ part }}</template>
+              <PlaceMark
+                v-else
+                :end="part.mark"
+                :name="nameOf(part.mark, link)"
+              />
+            </template>
           </p>
           <p class="links-note">{{ noteOf(link, group) }}</p>
           <p
@@ -588,10 +624,26 @@ onBeforeUnmount(() => {
               size="sm"
               class="links-action nw:h-auto nw:min-h-8 nw:max-w-full nw:shrink nw:py-1.5 nw:text-left nw:whitespace-normal"
               :variant="isMain(action) ? 'default' : 'outline'"
+              :aria-label="action.label"
+              :title="action.label"
               :disabled="busyId === link.id"
               @click="act(link, action)"
             >
-              {{ action.label }}
+              <template v-if="action.kind === 'decision' && action.marked">
+                <span class="links-marked" aria-hidden="true">
+                  <template v-for="(part, at) in action.marked" :key="at">
+                    <template v-if="typeof part === 'string'">
+                      {{ part }}
+                    </template>
+                    <PlaceMark
+                      v-else
+                      :end="part.mark"
+                      :name="nameOf(part.mark, link)"
+                    />
+                  </template>
+                </span>
+              </template>
+              <template v-else>{{ action.label }}</template>
             </Button>
           </div>
         </li>
