@@ -6,6 +6,7 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import {
   loadKeptPlaceIds,
   loadPlaceRelease,
+  loadDesignationIds,
   loadWithdrawnPlaceIds,
   type EcoregionName,
 } from '@/places/api';
@@ -72,6 +73,18 @@ const usePlacesStore = defineStore('places', () => {
   async function loadWithdrawn(): Promise<void> {
     const result = await loadWithdrawnPlaceIds();
     if (result.status === 'ok') withdrawnIds.value = result.ids;
+  }
+
+  /**
+   * Additional designations, which the map leaves out of the places it lists.
+   * A place's Related set, a hover, and a selection still draw them.
+   */
+  const designationIds = ref<string[]>([]);
+
+  /** Read the additional designations again, after a role changed. */
+  async function loadDesignations(): Promise<void> {
+    const result = await loadDesignationIds();
+    if (result.status === 'ok') designationIds.value = result.ids;
   }
   /**
    * Sets of conservation areas drawn on the map, each shown as a chip. Today
@@ -396,6 +409,7 @@ const usePlacesStore = defineStore('places', () => {
     if (status.value !== 'idle') return;
     status.value = 'loading';
     void loadWithdrawn();
+    void loadDesignations();
     const result = await loadPlaceRelease();
     if (result.status === 'unconfigured') {
       status.value = 'unconfigured';
@@ -495,6 +509,8 @@ const usePlacesStore = defineStore('places', () => {
     listTypes,
     withdrawnIds,
     loadWithdrawn,
+    designationIds,
+    loadDesignations,
     mapSets,
     shownAreaIds,
     temporarySet,

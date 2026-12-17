@@ -384,6 +384,17 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
   }
 
   /**
+   * Filter that keeps the conservation areas the list shows. Browsing leaves
+   * out the additional designations. Places kept by id are chosen by the
+   * database, which keeps the designations an admin's review filter needs.
+   */
+  function listedAreasFilter(): mapboxgl.FilterSpecification | null {
+    const ids = placesStore.designationIds;
+    if (!ids.length || placesStore.keptPlaceIds) return keptFilter();
+    return allOf(keptFilter(), ['!', ['in', ['get', 'id'], ['literal', ids]]]);
+  }
+
+  /**
    * Every filter given, combined.
    * @param filters - Filters, or null for none.
    * @returns One filter, or null when none is given.
@@ -415,8 +426,8 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
   }
 
   /**
-   * Hide the boundaries the size and cropland filter leaves out, and withdrawn
-   * places. Conservation areas draw while they are listed, or while no
+   * Hide the boundaries the size and cropland filter leaves out, additional
+   * designations, and withdrawn places. Conservation areas draw while they are listed, or while no
    * recognition type and no ecoregion is. Each listed recognition type draws.
    * Ecoregions draw while they are listed. A selected place's outline always
    * draws.
@@ -441,11 +452,11 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
       (placesStore.listTypes.includes(PLACE_TYPE) || !placesStore.sizeOnly);
     // The list's places and the sets' places draw together. With Places
     // closed, only the sets draw.
-    const listed = keptFilter() ?? ['literal', true];
+    const listed = listedAreasFilter() ?? ['literal', true];
     const filter = allOf(
       inSets && conservationAreas && placesStore.visible
         ? ['any', listed, inSets]
-        : (inSets ?? keptFilter()),
+        : (inSets ?? listedAreasFilter()),
       withdrawnFilter()
     );
     if (mapInstance.getLayer(PLACE_SET_LINE)) {
@@ -1311,6 +1322,7 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
         placesStore.tileFilter,
         placesStore.listTypes,
         placesStore.withdrawnIds,
+        placesStore.designationIds,
         placesStore.keptPlaceIds,
       ] as const,
     () => {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Image } from '@lucide/vue';
 import { computed } from 'vue';
+import PlaceMark from '@/components/PlaceMark.vue';
 import {
   countryName,
   formatAreaTag,
@@ -18,6 +19,10 @@ const props = defineProps<{
   placeTypeId?: string | null;
   /** Address of the place's main photograph. A placeholder shows without it. */
   photo?: string | null;
+  /** The place's designation, shown in place of its type. */
+  designation?: string | null;
+  /** Marks the card as the related place of a link, in edit mode. */
+  related?: boolean;
   /** A tag after the area, such as how many photographs are suggested. */
   note?: string | null;
   /** Position in a numbered list, shown on the thumbnail's corner. */
@@ -59,6 +64,12 @@ const country = computed(() => countryName(props.iso3));
     </span>
     <span class="place-card-text">
       <span class="place-card-name" :title="name">
+        <PlaceMark
+          v-if="related"
+          end="related"
+          :name="name"
+          aria-hidden="true"
+        />
         {{ name }}
       </span>
       <span class="place-card-meta">
@@ -66,9 +77,12 @@ const country = computed(() => countryName(props.iso3));
           v-if="placeTypeId !== undefined"
           class="place-card-type"
           :style="{ '--type-colour': placeTypeColour(placeTypeId) }"
+          :title="designation ?? undefined"
         >
           <span class="place-card-type-dot" aria-hidden="true" />
-          {{ placeTypeLabel(placeTypeId) }}
+          <span class="place-card-type-text">
+            {{ designation ?? placeTypeLabel(placeTypeId) }}
+          </span>
         </span>
         <span v-if="country" class="place-card-country" :title="country">
           {{ country }}
@@ -205,9 +219,16 @@ const country = computed(() => countryName(props.iso3));
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
+  max-width: 100%;
+}
+
+.place-card-type-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .place-card-type-dot {
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;

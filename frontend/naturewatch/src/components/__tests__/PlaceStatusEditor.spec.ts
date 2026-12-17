@@ -5,11 +5,12 @@ import PlaceStatusEditor from '@/components/PlaceStatusEditor.vue';
 import {
   loadPlaceStatus,
   loadStatusReasons,
+  setAreaRole,
   setPlaceAttention,
   setPlaceWithdrawn,
   type PlaceStatus,
 } from '@/places/status';
-import { loadWithdrawnPlaceIds } from '@/places/api';
+import { loadDesignationIds, loadWithdrawnPlaceIds } from '@/places/api';
 import usePlacesStore from '@/store/PlacesStore';
 
 vi.mock('@/places/status', async importOriginal => {
@@ -19,13 +20,18 @@ vi.mock('@/places/status', async importOriginal => {
     loadPlaceStatus: vi.fn(),
     loadStatusReasons: vi.fn(),
     setPlaceWithdrawn: vi.fn(),
+    setAreaRole: vi.fn(async () => null),
     setPlaceAttention: vi.fn(),
   };
 });
 
 vi.mock('@/places/api', async importOriginal => {
   const actual = await importOriginal<typeof import('@/places/api')>();
-  return { ...actual, loadWithdrawnPlaceIds: vi.fn() };
+  return {
+    ...actual,
+    loadWithdrawnPlaceIds: vi.fn(),
+    loadDesignationIds: vi.fn(async () => ({ status: 'ok', ids: [] })),
+  };
 });
 
 vi.mock('@/places/boundaryReview', async importOriginal => {
@@ -45,6 +51,8 @@ const PUBLISHED: PlaceStatus = {
   withdrawalNote: null,
   attentionReason: null,
   attentionNote: null,
+  areaRole: 'management_unit',
+  onAnotherUnit: false,
 };
 
 /**
@@ -265,6 +273,47 @@ describe('Place status editor', () => {
     );
     // The reasons are read again after a change
     expect(loadStatusReasons).toHaveBeenCalledTimes(2);
+  });
+
+  it('says the role, and changes it only where the area is on another unit', async () => {
+    const alone = mountEditor();
+    expect(alone.get('.status-role').text()).toBe('Management unit.');
+    expect(alone.text()).not.toContain('Make it');
+    alone.unmount();
+
+    const unit: PlaceStatus = { ...PUBLISHED, onAnotherUnit: true };
+    const designation: PlaceStatus = {
+      ...PUBLISHED,
+      areaRole: 'additional_designation',
+    };
+    vi.mocked(loadPlaceStatus).mockResolvedValue({
+      status: 'ok',
+      placeStatus: designation,
+    });
+    const wrapper = mountEditor(unit);
+    await button(wrapper, 'Make it an additional designation').trigger('click');
+    await flushPromises();
+    expect(setAreaRole).toHaveBeenLastCalledWith(
+      placeId,
+      'additional_designation'
+    );
+    expect(loadDesignationIds).toHaveBeenCalled();
+    expect(wrapper.emitted('changed')).toEqual([[designation]]);
+
+    await wrapper.setProps({ placeStatus: designation });
+    expect(wrapper.get('.status-role').text()).toContain(
+      'Additional designation'
+    );
+    vi.mocked(setAreaRole).mockResolvedValueOnce('Not now.');
+    await button(wrapper, 'Make it a management unit').trigger('click');
+    await flushPromises();
+    expect(setAreaRole).toHaveBeenLastCalledWith(placeId, 'management_unit');
+    expect(wrapper.get('[role="alert"]').text()).toBe('Not now.');
+  });
+
+  it('has no role on a place that is not a conservation area', () => {
+    const wrapper = mountEditor({ ...PUBLISHED, areaRole: null });
+    expect(wrapper.find('.status-role').exists()).toBe(false);
   });
 
   it('takes a suggested reason chosen with a slow press', async () => {

@@ -424,7 +424,7 @@ export async function loadPilotPlaceWindowCount(
   return { status: 'ok', total: Number(data) };
 }
 
-/** Ids of withdrawn places, or why they could not be read. */
+/** Ids the map leaves out, or why they could not be read. */
 export type WithdrawnIdsResult =
   | { status: 'ok'; ids: string[] }
   | { status: 'unconfigured' }
@@ -439,6 +439,19 @@ export async function loadWithdrawnPlaceIds(): Promise<WithdrawnIdsResult> {
   const supabase = placesClient();
   if (!supabase) return { status: 'unconfigured' };
   const { data, error } = await supabase.rpc('withdrawn_place_ids');
+  if (error || !Array.isArray(data)) return { status: 'error' };
+  return { status: 'ok', ids: data.map(String) };
+}
+
+/**
+ * Ids of the additional designations, which the map leaves out of the places
+ * it lists until the tiles carry the role.
+ * @returns The ids, or why they could not be read.
+ */
+export async function loadDesignationIds(): Promise<WithdrawnIdsResult> {
+  const supabase = placesClient();
+  if (!supabase) return { status: 'unconfigured' };
+  const { data, error } = await supabase.rpc('additional_designation_ids');
   if (error || !Array.isArray(data)) return { status: 'error' };
   return { status: 'ok', ids: data.map(String) };
 }
@@ -859,8 +872,38 @@ export function linkLabel(typeId: string, outward: boolean): string {
   return choice?.label ?? typeId;
 }
 
+/**
+ * What a conservation area is on the map: a management unit, or another legal
+ * status on ground that has a unit.
+ */
+export type AreaRole = 'management_unit' | 'additional_designation';
+
+/** The Related group of the designations on a unit. */
+export const DESIGNATIONS_LABEL = 'Additional designations';
+/** The Related group of the units an additional designation sits on. */
+export const DESIGNATION_OF_LABEL = 'Additional designation of';
+
+/**
+ * The Related group a link belongs to. A confirmed overlap between a unit and
+ * an additional designation has a group of its own.
+ * @param link - A link of one place.
+ * @returns The group's label.
+ */
+function groupLabel(link: PlaceLink): string {
+  if (link.typeId === 'overlaps' && link.status === 'confirmed') {
+    const roles = `${link.ownRole}/${link.otherRole}`;
+    if (roles === 'management_unit/additional_designation')
+      return DESIGNATIONS_LABEL;
+    if (roles === 'additional_designation/management_unit')
+      return DESIGNATION_OF_LABEL;
+  }
+  return linkLabel(link.typeId, link.outward);
+}
+
 /** Related tab groups, read from this place's side, in this order. */
 export const RELATED_ORDER = [
+  DESIGNATION_OF_LABEL,
+  DESIGNATIONS_LABEL,
   'Recognised by',
   'Recognises',
   'Located in',
@@ -881,7 +924,7 @@ export function groupByRelationship(
 ): { label: string; links: PlaceLink[] }[] {
   const groups = new Map<string, PlaceLink[]>();
   for (const link of links) {
-    const label = linkLabel(link.typeId, link.outward);
+    const label = groupLabel(link);
     groups.set(label, [...(groups.get(label) ?? []), link]);
   }
   const rank = (label: string) => {
@@ -915,6 +958,11 @@ export interface PlaceLink {
   otherIso3: string | null;
   /** The other place's area, for its card. */
   otherAreaKm2: number | null;
+  /** The other place's designation, for its card in the designation groups. */
+  otherDesignation: string | null;
+  /** The role of each end. Null when it is not a conservation area. */
+  otherRole: AreaRole | null;
+  ownRole: AreaRole | null;
   origin: 'manual' | 'imported' | 'derived';
   status: LinkStatus;
   /** Derived links: the share of this place inside the other. */
@@ -998,13 +1046,18 @@ export async function loadPlaceLinks(
       otherTypeId: null as string | null,
       otherIso3: null as string | null,
       otherAreaKm2: null as number | null,
+      otherDesignation: null as string | null,
+      otherRole: null as AreaRole | null,
+      ownRole: null as AreaRole | null,
       origin: row.origin,
       status: (row.retired_at ? 'retired' : row.status) as LinkStatus,
       coverage: outward ? row.subject_coverage : row.object_coverage,
       otherCoverage: outward ? row.object_coverage : row.subject_coverage,
     };
   });
-  const ids = [...new Set(links.map(link => link.otherId))];
+  if (!links.length) return { status: 'ok', links };
+  // This place too, for its own role.
+  const ids = [...new Set([id, ...links.map(link => link.otherId)])];
   const chunks: string[][] = [];
   for (let start = 0; start < ids.length; start += LINKED_CHUNK)
     chunks.push(ids.slice(start, start + LINKED_CHUNK));
@@ -1012,7 +1065,9 @@ export async function loadPlaceLinks(
     chunks.map(chunk =>
       supabase
         .from('place_summaries')
-        .select('id, name, place_type_id, iso3, area_km2')
+        .select(
+          'id, name, place_type_id, iso3, area_km2, designation, area_role'
+        )
         .in('id', chunk)
     )
   );
@@ -1027,6 +1082,8 @@ export async function loadPlaceLinks(
             place_type_id: string;
             iso3: string | null;
             area_km2: number | null;
+            designation: string | null;
+            area_role: AreaRole | null;
           }[]) ?? []
       )
       .map(row => [row.id, row])
@@ -1037,6 +1094,9 @@ export async function loadPlaceLinks(
     link.otherTypeId = other?.place_type_id ?? null;
     link.otherIso3 = other?.iso3 ?? null;
     link.otherAreaKm2 = other?.area_km2 ?? null;
+    link.otherDesignation = other?.designation ?? null;
+    link.otherRole = other?.area_role ?? null;
+    link.ownRole = names.get(id)?.area_role ?? null;
   }
   links.sort((a, b) =>
     (a.otherName ?? '\uffff').localeCompare(b.otherName ?? '\uffff')

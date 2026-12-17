@@ -471,6 +471,27 @@ describe('place boundaries from tiles', () => {
     ]);
   });
 
+  it('leaves additional designations out of the list, not out of a Related set', async () => {
+    const { map, store } = await drawPlaces();
+    store.listTypes = ['conservation_area', 'ramsar_site'];
+    store.designationIds = [outsideWindow];
+    await flushPromises();
+    const listed = ['!', ['in', ['get', 'id'], ['literal', [outsideWindow]]]];
+    expect(map.setFilter).toHaveBeenCalledWith('places-fill', listed);
+    expect(map.setFilter).toHaveBeenLastCalledWith('recognitions-line', [
+      'in',
+      ['get', 'place_type_id'],
+      ['literal', ['ramsar_site']],
+    ]);
+
+    // The database chose these, with the designations a review filter needs
+    map.setFilter.mockClear();
+    store.keptPlaceIds = [outsideWindow];
+    await flushPromises();
+    const kept = ['in', ['get', 'id'], ['literal', [outsideWindow]]];
+    expect(map.setFilter).toHaveBeenCalledWith('places-fill', kept);
+  });
+
   it('keeps only the places linked to the chosen ecoregions, by id', async () => {
     const { map, store } = await drawPlaces();
     store.listTypes = ['conservation_area', 'ramsar_site'];
@@ -799,6 +820,15 @@ describe('place boundaries from tiles', () => {
     expect(map.getLayoutProperty('places-set-line', 'visibility')).toBe(
       'visible'
     );
+
+    // An additional designation leaves the list, not the set
+    store.designationIds = [outsideWindow];
+    await flushPromises();
+    expect(map.setFilter).toHaveBeenCalledWith('places-fill', [
+      'any',
+      ['!', inSet],
+      inSet,
+    ]);
 
     // With Places closed, only the pinned set draws.
     store.toggle();

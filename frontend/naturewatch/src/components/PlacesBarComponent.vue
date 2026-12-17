@@ -658,6 +658,26 @@ watch(
 );
 
 /**
+ * An area made an additional designation leaves the list at once, unless a
+ * search or an admin's review filter keeps it, and the list does not move. One
+ * that is a management unit again comes back when the list is read again.
+ */
+watch(
+  () => placesStore.designationIds,
+  (ids, before) => {
+    if (needle.value || adminFilterMode.value) return;
+    const gone = new Set(ids);
+    if (before.some(id => !gone.has(id))) {
+      void refreshList();
+      return;
+    }
+    const kept = places.value.filter(place => !gone.has(place.id));
+    matchTotal.value -= places.value.length - kept.length;
+    places.value = kept;
+  }
+);
+
+/**
  * After a boundary is reviewed, read the reviews again. A place that left the
  * chosen view leaves the list. An open place stays open.
  */
@@ -817,13 +837,21 @@ function photoNote(id: string): string | null {
  * @param id - The place.
  * @returns The note, or null.
  */
-function cardNoteOf(id: string): string | null {
+function reviewNoteOf(id: string): string | null {
   const photos = photoNote(id);
   if (photos) return photos;
   const links = linkMode.value ? linkNotes.value[id] : undefined;
   if (links?.count) return overlapCardNote(links);
   const note = reviewMode.value ? reviewNotes.value[id] : undefined;
   return note ? cardNote(note) || null : null;
+}
+
+/** A card's tag: its review note, or that it is an additional designation. */
+function cardNoteOf(id: string): string | null {
+  return (
+    reviewNoteOf(id) ??
+    (placesStore.designationIds.includes(id) ? 'Additional designation' : null)
+  );
 }
 
 /** Show or hide the recognition buttons. Less clears a selected one. */

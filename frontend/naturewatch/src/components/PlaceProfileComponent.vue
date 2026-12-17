@@ -14,10 +14,13 @@ import PlaceEditField, {
 } from '@/components/PlaceEditField.vue';
 import PlacePhotos from '@/components/PlacePhotos.vue';
 import PlacePhotosEditor from '@/components/PlacePhotosEditor.vue';
+import PlaceMark from '@/components/PlaceMark.vue';
 import PlaceStatusEditor from '@/components/PlaceStatusEditor.vue';
 import useAuthStore from '@/store/AuthStore';
 import usePlacesStore from '@/store/PlacesStore';
 import {
+  DESIGNATIONS_LABEL,
+  DESIGNATION_OF_LABEL,
   PLACE_TYPE,
   applyCuration,
   curatePlace,
@@ -102,6 +105,8 @@ const recognitions = ref<PlaceRecognition[]>([]);
 const related = ref<PlaceLink[]>([]);
 /** Whether the related places have been read. */
 const relatedStatus = ref<'loading' | 'ok' | 'error'>('loading');
+/** The Related groups whose cards show the designation in place of the type. */
+const DESIGNATION_GROUPS = [DESIGNATIONS_LABEL, DESIGNATION_OF_LABEL];
 /** Cards shown at once in each group of the Related tab. */
 const RELATED_STEP = 20;
 /** Cards shown in each group, by its label. */
@@ -358,7 +363,7 @@ async function loadLinked(id: string, placeTypeId: string) {
 
 /**
  * A link changed in edit mode. Read the confirmed links again, and the status:
- * undoing Same place shows this place on the map again.
+ * undoing a decision can show this place on the map again.
  */
 function onLinksChanged() {
   if (!place.value) return;
@@ -366,15 +371,31 @@ function onLinksChanged() {
   void loadStatus();
 }
 
+/** The status changed in edit mode. Another role moves links between groups. */
+function onStatusChanged(next: PlaceStatus) {
+  const role = placeStatus.value?.areaRole;
+  placeStatus.value = next;
+  if (place.value && next.areaRole !== role)
+    void loadLinked(place.value.id, place.value.placeTypeId);
+}
+
 watch(() => props.placeId, load, { immediate: true });
 
-/** Tell the map which conservation areas the open Related tab lists. */
+/**
+ * Tell the map which conservation areas the open Related tab lists. Edit mode
+ * leaves out the additional designations, which a card's hover still outlines.
+ */
 watch(
   () => {
     if (activeTab.value !== 'related' || relatedStatus.value !== 'ok')
       return null;
     const ids = related.value
-      .filter(link => link.otherTypeId === PLACE_TYPE)
+      .filter(
+        link =>
+          link.otherTypeId === PLACE_TYPE &&
+          // Edit mode shows the map as visitors get it, so a decision is seen
+          !(editing.value && link.otherRole === 'additional_designation')
+      )
       .map(link => link.otherId);
     return ids.length ? ids : null;
   },
@@ -463,7 +484,17 @@ function onTabKey(event: KeyboardEvent, index: number) {
         :start="place?.source.name ?? null"
         :save="value => saveField('display_name', value)"
       >
-        <h2 class="place-title panel-heading">{{ title }}</h2>
+        <!-- The tree stands for this place in the decisions on Related. -->
+        <h2 class="place-title panel-heading">
+          <PlaceMark
+            v-if="editing && activeTab === 'related'"
+            end="open"
+            :name="title"
+            :size="22"
+            aria-hidden="true"
+          />
+          {{ title }}
+        </h2>
       </PlaceEditField>
       <ul
         v-if="
@@ -679,7 +710,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
             v-else-if="activeTab === 'status' && placeStatus"
             :place-id="place.id"
             :place-status="placeStatus"
-            @changed="next => (placeStatus = next)"
+            @changed="onStatusChanged"
           />
           <p v-else-if="activeTab === 'status'" class="place-note">
             Loading the status.
@@ -691,6 +722,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
           >
             <PlaceLinksEditor
               :place-id="place.id"
+              :place-name="title"
               :place-type-id="place.placeTypeId"
               @changed="onLinksChanged"
               @open="id => $emit('open', id)"
@@ -732,6 +764,11 @@ function onTabKey(event: KeyboardEvent, index: number) {
                       :iso3="link.otherIso3"
                       :area-km2="link.otherAreaKm2"
                       :place-type-id="link.otherTypeId"
+                      :designation="
+                        DESIGNATION_GROUPS.includes(group.label)
+                          ? link.otherDesignation
+                          : null
+                      "
                       :photo="mainPhotoOf(link.otherId)"
                       @click="$emit('open', link.otherId)"
                       @highlight="on => $emit('highlight', link.otherId, on)"

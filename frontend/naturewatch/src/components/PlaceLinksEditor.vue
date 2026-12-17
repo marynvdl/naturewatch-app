@@ -12,9 +12,12 @@ import {
 import { Plus } from '@lucide/vue';
 import EditDialog from '@/components/EditDialog.vue';
 import PlaceCard from '@/components/PlaceCard.vue';
+import PlaceMark from '@/components/PlaceMark.vue';
 import { Button } from '@/components/ui/button';
 import {
   LINK_CHOICES,
+  DESIGNATIONS_LABEL,
+  DESIGNATION_OF_LABEL,
   groupByRelationship,
   largestFirst,
   linkLabel,
@@ -32,7 +35,9 @@ import usePlacesStore from '@/store/PlacesStore';
 
 const props = defineProps<{
   placeId: string;
-  /** This place's type. Same place needs two conservation areas. */
+  /** This place's name, which the decisions and shares use. */
+  placeName: string;
+  /** This place's type. An overlap's decisions need two conservation areas. */
   placeTypeId?: string | null;
 }>();
 
@@ -67,21 +72,22 @@ interface LinkGroup {
   links: PlaceLink[];
 }
 
+/** Text with the marks of the two places in it. */
+type Marked = (string | { mark: 'open' | 'related' })[];
+
 /** One button under a card: a status to set, or a decision on a proposed link. */
 type LinkAction =
   | { kind: 'status'; status: LinkStatus; label: string }
-  | { kind: 'decision'; decision: OverlapDecision; label: string };
+  | {
+      kind: 'decision';
+      decision: OverlapDecision;
+      /** What the button does, with the places' names where it shows marks. */
+      label: string;
+      marked?: Marked;
+    };
 
-/** The decisions on a proposed link, in order. */
-const PROPOSED: LinkAction[] = [
-  { kind: 'decision', decision: 'keep', label: 'Keep link' },
-  { kind: 'decision', decision: 'not_related', label: 'Not related' },
-];
-const SAME_PLACE: LinkAction = {
-  kind: 'decision',
-  decision: 'same_place',
-  label: 'Same place, hide it',
-};
+/** The decisions about the place on the card, not the link alone. */
+const ABOUT_CARD: OverlapDecision[] = ['replaced', 'additional_designation'];
 const BACK_TO_REVIEW: LinkAction = {
   kind: 'decision',
   decision: 'undo',
@@ -153,6 +159,11 @@ const grouped = computed<LinkGroup[]>(() => {
   ].filter(group => group.links.length > 0);
 });
 
+/** Whether a group's cards show the designation in place of the type. */
+function isDesignationGroup(group: LinkGroup): boolean {
+  return [DESIGNATIONS_LABEL, DESIGNATION_OF_LABEL].includes(group.label);
+}
+
 /**
  * Cards shown in one group.
  * @param key - The group's key.
@@ -174,23 +185,45 @@ watch(
   ids => requestMainPhotos(ids)
 );
 
-/**
- * The line under a card: the relationship outside the confirmed groups, the
- * origin, and the share of this place inside the other.
- */
+/** The line under a card: the relationship outside the confirmed groups, and the origin. */
 function noteOf(link: PlaceLink, group: LinkGroup): string {
   return [
     group.status === 'confirmed' ? null : linkLabel(link.typeId, link.outward),
     ORIGIN_LABEL[link.origin] ?? link.origin,
-    link.coverage != null
-      ? `${formatPercent(link.coverage * 100)}% of this place inside`
-      : null,
-    link.otherCoverage != null
-      ? `${formatPercent(link.otherCoverage * 100)}% of it inside this place`
-      : null,
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+const OPEN = { mark: 'open' } as const;
+const RELATED = { mark: 'related' } as const;
+
+/** The name of the place on a card. */
+function otherNameOf(link: PlaceLink): string {
+  return link.otherName ?? 'the other place';
+}
+
+/** The name a mark under a card stands for. */
+function nameOf(mark: 'open' | 'related', link: PlaceLink): string {
+  return mark === 'open' ? props.placeName : otherNameOf(link);
+}
+
+/**
+ * The shares of a derived link: "leaf overlaps 100% with tree." The place more
+ * inside the other comes first.
+ */
+function sharesOf(link: PlaceLink): Marked[] {
+  const here = { mark: OPEN, share: link.coverage };
+  const there = { mark: RELATED, share: link.otherCoverage };
+  const order =
+    (there.share ?? 0) > (here.share ?? 0) ? [there, here] : [here, there];
+  return order.flatMap((end, index) => {
+    if (end.share == null) return [];
+    const percent = formatPercent(end.share * 100).replace(/\.0$/, '');
+    return [
+      [end.mark, ` overlaps ${percent}% with `, order[1 - index].mark, '.'],
+    ];
+  });
 }
 
 /** Read every link of the place. */
@@ -219,15 +252,24 @@ watch(
   { immediate: true }
 );
 
+/** A button for a decision. */
+function decisionButton(
+  decision: OverlapDecision,
+  label: string,
+  marked?: Marked
+): LinkAction {
+  return { kind: 'decision', decision, label, marked };
+}
+
 /** Subject and object of a link, in the order the database stores them. */
 function ends(outward: boolean, otherId: string): [string, string] {
   return outward ? [props.placeId, otherId] : [otherId, props.placeId];
 }
 
 /**
- * The buttons under a card. A proposed link gets the decisions, with Same
- * place for an overlap between two conservation areas. A reviewed derived link
- * can go back to review.
+ * The buttons under a card. A proposed link gets the decisions, with those
+ * about the place on the card for an overlap between two conservation areas. A
+ * reviewed derived link can go back to review.
  */
 function actionsOf(link: PlaceLink): LinkAction[] {
   if (link.status === 'proposed') {
@@ -235,7 +277,29 @@ function actionsOf(link: PlaceLink): LinkAction[] {
       link.typeId === 'overlaps' &&
       props.placeTypeId === CONSERVATION_AREA &&
       link.otherTypeId === CONSERVATION_AREA;
-    return same ? [...PROPOSED, SAME_PLACE] : PROPOSED;
+    const notRelated = decisionButton('not_related', 'Not related');
+    if (!same) return [decisionButton('keep', 'Keep link'), notRelated];
+    const other = otherNameOf(link);
+    const here = props.placeName;
+    return [
+      decisionButton('keep', 'Keep both as they are'),
+      ...(link.ownRole === 'management_unit'
+        ? [
+            decisionButton(
+              'additional_designation',
+              `Make ${other} an additional designation of ${here}`,
+              [RELATED, ' is an additional designation of ', OPEN]
+            ),
+            decisionButton('replaced', `Hide ${other}: replaced by ${here}`, [
+              RELATED,
+              ' is replaced by ',
+              OPEN,
+              ', hide it',
+            ]),
+          ]
+        : []),
+      notRelated,
+    ];
   }
   const actions: LinkAction[] = ACTIONS[link.status].map(action => ({
     kind: 'status',
@@ -269,12 +333,17 @@ function fail(link: PlaceLink, message: string) {
   linkError.value = { id: link.id, message };
 }
 
-/** The links changed: read them again, and tell the list and the map. */
-async function changed(hidden: boolean) {
+/**
+ * The links changed: read them again, and tell the list and the map.
+ * @param areas - An area was hidden, shown, or given another role.
+ */
+async function changed(areas: boolean) {
   await load();
   emit('changed');
   placesStore.adminListVersion += 1;
-  if (hidden) void placesStore.loadWithdrawn();
+  if (!areas) return;
+  void placesStore.loadWithdrawn();
+  void placesStore.loadDesignations();
 }
 
 /** Confirm, reject, or retire one link, then read the links again. */
@@ -297,8 +366,8 @@ async function review(link: PlaceLink, next: LinkStatus) {
 }
 
 /**
- * Keep a proposed link, mark it not related, hide the place on the card as
- * the same place, or put a reviewed link back to review.
+ * Keep a proposed link, mark it not related, hide the place on the card or
+ * make it an additional designation, or put a reviewed link back to review.
  */
 async function decide(link: PlaceLink, decision: OverlapDecision) {
   busyId.value = link.id;
@@ -306,14 +375,14 @@ async function decide(link: PlaceLink, decision: OverlapDecision) {
   const message = await reviewOverlap(
     link.id,
     decision,
-    decision === 'same_place' ? link.otherId : null
+    ABOUT_CARD.includes(decision) ? link.otherId : null
   );
   busyId.value = null;
   if (message) {
     fail(link, message);
     return;
   }
-  await changed(decision === 'same_place' || decision === 'undo');
+  await changed(decision === 'undo' || ABOUT_CARD.includes(decision));
 }
 
 /** Search for places a short while after typing stops. */
@@ -515,11 +584,29 @@ onBeforeUnmount(() => {
             :iso3="link.otherIso3"
             :area-km2="link.otherAreaKm2"
             :place-type-id="link.otherTypeId"
+            :designation="
+              isDesignationGroup(group) ? link.otherDesignation : null
+            "
             :photo="mainPhotoOf(link.otherId)"
+            related
             @click="emit('open', link.otherId)"
             @highlight="on => emit('highlight', link.otherId, on)"
           />
           <p v-else class="links-name">{{ link.otherId }}</p>
+          <p
+            v-for="(line, row) in sharesOf(link)"
+            :key="row"
+            class="links-share"
+          >
+            <template v-for="(part, at) in line" :key="at">
+              <template v-if="typeof part === 'string'">{{ part }}</template>
+              <PlaceMark
+                v-else
+                :end="part.mark"
+                :name="nameOf(part.mark, link)"
+              />
+            </template>
+          </p>
           <p class="links-note">{{ noteOf(link, group) }}</p>
           <p
             v-if="linkError?.id === link.id"
@@ -528,17 +615,35 @@ onBeforeUnmount(() => {
           >
             {{ linkError.message }}
           </p>
+          <!-- A decision names both places, so its button wraps. -->
           <div v-if="actionsOf(link).length" class="links-actions">
             <Button
               v-for="action in actionsOf(link)"
               :key="keyOf(action)"
               type="button"
               size="sm"
+              class="links-action nw:h-auto nw:min-h-8 nw:max-w-full nw:shrink nw:py-1.5 nw:text-left nw:whitespace-normal"
               :variant="isMain(action) ? 'default' : 'outline'"
+              :aria-label="action.label"
+              :title="action.label"
               :disabled="busyId === link.id"
               @click="act(link, action)"
             >
-              {{ action.label }}
+              <template v-if="action.kind === 'decision' && action.marked">
+                <span class="links-marked" aria-hidden="true">
+                  <template v-for="(part, at) in action.marked" :key="at">
+                    <template v-if="typeof part === 'string'">
+                      {{ part }}
+                    </template>
+                    <PlaceMark
+                      v-else
+                      :end="part.mark"
+                      :name="nameOf(part.mark, link)"
+                    />
+                  </template>
+                </span>
+              </template>
+              <template v-else>{{ action.label }}</template>
             </Button>
           </div>
         </li>
@@ -662,6 +767,13 @@ onBeforeUnmount(() => {
   font-size: 12px;
   line-height: 1.4;
   color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.links-share {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
