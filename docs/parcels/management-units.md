@@ -48,7 +48,7 @@ On 17 December 2026, 4,302 `overlaps` links between conservation areas wait as `
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request in each repo it names, into `develop` in naturewatch-app or `main` in naturewatch-analysis. Task files are written when a task starts.
 
-- [ ] [Task 01 — Roles and decisions](../tasks/task-01-area-roles.md) — naturewatch-app
+- [x] [Task 01 — Roles and decisions](../archive/tasks/task-01-area-roles.md) — naturewatch-app
   - *Goal:* Add `area_role` and its admin RPC. `review_overlap` gains **Additional designation** and **Replaced by**, both with undo. The default list, filter charts and map leave out additional designations, and search still finds them. The map hides them by id until task 07. A unit's profile lists its additional designations, and a designation's profile names its units. Run the tests and a browser check.
 - [ ] Task 02 — Designation and country filter — naturewatch-app
   - *Goal:* The Places filter has Designation and Country, on the list and the map. Choosing a designation also shows the additional ones. On the hosted data of 17 December 2026, SSSI in the United Kingdom gives 287 areas. Run the tests and a browser check.

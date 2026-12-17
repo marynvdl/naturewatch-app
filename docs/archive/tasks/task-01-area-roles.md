@@ -1,14 +1,16 @@
 # Task 01 — Roles and decisions
 
-Parcel: [Management Units](../parcels/management-units.md).
+Parcel: [Management Units](../../parcels/management-units.md).
 
 Repository: naturewatch-app. Start from `develop`.
 
 ## Goal
 
-A conservation area is a management unit or an additional designation ([decision record 25](../database/decisions.md#25-management-units-and-additional-designations)). An admin decides it on the Related tab, in one click, and can undo it. An additional designation leaves the default map and list. It is still found by search, and it is listed on its unit's profile. An out-of-date area can be hidden as replaced by another.
+A conservation area is a management unit or an additional designation ([decision record 25](../../database/decisions.md#25-management-units-and-additional-designations)). An admin decides it on the Related tab, in one click, and can undo it. An additional designation leaves the default map and list. It is still found by search, and it is listed on its unit's profile. An out-of-date area can be hidden as replaced by another.
 
 No place changes role in this task. The migration makes every conservation area a management unit. The United Kingdom and Tanzania follow in tasks 04 and 05.
+
+Done on 17 December 2026. The migration was applied to hosted after the user approved it. All 39,521 stored conservation areas are management units, and the 39,452 listed ones are the same as before. With 3,000 made-up ids in the map filter, panning was as fast as with one, so task 07 can stay last.
 
 ## Facts already stored
 
