@@ -828,11 +828,13 @@ describe('Place profile', () => {
       expect(actions('t')).toEqual([]);
       const proposed = wrapper.get('[data-link="p"]').text();
       expect(proposed).toContain('Recognised by');
-      expect(proposed).toContain('62.0% of this place inside');
+      expect(proposed).toContain(
+        'Kruger National Park is 62% inside Kruger to Canyons.'
+      );
       const confirmed = wrapper.get('[data-link="c"] .links-note').text();
       expect(confirmed).toBe('Added by an admin');
       expect(wrapper.get('[data-link="p"] .links-note').text()).toBe(
-        'Recognised by · Derived from the boundaries · 62.0% of this place inside'
+        'Recognised by · Derived from the boundaries'
       );
       expect(wrapper.get('[data-link="c"] .place-result').text()).toContain(
         'Kruger to Canyons'
@@ -893,16 +895,22 @@ describe('Place profile', () => {
           .findAll('.links-actions button')
           .map(button => button.text());
       expect(actions('pair')).toEqual([
-        'Keep link',
-        'Additional designation',
-        'Replaced by this place, hide it',
-        'Same place, hide it',
+        'Keep both as they are',
+        'Make Sabi Sand an additional designation of Kruger National Park',
+        'Hide Sabi Sand: replaced by Kruger National Park',
+        'Hide Sabi Sand: same place as Kruger National Park',
         'Not related',
       ]);
       expect(actions('mixed')).toEqual(['Keep link', 'Not related']);
-      expect(wrapper.get('[data-link="pair"] .links-note').text()).toBe(
-        'Overlaps · Derived from the boundaries · 40.0% of this place inside · 92.0% of it inside this place'
-      );
+      expect(
+        wrapper
+          .get('[data-link="pair"]')
+          .findAll('.links-share')
+          .map(line => line.text())
+      ).toEqual([
+        'Sabi Sand is 92% inside Kruger National Park.',
+        'Kruger National Park is 40% inside Sabi Sand.',
+      ]);
       const places = usePlacesStore();
       const loadWithdrawn = vi
         .spyOn(places, 'loadWithdrawn')
@@ -911,7 +919,7 @@ describe('Place profile', () => {
       const same = wrapper
         .get('[data-link="pair"]')
         .findAll('button')
-        .find(button => button.text() === 'Same place, hide it');
+        .find(button => button.text().includes('same place as'));
       await same!.trigger('click');
       await flushPromises();
       expect(reviewOverlap).toHaveBeenCalledWith('pair', 'same_place', parkId);
@@ -935,13 +943,10 @@ describe('Place profile', () => {
       const loadDesignations = vi
         .spyOn(usePlacesStore(), 'loadDesignations')
         .mockResolvedValue();
-      for (const label of [
-        'Additional designation',
-        'Replaced by this place, hide it',
-      ]) {
+      for (const label of ['an additional designation of', 'replaced by']) {
         const button = wrapper
           .findAll('.links-actions button')
-          .find(item => item.text() === label);
+          .find(item => item.text().includes(label));
         await button!.trigger('click');
         await flushPromises();
       }
@@ -967,7 +972,11 @@ describe('Place profile', () => {
       const wrapper = await openLinks();
       expect(
         wrapper.findAll('.links-actions button').map(item => item.text())
-      ).toEqual(['Keep link', 'Same place, hide it', 'Not related']);
+      ).toEqual([
+        'Keep both as they are',
+        'Hide Kruger to Canyons: same place as Kruger National Park',
+        'Not related',
+      ]);
     });
 
     it('lists additional designations in a group of their own, with the designation', async () => {
@@ -1004,6 +1013,30 @@ describe('Place profile', () => {
       ]);
       expect(groups[0].text()).toContain('Nature Reserve');
       expect(groups[1].text()).not.toContain('Game Reserve');
+    });
+
+    it('shows additional designations on the map from Related in view mode only', async () => {
+      vi.mocked(loadRelatedPlaces).mockResolvedValue({
+        status: 'ok',
+        links: [
+          link({
+            typeId: 'overlaps',
+            otherId: parkId,
+            otherTypeId: 'conservation_area',
+            otherRole: 'additional_designation',
+            status: 'confirmed',
+          }),
+        ],
+      });
+      const wrapper = await mountProfile(kruger);
+      await openTab(wrapper, 'Related');
+      await flushPromises();
+      expect(wrapper.emitted('areas')?.at(-1)?.[2]).toEqual([parkId]);
+      const auth = useAuthStore();
+      auth.isAdmin = true;
+      auth.editMode = true;
+      await flushPromises();
+      expect(wrapper.emitted('areas')?.at(-1)?.[2]).toBeNull();
     });
 
     it('names the unit of an additional designation', () => {

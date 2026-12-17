@@ -32,15 +32,16 @@ With the user, 17 December 2026: the model in record 25. These follow from it an
 
   | Button | What it does |
   | --- | --- |
-  | Keep link | Both stay management units |
-  | Additional designation | The place on the card becomes an additional designation of this unit |
-  | Replaced by this place, hide it | The place on the card is hidden, with the reason "Replaced by <name>" |
-  | Same place, hide it | As today |
+  | Keep both as they are | Both stay management units |
+  | Make *B* an additional designation of *A* | The place on the card becomes an additional designation of this unit |
+  | Hide *B*: replaced by *A* | The place on the card is hidden, with the reason "Replaced by <name>" |
+  | Hide *B*: same place as *A* | As today |
   | Not related | As today |
 
 - **Search finds an additional designation, and browsing does not.** The list leaves them out while the search box is empty. With a search, they are in the results and the count. The filter charts take no search, so they always leave them out. An admin's review filters also keep them, so every proposed link can be reached.
 - **Both profiles show the link on Related**, in groups of their own: **Additional designations** on the unit, and **Additional designation of** on the other. Their cards show the designation.
-- **Opening an additional designation draws its outline**, and an open Related tab draws the ones it lists.
+- **Opening an additional designation draws its outline**, and an open Related tab draws the ones it lists, in view mode only.
+- **Changed on 17 December 2026, after the user tried it.** The decisions and shares name both places (*A* is the open place, *B* the one on the card), not "this place" and "it". In Edit mode the Related tab no longer draws the additional designations, so a decision is seen on the map. In a search, their cards have an **Additional designation** tag.
 
 ## Do this
 

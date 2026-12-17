@@ -380,13 +380,21 @@ function onStatusChanged(next: PlaceStatus) {
 
 watch(() => props.placeId, load, { immediate: true });
 
-/** Tell the map which conservation areas the open Related tab lists. */
+/**
+ * Tell the map which conservation areas the open Related tab lists. Edit mode
+ * leaves out the additional designations, which a card's hover still outlines.
+ */
 watch(
   () => {
     if (activeTab.value !== 'related' || relatedStatus.value !== 'ok')
       return null;
     const ids = related.value
-      .filter(link => link.otherTypeId === PLACE_TYPE)
+      .filter(
+        link =>
+          link.otherTypeId === PLACE_TYPE &&
+          // Edit mode shows the map as visitors get it, so a decision is seen
+          !(editing.value && link.otherRole === 'additional_designation')
+      )
       .map(link => link.otherId);
     return ids.length ? ids : null;
   },
@@ -703,6 +711,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
           >
             <PlaceLinksEditor
               :place-id="place.id"
+              :place-name="title"
               :place-type-id="place.placeTypeId"
               @changed="onLinksChanged"
               @open="id => $emit('open', id)"

@@ -836,9 +836,20 @@ describe('Places panel', () => {
     store.designationIds = [places[0].id];
     await flushPromises();
     expect(names()).toHaveLength(2);
+    // It stays in a search, and its card says why it is not on the map
+    expect(
+      wrapper.findAll('.place-card-note').map(item => item.text())
+    ).toEqual(['Additional designation']);
 
     await wrapper.get('input[type="search"]').setValue('');
     await flushPromises();
+    store.designationIds = [places[0].id, places[1].id];
+    await flushPromises();
+    expect(names()).toHaveLength(0);
+    // Management units again: the list is read again
+    store.designationIds = [];
+    await flushPromises();
+    expect(names()).toHaveLength(2);
     store.designationIds = [places[1].id];
     await flushPromises();
     expect(names()).toEqual(['Addo Elephant National Park']);

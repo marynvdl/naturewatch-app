@@ -34,6 +34,8 @@ import usePlacesStore from '@/store/PlacesStore';
 
 const props = defineProps<{
   placeId: string;
+  /** This place's name, which the decisions and shares use. */
+  placeName: string;
   /** This place's type. Same place needs two conservation areas. */
   placeTypeId?: string | null;
 }>();
@@ -74,34 +76,6 @@ type LinkAction =
   | { kind: 'status'; status: LinkStatus; label: string }
   | { kind: 'decision'; decision: OverlapDecision; label: string };
 
-const KEEP: LinkAction = {
-  kind: 'decision',
-  decision: 'keep',
-  label: 'Keep link',
-};
-const NOT_RELATED: LinkAction = {
-  kind: 'decision',
-  decision: 'not_related',
-  label: 'Not related',
-};
-const SAME_PLACE: LinkAction = {
-  kind: 'decision',
-  decision: 'same_place',
-  label: 'Same place, hide it',
-};
-/** Decisions about the place on the card, while this place is a unit. */
-const ON_THIS_UNIT: LinkAction[] = [
-  {
-    kind: 'decision',
-    decision: 'additional_designation',
-    label: 'Additional designation',
-  },
-  {
-    kind: 'decision',
-    decision: 'replaced',
-    label: 'Replaced by this place, hide it',
-  },
-];
 /** The decisions about the place on the card, not the link alone. */
 const ABOUT_CARD: OverlapDecision[] = [
   'same_place',
@@ -205,23 +179,35 @@ watch(
   ids => requestMainPhotos(ids)
 );
 
-/**
- * The line under a card: the relationship outside the confirmed groups, the
- * origin, and the share of this place inside the other.
- */
+/** The line under a card: the relationship outside the confirmed groups, and the origin. */
 function noteOf(link: PlaceLink, group: LinkGroup): string {
   return [
     group.status === 'confirmed' ? null : linkLabel(link.typeId, link.outward),
     ORIGIN_LABEL[link.origin] ?? link.origin,
-    link.coverage != null
-      ? `${formatPercent(link.coverage * 100)}% of this place inside`
-      : null,
-    link.otherCoverage != null
-      ? `${formatPercent(link.otherCoverage * 100)}% of it inside this place`
-      : null,
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/** The name of the place on a card. */
+function otherNameOf(link: PlaceLink): string {
+  return link.otherName ?? 'the other place';
+}
+
+/**
+ * The shares of a derived link, by name: "North Dartmoor is 100% inside
+ * Dartmoor." The place more inside the other comes first.
+ */
+function sharesOf(link: PlaceLink): string[] {
+  const here = { name: props.placeName, share: link.coverage };
+  const there = { name: otherNameOf(link), share: link.otherCoverage };
+  const order =
+    (there.share ?? 0) > (here.share ?? 0) ? [there, here] : [here, there];
+  return order.flatMap((end, index) => {
+    if (end.share == null) return [];
+    const percent = formatPercent(end.share * 100).replace(/\.0$/, '');
+    return [`${end.name} is ${percent}% inside ${order[1 - index].name}.`];
+  });
 }
 
 /** Read every link of the place. */
@@ -250,6 +236,11 @@ watch(
   { immediate: true }
 );
 
+/** A button for a decision. */
+function decisionButton(decision: OverlapDecision, label: string): LinkAction {
+  return { kind: 'decision', decision, label };
+}
+
 /** Subject and object of a link, in the order the database stores them. */
 function ends(outward: boolean, otherId: string): [string, string] {
   return outward ? [props.placeId, otherId] : [otherId, props.placeId];
@@ -266,9 +257,24 @@ function actionsOf(link: PlaceLink): LinkAction[] {
       link.typeId === 'overlaps' &&
       props.placeTypeId === CONSERVATION_AREA &&
       link.otherTypeId === CONSERVATION_AREA;
-    if (!same) return [KEEP, NOT_RELATED];
-    const onUnit = link.ownRole === 'management_unit' ? ON_THIS_UNIT : [];
-    return [KEEP, ...onUnit, SAME_PLACE, NOT_RELATED];
+    const notRelated = decisionButton('not_related', 'Not related');
+    if (!same) return [decisionButton('keep', 'Keep link'), notRelated];
+    const other = otherNameOf(link);
+    const here = props.placeName;
+    return [
+      decisionButton('keep', 'Keep both as they are'),
+      ...(link.ownRole === 'management_unit'
+        ? [
+            decisionButton(
+              'additional_designation',
+              `Make ${other} an additional designation of ${here}`
+            ),
+            decisionButton('replaced', `Hide ${other}: replaced by ${here}`),
+          ]
+        : []),
+      decisionButton('same_place', `Hide ${other}: same place as ${here}`),
+      notRelated,
+    ];
   }
   const actions: LinkAction[] = ACTIONS[link.status].map(action => ({
     kind: 'status',
@@ -561,6 +567,9 @@ onBeforeUnmount(() => {
             @highlight="on => emit('highlight', link.otherId, on)"
           />
           <p v-else class="links-name">{{ link.otherId }}</p>
+          <p v-for="line in sharesOf(link)" :key="line" class="links-share">
+            {{ line }}
+          </p>
           <p class="links-note">{{ noteOf(link, group) }}</p>
           <p
             v-if="linkError?.id === link.id"
@@ -569,12 +578,14 @@ onBeforeUnmount(() => {
           >
             {{ linkError.message }}
           </p>
+          <!-- A decision names both places, so its button wraps. -->
           <div v-if="actionsOf(link).length" class="links-actions">
             <Button
               v-for="action in actionsOf(link)"
               :key="keyOf(action)"
               type="button"
               size="sm"
+              class="links-action nw:h-auto nw:min-h-8 nw:max-w-full nw:shrink nw:py-1.5 nw:text-left nw:whitespace-normal"
               :variant="isMain(action) ? 'default' : 'outline'"
               :disabled="busyId === link.id"
               @click="act(link, action)"
@@ -703,6 +714,13 @@ onBeforeUnmount(() => {
   font-size: 12px;
   line-height: 1.4;
   color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.links-share {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
