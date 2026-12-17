@@ -220,7 +220,8 @@ comment on function public.replaced_by_reason(uuid) is
 
 revoke all on function public.replaced_by_reason(uuid) from public, anon, authenticated;
 
--- As in 20261210100000_overlap_review.sql, with replaced and additional_designation.
+-- As in 20261210100000_overlap_review.sql, with replaced in place of same_place, and
+-- additional_designation. No hosted link was ever decided as same_place.
 -- p_hide_place_id is the end the decision is about.
 create or replace function public.review_overlap(
   p_link_id uuid,
@@ -244,9 +245,9 @@ begin
     raise exception 'Only an admin can review a link.' using errcode = '42501';
   end if;
   if p_decision is null or p_decision not in (
-    'keep', 'not_related', 'same_place', 'replaced', 'additional_designation', 'undo'
+    'keep', 'not_related', 'replaced', 'additional_designation', 'undo'
   ) then
-    raise exception 'The decision must be keep, not_related, same_place, replaced, additional_designation, or undo.'
+    raise exception 'The decision must be keep, not_related, replaced, additional_designation, or undo.'
       using errcode = '22023';
   end if;
   select * into link
@@ -267,7 +268,7 @@ begin
     end if;
   end if;
 
-  if p_decision in ('same_place', 'replaced', 'additional_designation') then
+  if p_decision in ('replaced', 'additional_designation') then
     if link.relationship_type_id <> 'overlaps' then
       raise exception 'This decision needs two overlapping conservation areas.'
         using errcode = '22023';
@@ -286,7 +287,7 @@ begin
     end if;
     kept_id := case when p_hide_place_id = link.subject_place_id
       then link.object_place_id else link.subject_place_id end;
-    if p_decision <> 'same_place' and not exists (
+    if not exists (
       select 1 from public.places
       where places.id = kept_id
         and places.publication_status = 'published'
@@ -297,11 +298,8 @@ begin
     end if;
   end if;
 
-  if p_decision in ('same_place', 'replaced') then
-    reason := case p_decision
-      when 'replaced' then public.replaced_by_reason(kept_id)
-      else public.same_place_reason(kept_id)
-    end;
+  if p_decision = 'replaced' then
+    reason := public.replaced_by_reason(kept_id);
     update public.places
     set publication_status = 'withdrawn',
       withdrawal_reason = reason,
@@ -337,7 +335,7 @@ begin
     if link.status = 'proposed' then
       raise exception 'This link is not reviewed yet.' using errcode = '22023';
     end if;
-    -- After Same place or Replaced: show the hidden end again, and put its boundary
+    -- After Replaced: show the hidden end again, and put its boundary
     -- back to review.
     if link.relationship_type_id = 'overlaps' and link.status = 'confirmed' then
       for hidden in
@@ -350,9 +348,7 @@ begin
         ) as other
         where places.id in (link.subject_place_id, link.object_place_id)
           and places.publication_status = 'withdrawn'
-          and places.withdrawal_reason in (
-            public.same_place_reason(other.id), public.replaced_by_reason(other.id)
-          )
+          and places.withdrawal_reason = public.replaced_by_reason(other.id)
       loop
         update public.places
         set publication_status = 'published',
@@ -383,7 +379,6 @@ begin
   update public.place_relationships as r
   set status = case p_decision
       when 'keep' then 'confirmed'
-      when 'same_place' then 'confirmed'
       when 'replaced' then 'confirmed'
       when 'additional_designation' then 'confirmed'
       when 'not_related' then 'rejected'
@@ -397,7 +392,9 @@ end;
 $$;
 
 comment on function public.review_overlap(uuid, text, uuid) is
-  'Admin only. One decision on an active link: keep (confirmed), not_related (rejected), or, for an overlaps link between two conservation areas, about the given end: same_place or replaced (confirmed, and that end hidden from the map and left out of Stats), or additional_designation (confirmed, and that end an additional designation of the other). undo puts a reviewed derived link back to proposed and reverses the decision. Returns the link''s status.';
+  'Admin only. One decision on an active link: keep (confirmed), not_related (rejected), or, for an overlaps link between two conservation areas, about the given end: replaced (confirmed, and that end hidden from the map and left out of Stats), or additional_designation (confirmed, and that end an additional designation of the other). undo puts a reviewed derived link back to proposed and reverses the decision. Returns the link''s status.';
+
+drop function public.same_place_reason(uuid);
 
 -- The reads ------------------------------------------------------------------------------
 -- As in 20261126100000_place_cleanup.sql, with area_role last. listed_places keeps

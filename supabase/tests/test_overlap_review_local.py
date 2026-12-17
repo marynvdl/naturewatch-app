@@ -173,9 +173,9 @@ class OverlapReviewLocalTest(unittest.TestCase):
         self.assertEqual(self.review(self.pair, "not_related"), "rejected")
         self.assertEqual(self.place_row(self.a)["publication_status"], "published")
 
-    def test_same_place_hides_one_end(self):
-        self.assertEqual(self.review(self.pair, "same_place", self.b), "confirmed")
-        reason = "Same place as Zqx Overlap Alpha"
+    def test_replaced_hides_one_end(self):
+        self.assertEqual(self.review(self.pair, "replaced", self.b), "confirmed")
+        reason = "Replaced by Zqx Overlap Alpha"
         self.assertEqual(self.place_row(self.b), {
             "publication_status": "withdrawn", "withdrawal_reason": reason,
             "withdrawn_by": self.admin, "stats_eligibility": "excluded",
@@ -183,17 +183,17 @@ class OverlapReviewLocalTest(unittest.TestCase):
         })
         self.assertEqual(self.place_row(self.a)["publication_status"], "published")
 
-    def test_same_place_reason_is_cut_to_80(self):
+    def test_replaced_reason_is_cut_to_80(self):
         self.conn.execute("update public.places set name = %s where id = %s", ("Zqx " + "a" * 100, self.a))
-        self.review(self.pair, "same_place", self.b)
+        self.review(self.pair, "replaced", self.b)
         self.assertEqual(len(self.place_row(self.b)["withdrawal_reason"]), 80)
 
     def test_undo_after_keep(self):
         self.review(self.recognises, "keep")
         self.assertEqual(self.review(self.recognises, "undo"), "proposed")
 
-    def test_undo_after_same_place(self):
-        self.review(self.pair, "same_place", self.a)
+    def test_undo_after_replaced(self):
+        self.review(self.pair, "replaced", self.a)
         self.assertEqual(self.review(self.pair, "undo"), "proposed")
         row = self.place_row(self.a)
         self.assertEqual(row["publication_status"], "published")
@@ -214,19 +214,19 @@ class OverlapReviewLocalTest(unittest.TestCase):
         self.raises(errors.InsufficientPrivilege, self.review, self.pair, "keep", user_id=self.other)
         self.raises(errors.InvalidParameterValue, self.review, self.pair, "merge")
         self.raises(errors.NoDataFound, self.review, str(uuid.uuid4()), "keep")
-        # Same place: only two conservation areas, and the hide id is one end.
-        self.raises(errors.InvalidParameterValue, self.review, self.recognises, "same_place", self.a)
-        self.raises(errors.InvalidParameterValue, self.review, self.pair, "same_place", self.rec)
-        self.raises(errors.InvalidParameterValue, self.review, self.pair, "same_place", None)
+        # Replaced: only two conservation areas, and the hide id is one end.
+        self.raises(errors.InvalidParameterValue, self.review, self.recognises, "replaced", self.a)
+        self.raises(errors.InvalidParameterValue, self.review, self.pair, "replaced", self.rec)
+        self.raises(errors.InvalidParameterValue, self.review, self.pair, "replaced", None)
         # Undo: not on a proposed link.
         self.raises(errors.InvalidParameterValue, self.review, self.pair, "undo")
         # A reviewed link needs Back to review first.
         self.review(self.pair, "keep")
         self.raises(errors.InvalidParameterValue, self.review, self.pair, "not_related")
 
-    def test_same_place_refuses_an_overlap_with_a_recognition(self):
+    def test_replaced_refuses_an_overlap_with_a_recognition(self):
         mixed = self.link(self.b, "overlaps", self.rec, 0.2, 0.2)
-        self.raises(self.errors.InvalidParameterValue, self.review, mixed, "same_place", self.b)
+        self.raises(self.errors.InvalidParameterValue, self.review, mixed, "replaced", self.b)
 
     def test_retired_link_refused(self):
         self.conn.execute("update public.place_relationships set retired_at = now() where id = %s", (self.pair,))
@@ -307,7 +307,7 @@ class OverlapReviewLocalTest(unittest.TestCase):
                     "select * from public.overlap_review_notes(%s::uuid[])", ([self.a],), self.other)
 
     def test_decisions_are_audited(self):
-        self.review(self.pair, "same_place", self.b)
+        self.review(self.pair, "replaced", self.b)
         tables = {
             r["table_name"]
             for r in self.conn.execute(

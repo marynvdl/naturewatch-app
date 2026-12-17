@@ -11,12 +11,7 @@ import { placesClient } from '@/places/api';
 export type OverlapReviewView = 'recognises' | 'overlaps';
 /** A decision an admin gives a link. */
 export type OverlapDecision =
-  | 'keep'
-  | 'not_related'
-  | 'same_place'
-  | 'replaced'
-  | 'additional_designation'
-  | 'undo';
+  'keep' | 'not_related' | 'replaced' | 'additional_designation' | 'undo';
 
 /** The filter's views, in the order they show. */
 export const OVERLAP_VIEWS: { id: OverlapReviewView; label: string }[] = [

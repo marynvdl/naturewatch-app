@@ -829,7 +829,7 @@ describe('Place profile', () => {
       const proposed = wrapper.get('[data-link="p"]').text();
       expect(proposed).toContain('Recognised by');
       expect(proposed).toContain(
-        'Kruger National Park is 62% inside Kruger to Canyons.'
+        'Kruger National Park* overlaps 62% with Kruger to Canyons.'
       );
       const confirmed = wrapper.get('[data-link="c"] .links-note').text();
       expect(confirmed).toBe('Added by an admin');
@@ -896,11 +896,11 @@ describe('Place profile', () => {
           .map(button => button.text());
       expect(actions('pair')).toEqual([
         'Keep both as they are',
-        'Make Sabi Sand an additional designation of Kruger National Park',
-        'Hide Sabi Sand: replaced by Kruger National Park',
-        'Hide Sabi Sand: same place as Kruger National Park',
+        'Make Sabi Sand an additional designation of Kruger National Park*',
+        'Hide Sabi Sand: replaced by Kruger National Park*',
         'Not related',
       ]);
+      expect(wrapper.get('.place-title').text()).toBe('Kruger National Park*');
       expect(actions('mixed')).toEqual(['Keep link', 'Not related']);
       expect(
         wrapper
@@ -908,8 +908,8 @@ describe('Place profile', () => {
           .findAll('.links-share')
           .map(line => line.text())
       ).toEqual([
-        'Sabi Sand is 92% inside Kruger National Park.',
-        'Kruger National Park is 40% inside Sabi Sand.',
+        'Sabi Sand overlaps 92% with Kruger National Park*.',
+        'Kruger National Park* overlaps 40% with Sabi Sand.',
       ]);
       const places = usePlacesStore();
       const loadWithdrawn = vi
@@ -919,10 +919,10 @@ describe('Place profile', () => {
       const same = wrapper
         .get('[data-link="pair"]')
         .findAll('button')
-        .find(button => button.text().includes('same place as'));
+        .find(button => button.text().includes('replaced by'));
       await same!.trigger('click');
       await flushPromises();
-      expect(reviewOverlap).toHaveBeenCalledWith('pair', 'same_place', parkId);
+      expect(reviewOverlap).toHaveBeenCalledWith('pair', 'replaced', parkId);
       expect(loadWithdrawn).toHaveBeenCalled();
       expect(places.adminListVersion).toBe(version + 1);
     });
@@ -972,11 +972,7 @@ describe('Place profile', () => {
       const wrapper = await openLinks();
       expect(
         wrapper.findAll('.links-actions button').map(item => item.text())
-      ).toEqual([
-        'Keep both as they are',
-        'Hide Kruger to Canyons: same place as Kruger National Park',
-        'Not related',
-      ]);
+      ).toEqual(['Keep both as they are', 'Not related']);
     });
 
     it('lists additional designations in a group of their own, with the designation', async () => {

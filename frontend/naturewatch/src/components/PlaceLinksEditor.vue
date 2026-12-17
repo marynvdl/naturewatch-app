@@ -36,7 +36,7 @@ const props = defineProps<{
   placeId: string;
   /** This place's name, which the decisions and shares use. */
   placeName: string;
-  /** This place's type. Same place needs two conservation areas. */
+  /** This place's type. An overlap's decisions need two conservation areas. */
   placeTypeId?: string | null;
 }>();
 
@@ -77,11 +77,7 @@ type LinkAction =
   | { kind: 'decision'; decision: OverlapDecision; label: string };
 
 /** The decisions about the place on the card, not the link alone. */
-const ABOUT_CARD: OverlapDecision[] = [
-  'same_place',
-  'replaced',
-  'additional_designation',
-];
+const ABOUT_CARD: OverlapDecision[] = ['replaced', 'additional_designation'];
 const BACK_TO_REVIEW: LinkAction = {
   kind: 'decision',
   decision: 'undo',
@@ -189,24 +185,30 @@ function noteOf(link: PlaceLink, group: LinkGroup): string {
     .join(' · ');
 }
 
+/**
+ * This place's name with an asterisk, as in the profile's heading. Overlapping
+ * places can have the same name.
+ */
+const ownName = computed(() => `${props.placeName}*`);
+
 /** The name of the place on a card. */
 function otherNameOf(link: PlaceLink): string {
   return link.otherName ?? 'the other place';
 }
 
 /**
- * The shares of a derived link, by name: "North Dartmoor is 100% inside
- * Dartmoor." The place more inside the other comes first.
+ * The shares of a derived link, by name: "North Dartmoor overlaps 100% with
+ * Dartmoor*." The place more inside the other comes first.
  */
 function sharesOf(link: PlaceLink): string[] {
-  const here = { name: props.placeName, share: link.coverage };
+  const here = { name: ownName.value, share: link.coverage };
   const there = { name: otherNameOf(link), share: link.otherCoverage };
   const order =
     (there.share ?? 0) > (here.share ?? 0) ? [there, here] : [here, there];
   return order.flatMap((end, index) => {
     if (end.share == null) return [];
     const percent = formatPercent(end.share * 100).replace(/\.0$/, '');
-    return [`${end.name} is ${percent}% inside ${order[1 - index].name}.`];
+    return [`${end.name} overlaps ${percent}% with ${order[1 - index].name}.`];
   });
 }
 
@@ -260,7 +262,7 @@ function actionsOf(link: PlaceLink): LinkAction[] {
     const notRelated = decisionButton('not_related', 'Not related');
     if (!same) return [decisionButton('keep', 'Keep link'), notRelated];
     const other = otherNameOf(link);
-    const here = props.placeName;
+    const here = ownName.value;
     return [
       decisionButton('keep', 'Keep both as they are'),
       ...(link.ownRole === 'management_unit'
@@ -272,7 +274,6 @@ function actionsOf(link: PlaceLink): LinkAction[] {
             decisionButton('replaced', `Hide ${other}: replaced by ${here}`),
           ]
         : []),
-      decisionButton('same_place', `Hide ${other}: same place as ${here}`),
       notRelated,
     ];
   }

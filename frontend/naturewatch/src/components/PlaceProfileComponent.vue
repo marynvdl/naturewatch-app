@@ -362,7 +362,7 @@ async function loadLinked(id: string, placeTypeId: string) {
 
 /**
  * A link changed in edit mode. Read the confirmed links again, and the status:
- * undoing Same place shows this place on the map again.
+ * undoing a decision can show this place on the map again.
  */
 function onLinksChanged() {
   if (!place.value) return;
@@ -483,7 +483,10 @@ function onTabKey(event: KeyboardEvent, index: number) {
         :start="place?.source.name ?? null"
         :save="value => saveField('display_name', value)"
       >
-        <h2 class="place-title panel-heading">{{ title }}</h2>
+        <!-- The asterisk marks this place in the decisions on Related. -->
+        <h2 class="place-title panel-heading">
+          {{ editing && activeTab === 'related' ? `${title}*` : title }}
+        </h2>
       </PlaceEditField>
       <ul
         v-if="
