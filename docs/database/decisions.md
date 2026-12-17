@@ -367,3 +367,37 @@ On 12 November 2026 that was 11,480 of 50,937 published places: 207, 1,087, 220,
 - Deriving "needs attention" only from checks, as design.md §3 first said. That still comes, beside the manual flag.
 
 **Cost.** Until a rebuild, every visitor reads the withdrawn ids once per page load. The withdrawn places stay in the archives, so anyone reading the tiles directly still sees them.
+
+## 25. Management units and additional designations
+
+*Decided 17 December 2026 by the user, when defining [Management Units](../parcels/management-units.md). Built in its task 01.*
+
+**Decision.** Every conservation area is a Place with its own boundary and designation. `places.area_role` says how it counts on the map:
+- `management_unit`, the default: the area shows on the map and in the list.
+- `additional_designation`: another legal status on ground that already has a unit. It leaves the default map and list, and shows on the unit's profile.
+
+Other place types have no role. The unit an additional designation sits on is read from the confirmed `overlaps` links (record 11). There is no new relationship type.
+
+| Area | Designation | Role |
+| --- | --- | --- |
+| Kruger | National Park | management unit |
+| Dartmoor | National Park | management unit |
+| North Dartmoor, inside Dartmoor | Site of Special Scientific Interest | additional designation |
+| A Site of Special Scientific Interest on its own | Site of Special Scientific Interest | management unit |
+| Muhuwesi Forest Reserve and Muhuwesi GCA, one boundary | one each | one is the unit, an admin chooses which |
+
+- An additional designation stays published. It keeps its profile and boundary, search and the designation filter find it, and it gets Stats.
+- It needs a confirmed `overlaps` link to at least one management unit. The last such unit cannot be hidden or given the other role first.
+- The role is per place, not per designation. It is on `places`, because it is a person's decision and the details tables keep what the source says (record 22).
+
+**Why.**
+- Overlapping parks count the same ground twice for a reader, but different laws apply to each designation, so none can be dropped.
+- Whether an area shows is one fact about that area. An Eco Sensitive Area over hundreds of forests leaves the map with one change.
+
+**Alternatives.**
+- A link type, "additional designation of", with no tag. Whether an area shows would depend on which links exist, and one large area would need hundreds of them.
+- A place type for designations, as for recognitions (record 21). The same designation can be a unit in one place and not in another.
+- Cutting the inner areas out of the outer one. The boundary and area would no longer match the official ones.
+- The names "core" or "primary" unit. A core is a zone of a reserve, and the Pressure and Cores parcel uses the word. Primary reads as a ranking.
+
+**Cost.** Every read that lists areas has to apply the role. Some overlap stays where two areas are both real units.

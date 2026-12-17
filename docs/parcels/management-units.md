@@ -1,0 +1,68 @@
+# Parcel: Management Units
+
+Cleans up overlapping conservation areas before the first full stats run. Each piece of protected land shows as the unit that manages it today, and every other legal designation on it is kept.
+
+*Defined 17 December 2026. It can run beside [Crop Years](crop-years.md) and tasks 01–04 of the [Stats Ledger](stats-ledger.md), and finishes before Stats Ledger task 05, the first run. It follows [Shaping Boundaries](../archive/parcels/shaping-boundaries.md), which built the overlap links and the replacement boundaries used here.*
+
+## Goal
+
+The map and the places list show management units, with almost no overlap between them. A unit's profile lists its additional designations. Records that are out of date are replaced or redrawn. A visitor can still see every area of one designation in one country.
+
+## The problem
+
+Two causes look the same on the map and need different fixes:
+
+- **Out-of-date records.** In the WDPCA release of October 2026, Selous G.R. is 41,309 km² and holds 76% of Nyerere National Park, which was cut from it. OpenStreetMap has Selous at 17,966 km², beside Nyerere.
+- **Layers of law.** North Dartmoor, a Site of Special Scientific Interest (SSSI), lies inside Dartmoor National Park. Both are real.
+
+On 17 December 2026, 4,302 `overlaps` links between conservation areas wait as `proposed`. They involve 5,762 of 39,452 published areas.
+
+| Shape | Pairs |
+| --- | --- |
+| Nested: 90% or more of one inside the other | 2,973 |
+| Partial: 50–90% of the smaller one | 1,013 |
+| Nearly the same: 90% or more of both | 316 |
+
+## Design
+
+- **The role of an area** is [decision record 25](../database/decisions.md#25-management-units-and-additional-designations): a tag on the place, with the unit it sits on read from the confirmed `overlaps` links.
+- **Roles come from rules, with exceptions by hand.** A rule names a country, two designations, a minimum share, and which of the two is the additional one. "The largest wins" does not work: an Indian Eco Sensitive Area covers hundreds of reserve forests.
+- **Large, loosely protected areas are decided per designation.** An Eco Sensitive Area may become an additional designation, while a Zambian Game Management Area stays a unit. Where both are real units, the overlap stays. Boundaries are not cut to remove it.
+- **An area that no longer exists is replaced.** It is hidden with the reason "Replaced by <name>", and its link stays.
+- **An area that changed shape is redrawn** through `submit_boundary` and `approve_boundary`.
+- **WDPCA stays the base.** An OpenStreetMap boundary is used only where WDPCA is wrong, and an admin approves each one. In two windows of Tanzania, around Ugalla and Selous, OpenStreetMap areas over 10 km² did not overlap. Around Dartmoor and Exmoor it has the parks but no SSSIs, so a lack of overlap there is partly missing data.
+
+## Open questions
+
+- **The OpenStreetMap licence.** ODbL is share-alike, and the boundaries would sit beside WDPCA's under its own terms. The Selous and Nyerere shapes are also tagged as derived "with permission" from the African Lion Database. Task 03 settles it with the user before any OpenStreetMap shape is loaded.
+- **Areas that only OpenStreetMap has**, such as a 7,624 km² Ugalla River Game Reserve. The app has no way to add a place. Task 05 lists them, and the user decides.
+
+## Deferred
+
+- Overarching areas managed as one project: [Project Areas](project-areas.md).
+- Countries as places. The country filter reads the stored country codes.
+- SSSIs and other areas under 10 km², which are not stored.
+- Pairs that overlap by less than half of the smaller area. They were never loaded. Task 06 reports how many remain.
+
+## Tasks
+
+Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request in each repo it names, into `develop` in naturewatch-app or `main` in naturewatch-analysis. Task files are written when a task starts.
+
+- [ ] Task 01 — Roles and decisions — naturewatch-app
+  - *Goal:* Add `area_role` and its admin RPC. `review_overlap` gains **Additional designation** and **Replaced by**, both with undo. The default list, filter charts and map leave out additional designations, and search still finds them. The map hides them by id until task 07. A unit's profile lists its additional designations, and a designation's profile names its units. Run the tests and a browser check.
+- [ ] Task 02 — Designation and country filter — naturewatch-app
+  - *Goal:* The Places filter has Designation and Country, on the list and the map. Choosing a designation also shows the additional ones. On the hosted data of 17 December 2026, SSSI in the United Kingdom gives 287 areas. Run the tests and a browser check.
+- [ ] Task 03 — Evidence for out-of-date records — naturewatch-app
+  - *Goal:* Load WDPCA `STATUS_YR` and `STATUS`, which are stored empty today. A read-only script matches OpenStreetMap protected areas to places by name and shape, and reports differences in area and overlap, and areas we lack. Settle the licence question.
+- [ ] Task 04 — United Kingdom: layers of law — naturewatch-app
+  - *Goal:* Add the rules file and a script that first reports what the rules would do, then applies them. The user reads the report and approves the hosted run. Dartmoor and Exmoor list their SSSIs and nature reserves, and standalone SSSIs stay units.
+- [ ] Task 05 — Tanzania: out-of-date records — naturewatch-app
+  - *Goal:* Decide all 51 pairs: replaced, redrawn, additional designation, or both are units. Redrawn boundaries pass the boundary checks. Selous and Nyerere no longer overlap, apart from slivers.
+- [ ] Task 06 — Other countries — naturewatch-app
+  - *Goal:* After the user has checked tasks 04 and 05, write rules for the most common designation pairs, country by country, and apply each batch after approval. Pairs that no rule covers stay in the review queue. Compute the overlaps again and report what remains.
+- [ ] Task 07 — Tiles with the role — both repos
+  - *Goal:* Add `area_role` to the protected-area tiles, estimate the cost, stop for approval, and rebuild once. The map then filters on the role instead of a list of ids. Run the tests and a browser check.
+
+## Done when
+
+The default map and list show management units only, and the overlaps left between units are reported and accepted by the user. Every additional designation is listed on a unit's profile and found by the filter. Hosted writes and the tile rebuild were approved first. The tests pass. No production deploy.
