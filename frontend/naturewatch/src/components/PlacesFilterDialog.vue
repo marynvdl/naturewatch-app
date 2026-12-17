@@ -16,12 +16,15 @@ import {
   DialogRoot,
   DialogTitle,
 } from 'reka-ui';
+import PlaceCountriesField from '@/components/PlaceCountriesField.vue';
+import PlaceDesignationsField from '@/components/PlaceDesignationsField.vue';
 import PlaceEcoregionsField from '@/components/PlaceEcoregionsField.vue';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { loadPilotPlaceWindowCount, type EcoregionName } from '@/places/api';
 import {
   ECOREGION_TYPE,
+  PLACE_TYPE,
   SIZE_STEPS,
   formatSizeInput,
   parseFigure,
@@ -69,6 +72,8 @@ const BINS = 40;
 
 const sizeBounds = ref<SizeBounds>([null, null]);
 const ecoregionsKept = ref<EcoregionName[]>([]);
+const countriesKept = ref<string[]>([]);
+const designationsKept = ref<string[]>([]);
 /** The draft photo filter. */
 const photosKept = ref(false);
 /** The draft boundary review view, or `all` for none. */
@@ -114,15 +119,22 @@ function setLinks(next: unknown) {
   }
 }
 
-/** The Ecoregion field, for every listed type but Ecoregions. */
-const showEcoregions = computed(
+/** The Country and Ecoregion fields, for every listed type but Ecoregions. */
+const showPlaceFields = computed(
   () => !(props.placeTypes ?? []).includes(ECOREGION_TYPE)
+);
+
+/** The Designation field, while Conservation areas is listed. */
+const showDesignations = computed(
+  () => showPlaceFields.value && (props.placeTypes ?? []).includes(PLACE_TYPE)
 );
 
 watch(open, isOpen => {
   if (!isOpen) return;
   sizeBounds.value = [...placesStore.sizeKept];
   ecoregionsKept.value = [...placesStore.ecoregionsKept];
+  countriesKept.value = [...placesStore.countriesKept];
+  designationsKept.value = [...placesStore.designationsKept];
   photosKept.value = placesStore.photoSuggestions;
   reviewKept.value = placesStore.boundaryReview ?? 'all';
   linksKept.value = placesStore.overlapReview ?? 'all';
@@ -132,13 +144,27 @@ watch(open, isOpen => {
 const description = computed(
   () =>
     `Keep the places within a size range${
-      showEcoregions.value ? ', and in the chosen ecoregions' : ''
+      showPlaceFields.value
+        ? ', and in the chosen countries and ecoregions'
+        : ''
+    }${
+      showDesignations.value ? ', with one of the chosen designations' : ''
     }. The list and the map follow.`
 );
 
 /** The draft's ecoregions while the field shows. */
 const draftEcoregionIds = computed(() =>
-  showEcoregions.value ? ecoregionsKept.value.map(item => item.id) : []
+  showPlaceFields.value ? ecoregionsKept.value.map(item => item.id) : []
+);
+
+/** The draft's countries while the field shows. */
+const draftCountries = computed(() =>
+  showPlaceFields.value ? countriesKept.value : []
+);
+
+/** The draft's designations while the field shows. */
+const draftDesignations = computed(() =>
+  showDesignations.value ? designationsKept.value : []
 );
 
 const sizeKept = computed<FigureRange>(() => [
@@ -233,6 +259,8 @@ watch(
       props.searchPrefix,
       props.extent,
       draftEcoregionIds.value.join(','),
+      draftCountries.value.join(','),
+      JSON.stringify(draftDesignations.value),
       (props.countTypes ?? props.placeTypes ?? []).join(','),
       photosKept.value,
       reviewKept.value,
@@ -251,6 +279,8 @@ watch(
       extent: props.extent,
       placeTypes: props.countTypes ?? props.placeTypes,
       ecoregionIds: draftEcoregionIds.value,
+      countries: draftCountries.value,
+      designations: draftDesignations.value,
       photoSuggestions: showPhotos.value && photosKept.value,
       boundaryReview: draftReview.value,
       overlapReview: draftLinks.value,
@@ -264,6 +294,8 @@ watch(
 function clearAll() {
   sizeBounds.value = [null, null];
   ecoregionsKept.value = [];
+  countriesKept.value = [];
+  designationsKept.value = [];
   photosKept.value = false;
   reviewKept.value = 'all';
   linksKept.value = 'all';
@@ -274,13 +306,16 @@ function clearAll() {
  * then flies to the places the filter keeps.
  */
 function apply() {
-  placesStore.applyFilter(
-    sizeBounds.value,
-    showEcoregions.value ? ecoregionsKept.value : placesStore.ecoregionsKept,
-    showPhotos.value && photosKept.value,
-    draftReview.value,
-    draftLinks.value
-  );
+  placesStore.applyFilter({
+    size: sizeBounds.value,
+    // A field that does not show keeps what was chosen.
+    countries: showPlaceFields.value ? countriesKept.value : undefined,
+    designations: showDesignations.value ? designationsKept.value : undefined,
+    ecoregions: showPlaceFields.value ? ecoregionsKept.value : undefined,
+    photos: showPhotos.value && photosKept.value,
+    review: draftReview.value,
+    links: draftLinks.value,
+  });
   placesStore.fitToKept();
   open.value = false;
 }
@@ -360,7 +395,40 @@ function apply() {
             </div>
           </section>
           <section
-            v-if="showEcoregions"
+            v-if="showPlaceFields"
+            class="filter-section"
+            aria-labelledby="filter-country-title"
+          >
+            <h3
+              id="filter-country-title"
+              class="filter-name filter-name-spaced"
+            >
+              Country
+            </h3>
+            <PlaceCountriesField
+              v-model="countriesKept"
+              labelledby="filter-country-title"
+            />
+          </section>
+          <section
+            v-if="showDesignations"
+            class="filter-section"
+            aria-labelledby="filter-designation-title"
+          >
+            <h3
+              id="filter-designation-title"
+              class="filter-name filter-name-spaced"
+            >
+              Designation
+            </h3>
+            <PlaceDesignationsField
+              v-model="designationsKept"
+              :countries="draftCountries"
+              labelledby="filter-designation-title"
+            />
+          </section>
+          <section
+            v-if="showPlaceFields"
             class="filter-section"
             aria-labelledby="filter-ecoregion-title"
           >

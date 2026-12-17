@@ -323,3 +323,40 @@ describe('loadEcoregionColours', () => {
     expect(await loadEcoregionColours()).toEqual({ status: 'error' });
   });
 });
+
+describe('the country and designation filters', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon');
+    rpc.mockClear();
+  });
+
+  it('passes the choices to the reads only when there are any', async () => {
+    rpc.mockImplementation(async () => ({ data: [], error: null }));
+    const { loadKeptPlaceIds } = await import('../api');
+    const query = {
+      placeTypes: ['conservation_area'],
+      sizeMin: null,
+      sizeMax: null,
+      cropMin: 0,
+      cropMax: 100,
+      ecoregionIds: [],
+    };
+    await loadKeptPlaceIds({
+      ...query,
+      countries: ['GBR'],
+      designations: ['National Park'],
+    });
+    expect(rpc).toHaveBeenLastCalledWith(
+      'place_kept_ids',
+      expect.objectContaining({
+        p_iso3: ['GBR'],
+        p_designations: ['National Park'],
+      })
+    );
+    await loadKeptPlaceIds({ ...query, countries: [], designations: [] });
+    const last = rpc.mock.lastCall as unknown as [string, object];
+    expect(last[1]).not.toHaveProperty('p_iso3');
+    expect(last[1]).not.toHaveProperty('p_designations');
+  });
+});

@@ -3,6 +3,7 @@ import type { OverlapReviewView } from '@/places/overlapReview';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabaseClient } from '@/plugins/supabase';
 import {
+  PLACE_TYPE,
   ECOREGION_TYPE,
   type FigureRange,
   type LngLatBounds,
@@ -36,11 +37,10 @@ export const RECOGNITION_TILE_LAYER = 'recognitions';
 export const ECOREGION_TILES_URL =
   'https://storage.googleapis.com/nature-watch-tiles/places/ecoregions/v1/ecoregions.pmtiles';
 
+export { PLACE_TYPE };
+
 /** Vector layer inside the ecoregions archive. */
 export const ECOREGION_TILE_LAYER = 'ecoregions';
-
-/** Place type of the conservation areas: the default list and the release notice. */
-export const PLACE_TYPE = 'conservation_area';
 
 /** Period of the cropland figures the profile shows. */
 export const CROPLAND_PERIOD_START = '2024-01-01';
@@ -127,6 +127,13 @@ export interface PlaceWindowQuery {
    * ecoregions (`places.id`). Every place when left out or empty.
    */
   ecoregionIds?: string[];
+  /** Keep only places in one of these countries, by code. */
+  countries?: string[];
+  /**
+   * Keep only conservation areas with one of these designations, additional
+   * designations included. Other place types are not narrowed.
+   */
+  designations?: string[];
   /** Keep only places with suggested photographs. Admins only. */
   photoSuggestions?: boolean;
   /** Keep only places whose boundary is in this review view. Admins only. */
@@ -232,6 +239,8 @@ function matchedArgs(query: Omit<PlaceWindowQuery, 'sort' | 'offset'>) {
     p_east: query.extent?.[2] ?? null,
     p_north: query.extent?.[3] ?? null,
     ...ecoregionArgs(query.ecoregionIds),
+    ...countryArgs(query.countries),
+    ...designationArgs(query.designations),
     ...photoArgs(query.photoSuggestions),
     ...reviewArgs(query.boundaryReview),
     ...overlapArgs(query.overlapReview),
@@ -245,6 +254,24 @@ function matchedArgs(query: Omit<PlaceWindowQuery, 'sort' | 'offset'>) {
  */
 function ecoregionArgs(ids: string[] | undefined) {
   return ids?.length ? { p_ecoregion_ids: ids } : {};
+}
+
+/**
+ * The country argument, only when countries are chosen.
+ * @param codes - Chosen country codes.
+ * @returns `p_iso3`, or nothing.
+ */
+function countryArgs(codes: string[] | undefined) {
+  return codes?.length ? { p_iso3: codes } : {};
+}
+
+/**
+ * The designation argument, only when designations are chosen.
+ * @param names - Chosen designations.
+ * @returns `p_designations`, or nothing.
+ */
+function designationArgs(names: string[] | undefined) {
+  return names?.length ? { p_designations: names } : {};
 }
 
 /**
@@ -494,6 +521,10 @@ export interface KeptIdsQuery {
   cropMin: number;
   cropMax: number;
   ecoregionIds: string[];
+  /** Keep only places in one of these countries, by code. */
+  countries?: string[];
+  /** Keep only conservation areas with one of these designations. */
+  designations?: string[];
   /** Keep only places with suggested photographs. Admins only. */
   photoSuggestions?: boolean;
   /** Keep only places whose boundary is in this review view. Admins only. */
@@ -520,6 +551,8 @@ export async function loadKeptPlaceIds(
     p_crop_min: query.cropMin,
     p_crop_max: query.cropMax,
     ...ecoregionArgs(query.ecoregionIds),
+    ...countryArgs(query.countries),
+    ...designationArgs(query.designations),
     ...photoArgs(query.photoSuggestions),
     ...reviewArgs(query.boundaryReview),
     ...overlapArgs(query.overlapReview),
@@ -557,21 +590,66 @@ export async function loadEcoregionNames(): Promise<EcoregionNamesResult> {
   return { status: 'ok', ecoregions: data as EcoregionName[] };
 }
 
+/** A designation the filter can choose. */
+export interface DesignationChoice {
+  name: string;
+  /** Listed conservation areas that have it, additional designations included. */
+  count: number;
+}
+
+/** Result of reading the designations the filter can choose. */
+export type DesignationChoicesResult =
+  | { status: 'ok'; designations: DesignationChoice[] }
+  | { status: 'unconfigured' }
+  | { status: 'error' };
+
+/**
+ * The designations of the listed conservation areas, most common first, for the
+ * Designation filter. Spellings that differ only in capitals are one.
+ * @param countries - Country codes. Every country when empty.
+ * @returns The designations, or why they could not be read.
+ */
+export async function loadDesignationChoices(
+  countries: string[]
+): Promise<DesignationChoicesResult> {
+  const supabase = placesClient();
+  if (!supabase) return { status: 'unconfigured' };
+  const { data, error } = await supabase
+    .rpc('filter_designations', countryArgs(countries))
+    .range(0, 999);
+  if (error || !Array.isArray(data)) return { status: 'error' };
+  return {
+    status: 'ok',
+    designations: (
+      data as { designation: string; place_count: number | string }[]
+    ).map(row => ({ name: row.designation, count: Number(row.place_count) })),
+  };
+}
+
 /**
  * Size range and histogram counts for the filter charts.
  * @param placeTypes - Stored place types. Conservation areas when left out.
- * @param ecoregionIds - Chosen ecoregions, when the filter has any.
+ * @param filter - The chosen ecoregions, countries, and designations.
+ * @param filter.ecoregionIds - Chosen ecoregions, when any apply.
+ * @param filter.countries - Chosen country codes, when any apply.
+ * @param filter.designations - Chosen designations, when any apply.
  * @returns The stored distribution, or why it could not be loaded.
  */
 export async function loadPilotPlaceFilterStats(
   placeTypes: string[] = [PLACE_TYPE],
-  ecoregionIds: string[] = []
+  filter: {
+    ecoregionIds?: string[];
+    countries?: string[];
+    designations?: string[];
+  } = {}
 ): Promise<PlaceFilterStatsResult> {
   const supabase = placesClient();
   if (!supabase) return { status: 'unconfigured' };
   const { data, error } = await supabase.rpc('place_filter_stats', {
     p_place_types: placeTypes,
-    ...ecoregionArgs(ecoregionIds),
+    ...ecoregionArgs(filter.ecoregionIds),
+    ...countryArgs(filter.countries),
+    ...designationArgs(filter.designations),
   });
   if (error || !data?.[0]) return { status: 'error' };
   const row = data[0] as {
@@ -1216,12 +1294,14 @@ export async function loadPlaceBounds(id: string): Promise<PlaceBoundsResult> {
 
 /**
  * West, south, east, north around the listed places of the given types that
- * the size and ecoregion filter keeps, so the map can fit them.
+ * the filter keeps, so the map can fit them.
  * @param query - The listed types and the applied filter.
  * @param query.placeTypes - Stored place types.
  * @param query.sizeMin - Smallest kept size, in km², or null.
  * @param query.sizeMax - Largest kept size, in km², or null.
  * @param query.ecoregionIds - Chosen ecoregions, when any apply.
+ * @param query.countries - Chosen country codes, when any apply.
+ * @param query.designations - Chosen designations, when any apply.
  * @param query.photoSuggestions - Keep only places with suggested photographs.
  * @param query.boundaryReview - Keep only places whose boundary is in this review view.
  * @param query.overlapReview - Keep only places with a proposed link of this kind.
@@ -1232,6 +1312,8 @@ export async function loadPlaceExtent(query: {
   sizeMin: number | null;
   sizeMax: number | null;
   ecoregionIds: string[];
+  countries?: string[];
+  designations?: string[];
   photoSuggestions?: boolean;
   boundaryReview?: BoundaryReviewView | null;
   overlapReview?: OverlapReviewView | null;
@@ -1243,6 +1325,8 @@ export async function loadPlaceExtent(query: {
     p_size_min: query.sizeMin,
     p_size_max: query.sizeMax,
     ...ecoregionArgs(query.ecoregionIds),
+    ...countryArgs(query.countries),
+    ...designationArgs(query.designations),
     ...photoArgs(query.photoSuggestions),
     ...reviewArgs(query.boundaryReview),
     ...overlapArgs(query.overlapReview),
