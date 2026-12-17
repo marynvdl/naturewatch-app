@@ -1,4 +1,4 @@
-import { placesClient } from '@/places/api';
+import { placesClient, type AreaRole } from '@/places/api';
 
 /** Reasons offered for withdrawing a place before any is in use. */
 export const WITHDRAWAL_PRESETS = [
@@ -55,6 +55,10 @@ export interface PlaceStatus {
   /** Null when the place is not flagged. */
   attentionReason: string | null;
   attentionNote: string | null;
+  /** Null when the place is not a conservation area. */
+  areaRole: AreaRole | null;
+  /** A unit that a confirmed overlap joins to another unit. */
+  onAnotherUnit: boolean;
 }
 
 export type PlaceStatusResult =
@@ -63,7 +67,45 @@ export type PlaceStatusResult =
   | { status: 'error'; message: string };
 
 /**
- * Read whether a place is withdrawn or flagged. Admins only.
+ * Whether a confirmed overlap joins a place to a published management unit, so
+ * that it can be an additional designation.
+ * @param supabase - The database.
+ * @param id - `places.id`.
+ * @returns False too when it could not be read: the button then stays away.
+ */
+async function overlapsUnit(
+  supabase: NonNullable<ReturnType<typeof placesClient>>,
+  id: string
+): Promise<boolean> {
+  const links = await supabase
+    .from('place_relationships')
+    .select('subject_place_id, object_place_id')
+    .eq('relationship_type_id', 'overlaps')
+    .eq('status', 'confirmed')
+    .is('retired_at', null)
+    .or(`subject_place_id.eq.${id},object_place_id.eq.${id}`)
+    .limit(150);
+  const others = (
+    (links.data ?? []) as {
+      subject_place_id: string;
+      object_place_id: string;
+    }[]
+  ).map(row =>
+    row.subject_place_id === id ? row.object_place_id : row.subject_place_id
+  );
+  if (!others.length) return false;
+  const units = await supabase
+    .from('places')
+    .select('id')
+    .in('id', others)
+    .eq('publication_status', 'published')
+    .eq('area_role', 'management_unit')
+    .limit(1);
+  return (units.data ?? []).length > 0;
+}
+
+/**
+ * Read whether a place is withdrawn or flagged, and an area's role. Admins only.
  * @param id - `places.id`.
  * @returns The place's status, or why it could not be read.
  */
@@ -73,7 +115,9 @@ export async function loadPlaceStatus(id: string): Promise<PlaceStatusResult> {
   const [place, flag] = await Promise.all([
     supabase
       .from('places')
-      .select('publication_status, withdrawal_reason, withdrawal_note')
+      .select(
+        'publication_status, withdrawal_reason, withdrawal_note, area_role'
+      )
       .eq('id', id)
       .maybeSingle(),
     supabase
@@ -90,6 +134,7 @@ export async function loadPlaceStatus(id: string): Promise<PlaceStatusResult> {
     publication_status: string;
     withdrawal_reason: string | null;
     withdrawal_note: string | null;
+    area_role: AreaRole | null;
   };
   const attention = flag.data as {
     reason: string;
@@ -103,12 +148,32 @@ export async function loadPlaceStatus(id: string): Promise<PlaceStatusResult> {
       withdrawalNote: row.withdrawal_note,
       attentionReason: attention?.reason ?? null,
       attentionNote: attention?.note ?? null,
+      areaRole: row.area_role,
+      onAnotherUnit:
+        row.area_role === 'management_unit' &&
+        (await overlapsUnit(supabase, id)),
     },
   };
 }
 
 /** The result of a change: null when saved, or an error message. */
 type SaveResult = Promise<string | null>;
+
+/**
+ * Make an area a management unit or an additional designation.
+ * @param id - `places.id`.
+ * @param role - The new role.
+ * @returns Null when saved, or an error message.
+ */
+export async function setAreaRole(id: string, role: AreaRole): SaveResult {
+  const supabase = placesClient();
+  if (!supabase) return 'The database is not configured.';
+  const { error } = await supabase.rpc('set_area_role', {
+    p_place_id: id,
+    p_role: role,
+  });
+  return error ? error.message : null;
+}
 
 /**
  * Withdraw a place with a reason, or restore it with a null reason.

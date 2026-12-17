@@ -18,6 +18,8 @@ const props = defineProps<{
   placeTypeId?: string | null;
   /** Address of the place's main photograph. A placeholder shows without it. */
   photo?: string | null;
+  /** The place's designation, shown in place of its type. */
+  designation?: string | null;
   /** A tag after the area, such as how many photographs are suggested. */
   note?: string | null;
   /** Position in a numbered list, shown on the thumbnail's corner. */
@@ -66,9 +68,12 @@ const country = computed(() => countryName(props.iso3));
           v-if="placeTypeId !== undefined"
           class="place-card-type"
           :style="{ '--type-colour': placeTypeColour(placeTypeId) }"
+          :title="designation ?? undefined"
         >
           <span class="place-card-type-dot" aria-hidden="true" />
-          {{ placeTypeLabel(placeTypeId) }}
+          <span class="place-card-type-text">
+            {{ designation ?? placeTypeLabel(placeTypeId) }}
+          </span>
         </span>
         <span v-if="country" class="place-card-country" :title="country">
           {{ country }}
@@ -205,9 +210,16 @@ const country = computed(() => countryName(props.iso3));
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
+  max-width: 100%;
+}
+
+.place-card-type-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .place-card-type-dot {
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;

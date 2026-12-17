@@ -18,6 +18,8 @@ import PlaceStatusEditor from '@/components/PlaceStatusEditor.vue';
 import useAuthStore from '@/store/AuthStore';
 import usePlacesStore from '@/store/PlacesStore';
 import {
+  DESIGNATIONS_LABEL,
+  DESIGNATION_OF_LABEL,
   PLACE_TYPE,
   applyCuration,
   curatePlace,
@@ -102,6 +104,8 @@ const recognitions = ref<PlaceRecognition[]>([]);
 const related = ref<PlaceLink[]>([]);
 /** Whether the related places have been read. */
 const relatedStatus = ref<'loading' | 'ok' | 'error'>('loading');
+/** The Related groups whose cards show the designation in place of the type. */
+const DESIGNATION_GROUPS = [DESIGNATIONS_LABEL, DESIGNATION_OF_LABEL];
 /** Cards shown at once in each group of the Related tab. */
 const RELATED_STEP = 20;
 /** Cards shown in each group, by its label. */
@@ -364,6 +368,14 @@ function onLinksChanged() {
   if (!place.value) return;
   void loadLinked(place.value.id, place.value.placeTypeId);
   void loadStatus();
+}
+
+/** The status changed in edit mode. Another role moves links between groups. */
+function onStatusChanged(next: PlaceStatus) {
+  const role = placeStatus.value?.areaRole;
+  placeStatus.value = next;
+  if (place.value && next.areaRole !== role)
+    void loadLinked(place.value.id, place.value.placeTypeId);
 }
 
 watch(() => props.placeId, load, { immediate: true });
@@ -679,7 +691,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
             v-else-if="activeTab === 'status' && placeStatus"
             :place-id="place.id"
             :place-status="placeStatus"
-            @changed="next => (placeStatus = next)"
+            @changed="onStatusChanged"
           />
           <p v-else-if="activeTab === 'status'" class="place-note">
             Loading the status.
@@ -732,6 +744,11 @@ function onTabKey(event: KeyboardEvent, index: number) {
                       :iso3="link.otherIso3"
                       :area-km2="link.otherAreaKm2"
                       :place-type-id="link.otherTypeId"
+                      :designation="
+                        DESIGNATION_GROUPS.includes(group.label)
+                          ? link.otherDesignation
+                          : null
+                      "
                       :photo="mainPhotoOf(link.otherId)"
                       @click="$emit('open', link.otherId)"
                       @highlight="on => $emit('highlight', link.otherId, on)"

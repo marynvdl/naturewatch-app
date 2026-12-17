@@ -10,7 +10,13 @@ import { placesClient } from '@/places/api';
 /** The places list's link review views: a kind of proposed link. */
 export type OverlapReviewView = 'recognises' | 'overlaps';
 /** A decision an admin gives a link. */
-export type OverlapDecision = 'keep' | 'not_related' | 'same_place' | 'undo';
+export type OverlapDecision =
+  | 'keep'
+  | 'not_related'
+  | 'same_place'
+  | 'replaced'
+  | 'additional_designation'
+  | 'undo';
 
 /** The filter's views, in the order they show. */
 export const OVERLAP_VIEWS: { id: OverlapReviewView; label: string }[] = [
@@ -21,21 +27,22 @@ export const OVERLAP_VIEWS: { id: OverlapReviewView; label: string }[] = [
 /**
  * Give a link one decision.
  * @param linkId - `place_relationships.id`.
- * @param decision - Keep it, not related, same place, or back to review.
- * @param hidePlaceId - For same place: the place hidden from the map.
+ * @param decision - What was decided, or back to review.
+ * @param aboutPlaceId - The end the decision is about: the one that is hidden, or
+ * becomes an additional designation. Null for the other decisions.
  * @returns Null when it was stored, or why it was not.
  */
 export async function reviewOverlap(
   linkId: string,
   decision: OverlapDecision,
-  hidePlaceId: string | null = null
+  aboutPlaceId: string | null = null
 ): Promise<string | null> {
   const supabase = placesClient();
   if (!supabase) return 'The database is not configured.';
   const { error } = await supabase.rpc('review_overlap', {
     p_link_id: linkId,
     p_decision: decision,
-    p_hide_place_id: hidePlaceId,
+    p_hide_place_id: aboutPlaceId,
   });
   return error ? error.message : null;
 }

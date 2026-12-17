@@ -3,6 +3,7 @@ import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import PlaceProfileComponent from '@/components/PlaceProfileComponent.vue';
 import {
+  groupByRelationship,
   curatePlace,
   loadPilotPlace,
   loadPlaceCuration,
@@ -40,6 +41,8 @@ vi.mock('@/places/api', async importOriginal => {
     LINK_CHOICES: actual.LINK_CHOICES,
     linkLabel: actual.linkLabel,
     groupByRelationship: actual.groupByRelationship,
+    DESIGNATIONS_LABEL: actual.DESIGNATIONS_LABEL,
+    DESIGNATION_OF_LABEL: actual.DESIGNATION_OF_LABEL,
     largestFirst: actual.largestFirst,
     applyCuration: actual.applyCuration,
     curatePlace: vi.fn(),
@@ -54,6 +57,7 @@ vi.mock('@/places/api', async importOriginal => {
     searchPlaces: vi.fn(),
     setPlaceRelationship: vi.fn(),
     loadWithdrawnPlaceIds: vi.fn().mockResolvedValue({ status: 'ok', ids: [] }),
+    loadDesignationIds: vi.fn().mockResolvedValue({ status: 'ok', ids: [] }),
   };
 });
 
@@ -435,6 +439,9 @@ describe('Place profile', () => {
         otherTypeId: 'biosphere_reserve',
         otherIso3: 'ZAF',
         otherAreaKm2: 26000,
+        otherDesignation: null,
+        otherRole: null,
+        ownRole: 'management_unit',
         origin: 'derived',
         status: 'proposed',
         coverage: 0.62,
@@ -857,7 +864,7 @@ describe('Place profile', () => {
       expect(wrapper.find('.links-more').exists()).toBe(false);
     });
 
-    it('offers Same place only on an overlap between two conservation areas, with both shares', async () => {
+    it('offers the decisions about the place only on an overlap between two conservation areas, with both shares', async () => {
       vi.mocked(loadPlaceLinks).mockResolvedValue({
         status: 'ok',
         links: [
@@ -887,8 +894,10 @@ describe('Place profile', () => {
           .map(button => button.text());
       expect(actions('pair')).toEqual([
         'Keep link',
-        'Not related',
+        'Additional designation',
+        'Replaced by this place, hide it',
         'Same place, hide it',
+        'Not related',
       ]);
       expect(actions('mixed')).toEqual(['Keep link', 'Not related']);
       expect(wrapper.get('[data-link="pair"] .links-note').text()).toBe(
@@ -908,6 +917,105 @@ describe('Place profile', () => {
       expect(reviewOverlap).toHaveBeenCalledWith('pair', 'same_place', parkId);
       expect(loadWithdrawn).toHaveBeenCalled();
       expect(places.adminListVersion).toBe(version + 1);
+    });
+
+    it('makes the place on the card an additional designation, or replaced', async () => {
+      const pair = link({
+        id: 'pair',
+        typeId: 'overlaps',
+        otherId: parkId,
+        otherTypeId: 'conservation_area',
+        otherRole: 'management_unit',
+      });
+      vi.mocked(loadPlaceLinks).mockResolvedValue({
+        status: 'ok',
+        links: [pair],
+      });
+      const wrapper = await openLinks();
+      const loadDesignations = vi
+        .spyOn(usePlacesStore(), 'loadDesignations')
+        .mockResolvedValue();
+      for (const label of [
+        'Additional designation',
+        'Replaced by this place, hide it',
+      ]) {
+        const button = wrapper
+          .findAll('.links-actions button')
+          .find(item => item.text() === label);
+        await button!.trigger('click');
+        await flushPromises();
+      }
+      expect(vi.mocked(reviewOverlap).mock.calls).toEqual([
+        ['pair', 'additional_designation', parkId],
+        ['pair', 'replaced', parkId],
+      ]);
+      expect(loadDesignations).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not put a place on one that is an additional designation itself', async () => {
+      vi.mocked(loadPlaceLinks).mockResolvedValue({
+        status: 'ok',
+        links: [
+          link({
+            typeId: 'overlaps',
+            otherTypeId: 'conservation_area',
+            otherRole: 'management_unit',
+            ownRole: 'additional_designation',
+          }),
+        ],
+      });
+      const wrapper = await openLinks();
+      expect(
+        wrapper.findAll('.links-actions button').map(item => item.text())
+      ).toEqual(['Keep link', 'Same place, hide it', 'Not related']);
+    });
+
+    it('lists additional designations in a group of their own, with the designation', async () => {
+      const designation = link({
+        id: 'd',
+        typeId: 'overlaps',
+        otherName: 'Pafuri',
+        otherTypeId: 'conservation_area',
+        otherDesignation: 'Nature Reserve',
+        otherRole: 'additional_designation',
+        status: 'confirmed',
+      });
+      const overlap = link({
+        id: 'u',
+        typeId: 'overlaps',
+        otherId: parkId,
+        otherName: 'Sabi Sand',
+        otherTypeId: 'conservation_area',
+        otherDesignation: 'Game Reserve',
+        otherRole: 'management_unit',
+        status: 'confirmed',
+      });
+      vi.mocked(loadRelatedPlaces).mockResolvedValue({
+        status: 'ok',
+        links: [designation, overlap],
+      });
+      const wrapper = await mountProfile(kruger);
+      await openTab(wrapper, 'Related');
+      await flushPromises();
+      const groups = wrapper.findAll('.place-related-group');
+      expect(groups.map(group => group.attributes('aria-label'))).toEqual([
+        'Additional designations',
+        'Overlaps',
+      ]);
+      expect(groups[0].text()).toContain('Nature Reserve');
+      expect(groups[1].text()).not.toContain('Game Reserve');
+    });
+
+    it('names the unit of an additional designation', () => {
+      const unit = link({
+        typeId: 'overlaps',
+        otherRole: 'management_unit',
+        ownRole: 'additional_designation',
+        status: 'confirmed',
+      });
+      expect(groupByRelationship([unit]).map(group => group.label)).toEqual([
+        'Additional designation of',
+      ]);
     });
 
     it('decides proposed links, and sets reviewed ones with the stored subject and object', async () => {
@@ -1610,6 +1718,8 @@ describe('Place profile', () => {
         withdrawalNote: null,
         attentionReason: 'Possible duplicate',
         attentionNote: null,
+        areaRole: 'management_unit',
+        onAnotherUnit: false,
       },
     });
     const auth = useAuthStore();

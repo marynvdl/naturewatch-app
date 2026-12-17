@@ -38,7 +38,7 @@ With the user, 17 December 2026: the model in record 25. These follow from it an
   | Same place, hide it | As today |
   | Not related | As today |
 
-- **Search finds an additional designation, and browsing does not.** The list leaves them out while the search box is empty. With a search, they are in the results, the count, and the charts. An admin's review filters also keep them, so every proposed link can be reached.
+- **Search finds an additional designation, and browsing does not.** The list leaves them out while the search box is empty. With a search, they are in the results and the count. The filter charts take no search, so they always leave them out. An admin's review filters also keep them, so every proposed link can be reached.
 - **Both profiles show the link on Related**, in groups of their own: **Additional designations** on the unit, and **Additional designation of** on the other. Their cards show the designation.
 - **Opening an additional designation draws its outline**, and an open Related tab draws the ones it lists.
 
@@ -57,10 +57,10 @@ With the user, 17 December 2026: the model in record 25. These follow from it an
 2. **Map.** `PlacesStore` holds the ids, read once per page load and again after a decision. `usePlaceBoundaries` leaves them out of the list's places only, so a Related set, a hover, and a selection still draw.
 3. **Related tab.** The two groups in `api.ts` (`groupByRelationship`), for view and edit mode. `PlaceCard` takes an optional designation, used in these groups. The new buttons in `PlaceLinksEditor.vue`.
 4. **Status tab.** For a conservation area, one line gives its role. An additional designation has **Make it a management unit**. A unit with a confirmed overlap to another unit has **Make it an additional designation**. Other units have no button.
-5. **No-type search.** `loadPlaceSearchWindow` follows the same rule when its search is empty.
+5. **The open list.** An area made an additional designation leaves it at once. The no-type search needs no change: it runs only with text in the box.
 6. **Tests.**
    - **pytest**, in `test_area_roles_local.py`: the backfill and the trigger, each decision and its undo, undo with a second unit, each refusal, a non-admin, a visitor's list and search, the review filters, and `listed_places` unchanged. Run the existing overlap, cleanup, relationship and merge tests.
-   - **vitest**: the buttons, the groups, the Status line, the map filter with a Related set, and the empty search.
+   - **vitest**: the buttons, the groups, the Status line, the map filter with a Related set, and the open list.
    - The catalog suite, the full vitest suite, `npm run type-check`, and `npm run lint`.
 7. **Browser check** on the local stack, wide and narrow, with Dartmoor, North Dartmoor, South Dartmoor, and one standalone SSSI copied read-only from hosted and removed afterwards.
    - Make North Dartmoor an additional designation. It leaves the map and list, search finds it, and Dartmoor's Related tab lists it and draws it.

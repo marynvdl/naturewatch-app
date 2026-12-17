@@ -658,6 +658,21 @@ watch(
 );
 
 /**
+ * An area made an additional designation leaves the list at once, unless a
+ * search or an admin's review filter keeps it. The list does not move.
+ */
+watch(
+  () => placesStore.designationIds,
+  ids => {
+    if (needle.value || adminFilterMode.value || !ids.length) return;
+    const gone = new Set(ids);
+    const kept = places.value.filter(place => !gone.has(place.id));
+    matchTotal.value -= places.value.length - kept.length;
+    places.value = kept;
+  }
+);
+
+/**
  * After a boundary is reviewed, read the reviews again. A place that left the
  * chosen view leaves the list. An open place stays open.
  */

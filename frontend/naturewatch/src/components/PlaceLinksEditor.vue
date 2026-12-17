@@ -15,6 +15,8 @@ import PlaceCard from '@/components/PlaceCard.vue';
 import { Button } from '@/components/ui/button';
 import {
   LINK_CHOICES,
+  DESIGNATIONS_LABEL,
+  DESIGNATION_OF_LABEL,
   groupByRelationship,
   largestFirst,
   linkLabel,
@@ -72,16 +74,40 @@ type LinkAction =
   | { kind: 'status'; status: LinkStatus; label: string }
   | { kind: 'decision'; decision: OverlapDecision; label: string };
 
-/** The decisions on a proposed link, in order. */
-const PROPOSED: LinkAction[] = [
-  { kind: 'decision', decision: 'keep', label: 'Keep link' },
-  { kind: 'decision', decision: 'not_related', label: 'Not related' },
-];
+const KEEP: LinkAction = {
+  kind: 'decision',
+  decision: 'keep',
+  label: 'Keep link',
+};
+const NOT_RELATED: LinkAction = {
+  kind: 'decision',
+  decision: 'not_related',
+  label: 'Not related',
+};
 const SAME_PLACE: LinkAction = {
   kind: 'decision',
   decision: 'same_place',
   label: 'Same place, hide it',
 };
+/** Decisions about the place on the card, while this place is a unit. */
+const ON_THIS_UNIT: LinkAction[] = [
+  {
+    kind: 'decision',
+    decision: 'additional_designation',
+    label: 'Additional designation',
+  },
+  {
+    kind: 'decision',
+    decision: 'replaced',
+    label: 'Replaced by this place, hide it',
+  },
+];
+/** The decisions about the place on the card, not the link alone. */
+const ABOUT_CARD: OverlapDecision[] = [
+  'same_place',
+  'replaced',
+  'additional_designation',
+];
 const BACK_TO_REVIEW: LinkAction = {
   kind: 'decision',
   decision: 'undo',
@@ -152,6 +178,11 @@ const grouped = computed<LinkGroup[]>(() => {
     byStatus('retired', 'Retired'),
   ].filter(group => group.links.length > 0);
 });
+
+/** Whether a group's cards show the designation in place of the type. */
+function isDesignationGroup(group: LinkGroup): boolean {
+  return [DESIGNATIONS_LABEL, DESIGNATION_OF_LABEL].includes(group.label);
+}
 
 /**
  * Cards shown in one group.
@@ -225,9 +256,9 @@ function ends(outward: boolean, otherId: string): [string, string] {
 }
 
 /**
- * The buttons under a card. A proposed link gets the decisions, with Same
- * place for an overlap between two conservation areas. A reviewed derived link
- * can go back to review.
+ * The buttons under a card. A proposed link gets the decisions, with those
+ * about the place on the card for an overlap between two conservation areas. A
+ * reviewed derived link can go back to review.
  */
 function actionsOf(link: PlaceLink): LinkAction[] {
   if (link.status === 'proposed') {
@@ -235,7 +266,9 @@ function actionsOf(link: PlaceLink): LinkAction[] {
       link.typeId === 'overlaps' &&
       props.placeTypeId === CONSERVATION_AREA &&
       link.otherTypeId === CONSERVATION_AREA;
-    return same ? [...PROPOSED, SAME_PLACE] : PROPOSED;
+    if (!same) return [KEEP, NOT_RELATED];
+    const onUnit = link.ownRole === 'management_unit' ? ON_THIS_UNIT : [];
+    return [KEEP, ...onUnit, SAME_PLACE, NOT_RELATED];
   }
   const actions: LinkAction[] = ACTIONS[link.status].map(action => ({
     kind: 'status',
@@ -269,12 +302,17 @@ function fail(link: PlaceLink, message: string) {
   linkError.value = { id: link.id, message };
 }
 
-/** The links changed: read them again, and tell the list and the map. */
-async function changed(hidden: boolean) {
+/**
+ * The links changed: read them again, and tell the list and the map.
+ * @param areas - An area was hidden, shown, or given another role.
+ */
+async function changed(areas: boolean) {
   await load();
   emit('changed');
   placesStore.adminListVersion += 1;
-  if (hidden) void placesStore.loadWithdrawn();
+  if (!areas) return;
+  void placesStore.loadWithdrawn();
+  void placesStore.loadDesignations();
 }
 
 /** Confirm, reject, or retire one link, then read the links again. */
@@ -297,8 +335,8 @@ async function review(link: PlaceLink, next: LinkStatus) {
 }
 
 /**
- * Keep a proposed link, mark it not related, hide the place on the card as
- * the same place, or put a reviewed link back to review.
+ * Keep a proposed link, mark it not related, hide the place on the card or
+ * make it an additional designation, or put a reviewed link back to review.
  */
 async function decide(link: PlaceLink, decision: OverlapDecision) {
   busyId.value = link.id;
@@ -306,14 +344,14 @@ async function decide(link: PlaceLink, decision: OverlapDecision) {
   const message = await reviewOverlap(
     link.id,
     decision,
-    decision === 'same_place' ? link.otherId : null
+    ABOUT_CARD.includes(decision) ? link.otherId : null
   );
   busyId.value = null;
   if (message) {
     fail(link, message);
     return;
   }
-  await changed(decision === 'same_place' || decision === 'undo');
+  await changed(decision === 'undo' || ABOUT_CARD.includes(decision));
 }
 
 /** Search for places a short while after typing stops. */
@@ -515,6 +553,9 @@ onBeforeUnmount(() => {
             :iso3="link.otherIso3"
             :area-km2="link.otherAreaKm2"
             :place-type-id="link.otherTypeId"
+            :designation="
+              isDesignationGroup(group) ? link.otherDesignation : null
+            "
             :photo="mainPhotoOf(link.otherId)"
             @click="emit('open', link.otherId)"
             @highlight="on => emit('highlight', link.otherId, on)"

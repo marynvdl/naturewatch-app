@@ -72,6 +72,7 @@ vi.mock('@/places/images', () => ({
 
 vi.mock('@/places/api', () => ({
   loadWithdrawnPlaceIds: vi.fn(async () => ({ status: 'ok', ids: [] })),
+  loadDesignationIds: vi.fn(async () => ({ status: 'ok', ids: [] })),
   loadPilotPlaceWindow: vi.fn(),
   loadPlaceSearchWindow: vi.fn(),
   loadPilotPlaceWindowCount: vi.fn(),
@@ -820,6 +821,28 @@ describe('Places panel', () => {
       expect.any(AbortSignal)
     );
     expect(loadPlaceRelease).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops an area made an additional designation, but not from a search', async () => {
+    const wrapper = mountPlaces(true);
+    await typeButton(wrapper, 'Conservation areas').trigger('click');
+    await flushPromises();
+    const store = usePlacesStore();
+    const names = () =>
+      wrapper.findAll('.place-card-name').map(item => item.text());
+
+    await wrapper.get('input[type="search"]').setValue('park');
+    await flushPromises();
+    store.designationIds = [places[0].id];
+    await flushPromises();
+    expect(names()).toHaveLength(2);
+
+    await wrapper.get('input[type="search"]').setValue('');
+    await flushPromises();
+    store.designationIds = [places[1].id];
+    await flushPromises();
+    expect(names()).toEqual(['Addo Elephant National Park']);
+    expect(wrapper.get('.places-count').text()).toBe('1 place');
   });
 
   it('sorts and filters the conservation areas', async () => {
