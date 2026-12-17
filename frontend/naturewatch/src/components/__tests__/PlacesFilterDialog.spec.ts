@@ -7,7 +7,10 @@ import {
 } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import PlacesFilterDialog from '@/components/PlacesFilterDialog.vue';
-import { loadPilotPlaceWindowCount } from '@/places/api';
+import {
+  loadDesignationChoices,
+  loadPilotPlaceWindowCount,
+} from '@/places/api';
 import {
   CROPLAND_FULL,
   filterPlaces,
@@ -19,6 +22,18 @@ import useAuthStore from '@/store/AuthStore';
 vi.mock('@/places/api', () => ({
   loadPilotPlaceWindowCount: vi.fn(),
   loadKeptPlaceIds: vi.fn(async () => ({ status: 'ok', ids: [] })),
+  loadDesignationChoices: vi.fn(async (countries: string[]) => ({
+    status: 'ok',
+    designations: countries.length
+      ? [
+          { name: 'Site of Special Scientific Interest', count: 287 },
+          { name: 'National Park', count: 15 },
+        ]
+      : [
+          { name: 'National Park', count: 2126 },
+          { name: 'Site of Special Scientific Interest', count: 287 },
+        ],
+  })),
   loadEcoregionNames: vi.fn(async () => ({
     status: 'ok',
     ecoregions: [
@@ -300,7 +315,7 @@ describe('Places filter dialog', () => {
 
   it('discards the draft when closed, and clears it from Clear all', async () => {
     const store = usePlacesStore();
-    store.applyFilter([2000, 3000]);
+    store.applyFilter({ size: [2000, 3000] });
     const dialog = await mountDialog();
 
     expect(button('Show 0 places').exists()).toBe(true);
@@ -326,7 +341,7 @@ describe('Places filter dialog', () => {
 
     await input.setValue('zambez');
     await flushPromises();
-    const items = body().findAll('.ecoregions-item');
+    const items = body().findAll('.choice-item');
     expect(items.map(item => item.text())).toEqual([
       'Zambezian Baikiaea woodlands',
       'Zambezian mopane woodlands',
@@ -335,12 +350,12 @@ describe('Places filter dialog', () => {
     await flushPromises();
     await input.setValue('kalahari');
     await flushPromises();
-    await body().get('.ecoregions-item').trigger('click');
+    await body().get('.choice-item').trigger('click');
     await flushPromises();
 
     expect(
       body()
-        .findAll('.ecoregions-chip')
+        .findAll('.choice-chip')
         .map(chip => chip.text())
     ).toEqual(['Zambezian mopane woodlands', 'Kalahari xeric savanna']);
     expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
@@ -363,17 +378,110 @@ describe('Places filter dialog', () => {
     expect(store.filtering).toBe(true);
   });
 
-  it('clears the ecoregions from Clear all', async () => {
+  it('chooses a country, then one of its designations, and applies both', async () => {
     const store = usePlacesStore();
-    store.applyFilter(
-      [null, null],
-      [{ id: 'e1', name: 'Zambezian mopane woodlands' }]
-    );
+    store.listTypes = ['conservation_area'];
     await mountDialog(['conservation_area']);
-    expect(body().findAll('.ecoregions-chip')).toHaveLength(1);
+    const field = (name: string) =>
+      body().get<HTMLInputElement>(
+        `input[aria-labelledby="filter-${name}-title"]`
+      );
+    const items = () =>
+      body()
+        .findAll('.choice-item')
+        .map(item => item.findAll('span').map(span => span.text()));
+
+    // With no country, the designations wait for typing.
+    await field('designation').trigger('focus');
+    await flushPromises();
+    expect(items()).toEqual([]);
+    await field('designation').setValue('national');
+    await flushPromises();
+    expect(items()).toEqual([['National Park', '2,126']]);
+    await field('designation').setValue('');
+
+    await field('country').setValue('united k');
+    await flushPromises();
+    await body().get('.choice-item').trigger('click');
+    await flushPromises();
+    expect(loadDesignationChoices).toHaveBeenLastCalledWith(['GBR']);
+    expect(items()).toEqual([
+      ['Site of Special Scientific Interest', '287'],
+      ['National Park', '15'],
+    ]);
+    await body().get('.choice-item').trigger('click');
+    await flushPromises();
+    expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        countries: ['GBR'],
+        designations: ['Site of Special Scientific Interest'],
+      })
+    );
+    expect(store.filtering).toBe(false);
+
+    await button('Show 2 places').trigger('click');
+    expect(store.countriesKept).toEqual(['GBR']);
+    expect(store.designationsKept).toEqual([
+      'Site of Special Scientific Interest',
+    ]);
+    wrapper?.unmount();
+
+    await mountDialog(['conservation_area']);
+    expect(body().findAll('.choice-chip')).toHaveLength(2);
     await button('Clear all').trigger('click');
     await flushPromises();
-    expect(body().findAll('.ecoregions-chip')).toHaveLength(0);
+    expect(body().findAll('.choice-chip')).toHaveLength(0);
+    await button('Show 2 places').trigger('click');
+    expect(store.countriesKept).toEqual([]);
+    expect(store.designationsKept).toEqual([]);
+  });
+
+  it('closes the suggestions on Escape, and opens them again on a click', async () => {
+    usePlacesStore().applyFilter({ countries: ['GBR'] });
+    const dialog = await mountDialog(['conservation_area']);
+    const input = body().get(
+      'input[aria-labelledby="filter-designation-title"]'
+    );
+    await input.trigger('focus');
+    await flushPromises();
+    expect(body().findAll('.choice-item')).toHaveLength(2);
+    await input.trigger('keydown', { key: 'Escape' });
+    await flushPromises();
+    expect(body().findAll('.choice-item')).toHaveLength(0);
+    expect(dialog.props('open')).toBe(true);
+    await input.trigger('click');
+    await flushPromises();
+    expect(body().findAll('.choice-item')).toHaveLength(2);
+  });
+
+  it('has no Designation field for a recognition, and keeps the chosen ones', async () => {
+    const store = usePlacesStore();
+    store.applyFilter({ countries: ['GBR'], designations: ['National Park'] });
+    await mountDialog(['ramsar_site']);
+    expect(
+      body().find('input[aria-labelledby="filter-country-title"]').exists()
+    ).toBe(true);
+    expect(
+      body().find('input[aria-labelledby="filter-designation-title"]').exists()
+    ).toBe(false);
+    expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
+      expect.objectContaining({ countries: ['GBR'], designations: [] })
+    );
+    await button('Show 2 places').trigger('click');
+    expect(store.designationsKept).toEqual(['National Park']);
+  });
+
+  it('clears the ecoregions from Clear all', async () => {
+    const store = usePlacesStore();
+    store.applyFilter({
+      size: [null, null],
+      ecoregions: [{ id: 'e1', name: 'Zambezian mopane woodlands' }],
+    });
+    await mountDialog(['conservation_area']);
+    expect(body().findAll('.choice-chip')).toHaveLength(1);
+    await button('Clear all').trigger('click');
+    await flushPromises();
+    expect(body().findAll('.choice-chip')).toHaveLength(0);
     await button('Show 2 places').trigger('click');
     expect(store.ecoregionsKept).toEqual([]);
   });
@@ -381,7 +489,7 @@ describe('Places filter dialog', () => {
   it('has no Ecoregion field for Ecoregions, and keeps the chosen ones', async () => {
     const store = usePlacesStore();
     const chosen = [{ id: 'e1', name: 'Zambezian mopane woodlands' }];
-    store.applyFilter([null, null], chosen);
+    store.applyFilter({ size: [null, null], ecoregions: chosen });
     await mountDialog(['ecoregion']);
     expect(
       body().find('input[aria-labelledby="filter-ecoregion-title"]').exists()

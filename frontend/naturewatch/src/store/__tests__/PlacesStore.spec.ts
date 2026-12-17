@@ -27,7 +27,7 @@ describe('Places store, Ecoregion filter', () => {
   it('reads the linked places of the listed types for the map', async () => {
     const store = usePlacesStore();
     store.listTypes = ['conservation_area', 'ramsar_site'];
-    store.applyFilter([100, null], [savanna, desert]);
+    store.applyFilter({ size: [100, null], ecoregions: [savanna, desert] });
     await flushPromises();
 
     expect(store.ecoregionIds).toEqual(['e1', 'e2']);
@@ -39,6 +39,8 @@ describe('Places store, Ecoregion filter', () => {
       cropMin: CROPLAND_FULL[0],
       cropMax: CROPLAND_FULL[1],
       ecoregionIds: ['e1', 'e2'],
+      countries: [],
+      designations: [],
       photoSuggestions: false,
       boundaryReview: null,
       overlapReview: null,
@@ -46,7 +48,7 @@ describe('Places store, Ecoregion filter', () => {
     expect(store.keptPlaceIds).toEqual(['park-in-e1', 'park-in-e2']);
 
     // A size alone keeps the chosen ecoregions
-    store.applyFilter([null, null]);
+    store.applyFilter({ size: [null, null] });
     await flushPromises();
     expect(store.ecoregionsKept).toEqual([savanna, desert]);
     expect(loadKeptPlaceIds).toHaveBeenCalledTimes(1);
@@ -55,7 +57,7 @@ describe('Places store, Ecoregion filter', () => {
   it('does not apply to Ecoregions or with no type, and keeps the choice', async () => {
     const store = usePlacesStore();
     store.listTypes = ['conservation_area'];
-    store.applyFilter([null, null], [savanna]);
+    store.applyFilter({ size: [null, null], ecoregions: [savanna] });
     await flushPromises();
     expect(store.keptPlaceIds).toEqual(['park-in-e1']);
 
@@ -81,7 +83,7 @@ describe('Places store, Ecoregion filter', () => {
       status: 'ok',
       ids: ['park-with-photos'],
     });
-    store.applyFilter([null, null], [], true);
+    store.applyFilter({ size: [null, null], ecoregions: [], photos: true });
     await flushPromises();
     expect(store.filtering).toBe(true);
     expect(loadKeptPlaceIds).toHaveBeenLastCalledWith(
@@ -113,7 +115,12 @@ describe('Places store, Ecoregion filter', () => {
       status: 'ok',
       ids: ['park-to-fix'],
     });
-    store.applyFilter([null, null], [], false, 'needs_fixing');
+    store.applyFilter({
+      size: [null, null],
+      ecoregions: [],
+      photos: false,
+      review: 'needs_fixing',
+    });
     await flushPromises();
     expect(store.filtering).toBe(true);
     expect(loadKeptPlaceIds).toHaveBeenLastCalledWith(
@@ -127,10 +134,58 @@ describe('Places store, Ecoregion filter', () => {
     expect(store.keptPlaceIds).toBeNull();
   });
 
+  it('applies countries to every type but Ecoregions, and designations to Conservation areas', async () => {
+    const store = usePlacesStore();
+    vi.mocked(loadKeptPlaceIds).mockResolvedValue({
+      status: 'ok',
+      ids: ['sssi'],
+    });
+    store.listTypes = ['conservation_area'];
+    store.applyFilter({ countries: ['GBR'], designations: ['National Park'] });
+    await flushPromises();
+    expect(store.filtering).toBe(true);
+    expect(store.keptPlaceIds).toEqual(['sssi']);
+    expect(loadKeptPlaceIds).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        countries: ['GBR'],
+        designations: ['National Park'],
+      })
+    );
+
+    // Kept across types. The designation applies to conservation areas only.
+    store.listTypes = ['ramsar_site'];
+    await flushPromises();
+    expect(store.countryCodes).toEqual(['GBR']);
+    expect(store.designationNames).toEqual([]);
+    expect(store.designationsKept).toEqual(['National Park']);
+
+    store.listTypes = ['ecoregion'];
+    await flushPromises();
+    expect(store.countryCodes).toEqual([]);
+    expect(store.keptPlaceIds).toBeNull();
+    expect(store.filtering).toBe(false);
+
+    store.listTypes = ['conservation_area'];
+    await flushPromises();
+    expect(store.designationNames).toEqual(['National Park']);
+
+    // A changed role reads the kept places again.
+    vi.mocked(loadKeptPlaceIds).mockClear();
+    store.designationIds = ['sssi'];
+    await flushPromises();
+    expect(loadKeptPlaceIds).toHaveBeenCalledTimes(1);
+
+    store.clearFilter();
+    await flushPromises();
+    expect(store.countriesKept).toEqual([]);
+    expect(store.designationsKept).toEqual([]);
+    expect(store.keptPlaceIds).toBeNull();
+  });
+
   it('clears the ecoregions with the rest of the filter', async () => {
     const store = usePlacesStore();
     store.listTypes = ['conservation_area'];
-    store.applyFilter([null, null], [savanna]);
+    store.applyFilter({ size: [null, null], ecoregions: [savanna] });
     await flushPromises();
     store.clearFilter();
     await flushPromises();

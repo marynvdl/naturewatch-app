@@ -253,6 +253,8 @@ function listQuery(offset = 0): PlaceWindowQuery {
     offset,
     placeTypes: queryTypes.value,
     ecoregionIds: placesStore.ecoregionIds,
+    countries: placesStore.countryCodes,
+    designations: placesStore.designationNames,
     photoSuggestions: photoMode.value,
     boundaryReview: placesStore.boundaryReview,
     overlapReview: placesStore.overlapReview,
@@ -355,9 +357,14 @@ const queryTypes = computed(() => {
   if (listedTypes.value.length) return listedTypes.value;
   return adminFilterMode.value ? BUTTON_TYPES : [PLACE_TYPE];
 });
-/** The stats types and the chosen ecoregions, which the filter charts follow. */
-const statsFor = computed(
-  () => `${statsTypes.value.join(',')}|${placesStore.ecoregionIds.join(',')}`
+/** The stats types and the applied choices, which the filter charts follow. */
+const statsFor = computed(() =>
+  JSON.stringify([
+    statsTypes.value,
+    placesStore.ecoregionIds,
+    placesStore.countryCodes,
+    placesStore.designationNames,
+  ])
 );
 
 /** A type turned on or off in the open Filter window updates its chart. */
@@ -365,14 +372,15 @@ watch(statsFor, () => {
   if (filterOpen.value) void ensureStats();
 });
 
-/** Load the stored size range and chart counts once per listed type and ecoregions. */
+/** Load the stored size range and chart counts once per listed types and applied choices. */
 async function ensureStats() {
   const key = statsFor.value;
   if (statsKey.value === key) return;
-  const result = await loadPilotPlaceFilterStats(
-    [...statsTypes.value],
-    [...placesStore.ecoregionIds]
-  );
+  const result = await loadPilotPlaceFilterStats([...statsTypes.value], {
+    ecoregionIds: [...placesStore.ecoregionIds],
+    countries: [...placesStore.countryCodes],
+    designations: [...placesStore.designationNames],
+  });
   if (result.status !== 'ok' || statsFor.value !== key) return;
   statsKey.value = key;
   storedCount.value = result.stats.placeCount;
@@ -530,6 +538,8 @@ watch(
       photoMode.value,
       placesStore.boundaryReview,
       placesStore.overlapReview,
+      placesStore.countryCodes.join(','),
+      JSON.stringify(placesStore.designationNames),
     ] as const,
   (next, previous) => {
     if (!showList.value && !searchingAll.value) return;
@@ -616,13 +626,7 @@ watch(
         placesStore.boundaryReview ||
         placesStore.overlapReview)
     )
-      placesStore.applyFilter(
-        placesStore.sizeKept,
-        undefined,
-        false,
-        null,
-        null
-      );
+      placesStore.applyFilter({ photos: false, review: null, links: null });
   }
 );
 
@@ -659,13 +663,19 @@ watch(
 
 /**
  * An area made an additional designation leaves the list at once, unless a
- * search or an admin's review filter keeps it, and the list does not move. One
+ * search, a chosen designation, or an admin's review filter keeps it, and the
+ * list does not move. One
  * that is a management unit again comes back when the list is read again.
  */
 watch(
   () => placesStore.designationIds,
   (ids, before) => {
-    if (needle.value || adminFilterMode.value) return;
+    if (
+      needle.value ||
+      adminFilterMode.value ||
+      placesStore.designationNames.length
+    )
+      return;
     const gone = new Set(ids);
     if (before.some(id => !gone.has(id))) {
       void refreshList();

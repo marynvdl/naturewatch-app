@@ -13,6 +13,7 @@ import {
 import {
   CROPLAND_FULL,
   ECOREGION_TYPE,
+  PLACE_TYPE,
   PROTECTED_AREA_ATTRIBUTION,
   formatReleaseMonth,
   isSizeOnlyType,
@@ -34,6 +35,23 @@ export interface MapSet {
   placeIds: string[];
   /** A pinned set stays while other places are opened. */
   pinned: boolean;
+}
+
+/** The filter on the list and the map. A part left out is unchanged. */
+export interface PlaceFilter {
+  /** Square kilometres. Null leaves an end open. */
+  size?: SizeBounds;
+  /** Chosen country codes. */
+  countries?: string[];
+  /** Chosen designations. */
+  designations?: string[];
+  ecoregions?: EcoregionName[];
+  /** Whether only places with suggested photographs are kept. */
+  photos?: boolean;
+  /** The boundary review view to keep, or null. */
+  review?: BoundaryReviewView | null;
+  /** The kind of proposed link to keep, or null. */
+  links?: OverlapReviewView | null;
 }
 
 /** A place opened before the open one. */
@@ -205,6 +223,23 @@ const usePlacesStore = defineStore('places', () => {
       ? ecoregionsKept.value.map(ecoregion => ecoregion.id)
       : []
   );
+  /** Applied Country filter, as country codes, kept across place types. */
+  const countriesKept = ref<string[]>([]);
+  /** The chosen countries while they apply: where the ecoregions would. */
+  const countryCodes = computed(() =>
+    listTypes.value.length && !listTypes.value.includes(ECOREGION_TYPE)
+      ? countriesKept.value
+      : []
+  );
+  /** Applied Designation filter, kept across place types. */
+  const designationsKept = ref<string[]>([]);
+  /** The chosen designations while they apply: to Conservation areas only. */
+  const designationNames = computed(() =>
+    listTypes.value.includes(PLACE_TYPE) &&
+    !listTypes.value.includes(ECOREGION_TYPE)
+      ? designationsKept.value
+      : []
+  );
   /**
    * Applied photo filter: only places with suggested photographs. Admins in
    * Edit mode only.
@@ -221,20 +256,34 @@ const usePlacesStore = defineStore('places', () => {
    */
   const overlapReview = ref<OverlapReviewView | null>(null);
   /**
-   * Places of the listed types linked to a chosen ecoregion, or with suggested
-   * photographs while the photo filter is on, which the map keeps. Null while
-   * neither applies.
+   * Places of the listed types that the ecoregions, countries, designations,
+   * photo filter, and review filters keep, which the map draws. Null while none
+   * of them applies.
    */
   const keptPlaceIds = ref<string[] | null>(null);
   let keptRequest = 0;
 
   watch(
-    () =>
-      `${listTypes.value.join(',')}|${ecoregionIds.value.join(',')}|${photoSuggestions.value}|${boundaryReview.value}|${overlapReview.value}`,
+    [
+      () =>
+        JSON.stringify([
+          listTypes.value,
+          ecoregionIds.value,
+          countryCodes.value,
+          designationNames.value,
+          photoSuggestions.value,
+          boundaryReview.value,
+          overlapReview.value,
+        ]),
+      // A changed role changes what a country keeps.
+      designationIds,
+    ],
     async () => {
       const request = ++keptRequest;
       if (
         !ecoregionIds.value.length &&
+        !countryCodes.value.length &&
+        !designationNames.value.length &&
         !photoSuggestions.value &&
         !boundaryReview.value &&
         !overlapReview.value
@@ -249,6 +298,8 @@ const usePlacesStore = defineStore('places', () => {
         cropMin: CROPLAND_FULL[0],
         cropMax: CROPLAND_FULL[1],
         ecoregionIds: [...ecoregionIds.value],
+        countries: [...countryCodes.value],
+        designations: [...designationNames.value],
         photoSuggestions: photoSuggestions.value,
         boundaryReview: boundaryReview.value,
         overlapReview: overlapReview.value,
@@ -264,6 +315,8 @@ const usePlacesStore = defineStore('places', () => {
       sizeKept.value[0] !== null ||
       sizeKept.value[1] !== null ||
       ecoregionIds.value.length > 0 ||
+      countryCodes.value.length > 0 ||
+      designationNames.value.length > 0 ||
       photoSuggestions.value ||
       boundaryReview.value !== null ||
       overlapReview.value !== null
@@ -272,33 +325,30 @@ const usePlacesStore = defineStore('places', () => {
   const tileFilter = computed(() => placeTileFilter(sizeKept.value));
 
   /**
-   * Apply a filter to the list and the map.
-   * @param size - Square kilometres.
-   * @param ecoregions - Chosen ecoregions. Unchanged when left out.
-   * @param photos - Whether only places with suggested photographs are kept.
-   *   Unchanged when left out.
-   * @param review - The boundary review view to keep, or null. Unchanged when
-   *   left out.
-   * @param links - The kind of proposed link to keep, or null. Unchanged when
-   *   left out.
+   * Apply a filter to the list and the map. What is left out is unchanged.
+   * @param filter - The parts to change.
    */
-  function applyFilter(
-    size: SizeBounds,
-    ecoregions: EcoregionName[] = ecoregionsKept.value,
-    photos: boolean = photoSuggestions.value,
-    review: BoundaryReviewView | null = boundaryReview.value,
-    links: OverlapReviewView | null = overlapReview.value
-  ) {
-    sizeKept.value = [...size];
-    ecoregionsKept.value = [...ecoregions];
-    photoSuggestions.value = photos;
-    boundaryReview.value = review;
-    overlapReview.value = links;
+  function applyFilter(filter: PlaceFilter) {
+    if (filter.size) sizeKept.value = [...filter.size];
+    if (filter.countries) countriesKept.value = [...filter.countries];
+    if (filter.designations) designationsKept.value = [...filter.designations];
+    if (filter.ecoregions) ecoregionsKept.value = [...filter.ecoregions];
+    if (filter.photos !== undefined) photoSuggestions.value = filter.photos;
+    if (filter.review !== undefined) boundaryReview.value = filter.review;
+    if (filter.links !== undefined) overlapReview.value = filter.links;
   }
 
   /** Keep every place again. */
   function clearFilter() {
-    applyFilter([null, null], [], false, null, null);
+    applyFilter({
+      size: [null, null],
+      countries: [],
+      designations: [],
+      ecoregions: [],
+      photos: false,
+      review: null,
+      links: null,
+    });
   }
 
   /** Whether the list is limited to the current map view. On at the start. */
@@ -524,6 +574,10 @@ const usePlacesStore = defineStore('places', () => {
     sizeOnly,
     sizeKept,
     ecoregionsKept,
+    countriesKept,
+    countryCodes,
+    designationsKept,
+    designationNames,
     ecoregionIds,
     keptPlaceIds,
     photoSuggestions,

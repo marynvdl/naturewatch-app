@@ -417,6 +417,9 @@ export function softenColour(hex: string): string {
   );
 }
 
+/** Place type of the conservation areas: the default list and the release notice. */
+export const PLACE_TYPE = 'conservation_area';
+
 /** Place type of the ecoregions. */
 export const ECOREGION_TYPE = 'ecoregion';
 

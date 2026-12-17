@@ -361,9 +361,8 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
 
   /**
    * Filter that keeps the places the size and cropland filter keeps, and,
-   * while ecoregions are chosen or the photo filter is on, only the places it
-   * keeps. The tiles hold neither the links nor the photographs, so those
-   * places are kept by id.
+   * while a filter that the tiles hold no property for is on, such as the
+   * country or the ecoregion, only the places it keeps, by id.
    */
   function keptFilter(): mapboxgl.FilterSpecification | null {
     const linked = placesStore.keptPlaceIds;
@@ -386,7 +385,8 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
   /**
    * Filter that keeps the conservation areas the list shows. Browsing leaves
    * out the additional designations. Places kept by id are chosen by the
-   * database, which keeps the designations an admin's review filter needs.
+   * database, which keeps the designations that a chosen designation or an
+   * admin's review filter needs.
    */
   function listedAreasFilter(): mapboxgl.FilterSpecification | null {
     const ids = placesStore.designationIds;
@@ -853,6 +853,8 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
       sizeMin: placesStore.sizeKept[0],
       sizeMax: placesStore.sizeKept[1],
       ecoregionIds: [...placesStore.ecoregionIds],
+      countries: [...placesStore.countryCodes],
+      designations: [...placesStore.designationNames],
       photoSuggestions: placesStore.photoSuggestions,
       boundaryReview: placesStore.boundaryReview,
       overlapReview: placesStore.overlapReview,

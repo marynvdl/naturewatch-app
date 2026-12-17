@@ -43,13 +43,13 @@ These follow from the above and the Ecoregion filter, and are for the user to co
    - Drop and recreate `place_matched`, `place_window`, `place_window_count`, `place_rank`, `place_kept_ids`, `place_extent`, and `place_filter_stats`, each with two last parameters: `p_iso3 text[] default null` and `p_designations text[] default null`. Null or empty keeps every place. Bodies, sorts, limits, security, comments, and grants otherwise stay as they are.
    - A country matches any code in `iso3`. A designation matches without regard to capitals or spaces at the ends, and applies to conservation areas only.
    - A chosen designation also lets additional designations through, in `place_matched` and `place_filter_stats`.
-   - `place_designations(p_iso3 text[] default null)`: each designation of the listed conservation areas in those countries, in its most common spelling worldwide, with its count, most common first. For `anon` and `authenticated`.
+   - `filter_designations(p_iso3 text[] default null)`: each designation of the listed conservation areas in those countries, in its most common spelling worldwide, with its count, most common first. For `anon` and `authenticated`.
 2. **Reads, `src/places/api.ts`.** The window, rank, count, kept ids, extent, and stats queries take `countries` and `designations`. Add `loadDesignations(countries)`.
 3. **Store, `PlacesStore.ts`.** `countriesKept` and `designationsKept`, set by `applyFilter`, cleared by `clearFilter`, and part of `filtering`. `keptPlaceIds` is also read while either applies. `applyFilter` takes one object instead of a seventh positional argument. Update its callers.
 4. **Dialog.** `PlaceCountriesField.vue` and `PlaceDesignationsField.vue`, in the Ecoregion field's style. Move the shared combobox and tags into one component that all three use, with no change to how the Ecoregion field looks or works. The live count and **Clear all** cover both fields.
 5. **List and map.** `PlacesBarComponent.vue` and `usePlaceBoundaries.ts` pass the applied values. An additional designation that a designation filter finds has its **Additional designation** tag, as in a search.
 6. **Tests.**
-   - **pytest**, in `test_designation_country_filter_local.py`: each read with a country, a designation, and both; a place with two countries; the two spellings; an additional designation found by its designation but not by its country alone; recognitions left alone by a designation; `place_designations`; and a read with neither, unchanged. Run the existing ecoregion filter, area roles, overlap review, photo queue, and cleanup tests.
+   - **pytest**, in `test_designation_country_filter_local.py`: each read with a country, a designation, and both; a place with two countries; the two spellings; an additional designation found by its designation but not by its country alone; recognitions left alone by a designation; `filter_designations`; and a read with neither, unchanged. Run the existing ecoregion filter, area roles, overlap review, photo queue, and cleanup tests.
    - **vitest**: the two fields, the store, the dialog, the arguments passed, the map filter, and keeping both across types.
    - The catalog suite, the full vitest suite, `npm run type-check`, and `npm run lint`.
 7. **Browser check** on the local stack, wide and narrow.
@@ -61,7 +61,7 @@ These follow from the above and the Ecoregion filter, and are for the user to co
 8. **The user tries it** on `http://localhost:5173` against the local stack, before the pull request.
 9. **Docs.**
    - `docs/user/using-the-map.md`: the two fields, in the Filter paragraph.
-   - `docs/database/design.md`: the new parameters and `place_designations`, where the list reads are described.
+   - `docs/database/design.md`: the new parameters and `filter_designations`, where the list reads are described.
 10. **Hosted.** `supabase db push --linked --dry-run`, then push only after the user approves. Then check read-only as `anon`: the default list's first 50 ids and count are unchanged, Site of Special Scientific Interest in GBR gives 287, and how long the India and the designation reads take.
 
 ## Do not

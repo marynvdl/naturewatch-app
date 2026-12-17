@@ -76,6 +76,10 @@ vi.mock('@/places/api', () => ({
   loadPilotPlaceWindow: vi.fn(),
   loadPlaceSearchWindow: vi.fn(),
   loadPilotPlaceWindowCount: vi.fn(),
+  loadDesignationChoices: vi.fn(async () => ({
+    status: 'ok',
+    designations: [],
+  })),
   loadEcoregionNames: vi.fn(async () => ({ status: 'ok', ecoregions: [] })),
   loadPilotPlaceFilterStats: vi.fn(),
   loadPilotPlaceRank: vi.fn(),
@@ -291,7 +295,7 @@ describe('Places panel', () => {
     await flushPromises();
     expect(wrapper.find('.place-result').exists()).toBe(false);
 
-    store.applyFilter([null, null], [], true);
+    store.applyFilter({ size: [null, null], ecoregions: [], photos: true });
     await flushPromises();
     // With no type on, every type with a button is listed.
     const query = vi.mocked(loadPilotPlaceWindow).mock.calls.at(-1)![0];
@@ -371,7 +375,12 @@ describe('Places panel', () => {
     });
     await flushPromises();
 
-    store.applyFilter([null, null], [], false, 'to_review');
+    store.applyFilter({
+      size: [null, null],
+      ecoregions: [],
+      photos: false,
+      review: 'to_review',
+    });
     await flushPromises();
     const query = vi.mocked(loadPilotPlaceWindow).mock.calls.at(-1)![0];
     expect(query.boundaryReview).toBe('to_review');
@@ -436,7 +445,13 @@ describe('Places panel', () => {
     });
     await flushPromises();
 
-    store.applyFilter([null, null], [], false, null, 'overlaps');
+    store.applyFilter({
+      size: [null, null],
+      ecoregions: [],
+      photos: false,
+      review: null,
+      links: 'overlaps',
+    });
     await flushPromises();
     const query = vi.mocked(loadPilotPlaceWindow).mock.calls.at(-1)![0];
     expect(query.overlapReview).toBe('overlaps');
@@ -576,7 +591,7 @@ describe('Places panel', () => {
     await typeButton(wrapper, 'Conservation areas').trigger('click');
     await flushPromises();
     expect(store.listTypes).toEqual(['conservation_area']);
-    store.applyFilter([2000, null]);
+    store.applyFilter({ size: [2000, null] });
     await flushPromises();
 
     await wrapper.get('.place-type-more').trigger('click');
@@ -610,7 +625,7 @@ describe('Places panel', () => {
     expect(store.sizeKept).toEqual([2000, null]);
     expect(loadPilotPlaceFilterStats).toHaveBeenLastCalledWith(
       ['conservation_area', 'ramsar_site'],
-      []
+      { ecoregionIds: [], countries: [], designations: [] }
     );
     expect(loadPilotPlaceWindow).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -856,6 +871,38 @@ describe('Places panel', () => {
     expect(wrapper.get('.places-count').text()).toBe('1 place');
   });
 
+  it('lists by country and designation, and keeps the additional designations', async () => {
+    const wrapper = mountPlaces();
+    const store = usePlacesStore();
+    await typeButton(wrapper, 'Conservation areas').trigger('click');
+    await flushPromises();
+    store.applyFilter({ countries: ['ZAF'], designations: ['National Park'] });
+    await flushPromises();
+    expect(loadPilotPlaceWindow).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        countries: ['ZAF'],
+        designations: ['National Park'],
+      }),
+      expect.any(AbortSignal)
+    );
+    expect(loadPilotPlaceFilterStats).toHaveBeenLastCalledWith(
+      ['conservation_area'],
+      {
+        ecoregionIds: [],
+        countries: ['ZAF'],
+        designations: ['National Park'],
+      }
+    );
+
+    // Found by its designation, so it stays, and its card says what it is
+    store.designationIds = [places[0].id];
+    await flushPromises();
+    expect(wrapper.findAll('.place-card-name')).toHaveLength(2);
+    expect(
+      wrapper.findAll('.place-card-note').map(item => item.text())
+    ).toEqual(['Additional designation']);
+  });
+
   it('sorts and filters the conservation areas', async () => {
     const wrapper = mountPlaces(true);
     const page = new DOMWrapper(document.body);
@@ -912,7 +959,7 @@ describe('Places panel', () => {
 
     const store = usePlacesStore();
     expect(store.tileFilter).toBeNull();
-    store.applyFilter([19000, null]);
+    store.applyFilter({ size: [19000, null] });
     await flushPromises();
     expect(names()).toEqual(['Kruger National Park']);
     expect(wrapper.get('.places-count').text()).toBe('1 place');
@@ -998,7 +1045,11 @@ describe('Places panel', () => {
       'biosphere_reserve',
     ];
     expect(dialog.props('countTypes')).toEqual(everyType);
-    expect(loadPilotPlaceFilterStats).toHaveBeenLastCalledWith(everyType, []);
+    expect(loadPilotPlaceFilterStats).toHaveBeenLastCalledWith(everyType, {
+      ecoregionIds: [],
+      countries: [],
+      designations: [],
+    });
 
     // The window repeats the type buttons, and they act on the panel
     const inWindow = new DOMWrapper(document.body)
@@ -1014,7 +1065,7 @@ describe('Places panel', () => {
     expect(dialog.props('countTypes')).toEqual(['conservation_area']);
     expect(loadPilotPlaceFilterStats).toHaveBeenLastCalledWith(
       ['conservation_area'],
-      []
+      { ecoregionIds: [], countries: [], designations: [] }
     );
     wrapper.unmount();
   });
@@ -1334,7 +1385,7 @@ describe('Places panel', () => {
     const savanna = { id: 'e1', name: 'Zambezian mopane woodlands' };
     await typeButton(wrapper, 'Conservation areas').trigger('click');
     await flushPromises();
-    store.applyFilter([null, null], [savanna]);
+    store.applyFilter({ size: [null, null], ecoregions: [savanna] });
     await flushPromises();
     expect(store.filtering).toBe(true);
     expect(loadPilotPlaceWindow).toHaveBeenLastCalledWith(
@@ -1346,7 +1397,7 @@ describe('Places panel', () => {
     );
     expect(loadPilotPlaceFilterStats).toHaveBeenLastCalledWith(
       ['conservation_area'],
-      ['e1']
+      { ecoregionIds: ['e1'], countries: [], designations: [] }
     );
 
     await wrapper.get('.place-type-more').trigger('click');

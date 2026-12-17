@@ -240,7 +240,7 @@ describe('place boundaries from tiles', () => {
     });
     expect(store.notice).toContain('October 2026');
 
-    store.applyFilter([100, null]);
+    store.applyFilter({ size: [100, null] });
     await flushPromises();
     expect(map.setFilter).toHaveBeenCalledWith('places-fill', [
       'all',
@@ -415,7 +415,7 @@ describe('place boundaries from tiles', () => {
 
     map.setLayoutProperty.mockClear();
     store.listTypes = ['ramsar_site'];
-    store.applyFilter([100, null]);
+    store.applyFilter({ size: [100, null] });
     await flushPromises();
     expect(map.setLayoutProperty).toHaveBeenCalledWith(
       'places-fill',
@@ -495,7 +495,7 @@ describe('place boundaries from tiles', () => {
   it('keeps only the places linked to the chosen ecoregions, by id', async () => {
     const { map, store } = await drawPlaces();
     store.listTypes = ['conservation_area', 'ramsar_site'];
-    store.applyFilter([100, null]);
+    store.applyFilter({ size: [100, null] });
     await flushPromises();
     // As the store sets it once the linked places are read
     store.keptPlaceIds = [outsideWindow];
@@ -532,7 +532,7 @@ describe('place boundaries from tiles', () => {
     expect(map.getLayoutProperty('ecoregions-fill', 'visibility')).toBe('none');
 
     store.listTypes = ['ecoregion'];
-    store.applyFilter([100, null]);
+    store.applyFilter({ size: [100, null] });
     await flushPromises();
     expect(map.getLayoutProperty('ecoregions-fill', 'visibility')).toBe(
       'visible'
@@ -1056,7 +1056,7 @@ describe('map padding from the open panels', () => {
     expect(loadPlaceExtent).not.toHaveBeenCalled();
 
     store.listTypes = ['conservation_area'];
-    store.applyFilter([2000, null]);
+    store.applyFilter({ size: [2000, null] });
     store.fitToKept();
     await vi.waitFor(() => expect(map.flyTo).toHaveBeenCalled());
     expect(loadPlaceExtent).toHaveBeenCalledWith({
@@ -1064,6 +1064,8 @@ describe('map padding from the open panels', () => {
       sizeMin: 2000,
       sizeMax: null,
       ecoregionIds: [],
+      countries: [],
+      designations: [],
       photoSuggestions: false,
       boundaryReview: null,
       overlapReview: null,
