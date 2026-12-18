@@ -1,6 +1,6 @@
 # Task 04 — Corrections updates
 
-Parcel: [Crop Years](../parcels/crop-years.md).
+Parcel: [Crop Years](../../parcels/crop-years.md).
 
 Repositories: both. The update command and its routine are in naturewatch-analysis. naturewatch-app holds this file, the parcel and one blueprint fix. Task 03 has merged.
 

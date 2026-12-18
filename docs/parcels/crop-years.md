@@ -100,7 +100,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Add the nine recipes and make the seed script year-aware. Check the task 01 run against the billing report, and correct the "no egress" statements in the READMEs if reading the EU bucket was charged. Update the estimate and stop for approval. Run 2015 from source to tiles, compare it with 2024 in a few known places, and go on to 2016–2023 only after the user has seen it. Compare total cropland across the ten years and look into any jump before publishing. Write the manifests, delete the seeds, scratch and temporary bucket, and record the cost.
 - [x] [Task 03 — Crop years on the map, timeline from 2015](../archive/tasks/task-03-crop-years-on-the-map.md) — naturewatch-app
   - *Goal:* Point Crops at the v4 archives, years 2015–2024, with new About text. Start the timeline at 2015 and add 2015 to Treeloss, Mines, Oil and gas, and Dams. Update `docs/blueprint.md`, `docs/database/design.md` and `docs/user/`. Run the tests and a browser check that also measures what playing the years downloads. Ask before deleting the 2024 v3 archive, once no deployed app reads it.
-- [ ] [Task 04 — Corrections updates](../tasks/task-04-crop-corrections-updates.md) — both repos
+- [x] [Task 04 — Corrections updates](../archive/tasks/task-04-crop-corrections-updates.md) — both repos
   - *Goal:* Add the update command. On a small local window, an update gives exactly the tiles of a full rebuild with the same corrections. Write the routine in `tiles/README.md`. No crop correction was approved after the task 01 snapshot, so the first hosted update is deferred.
 
 ## Done when
