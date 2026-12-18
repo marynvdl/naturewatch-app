@@ -1,6 +1,6 @@
 # Task 03 — Crop years on the map, timeline from 2015
 
-Parcel: [Crop Years](../parcels/crop-years.md).
+Parcel: [Crop Years](../../parcels/crop-years.md).
 
 Repository: naturewatch-app. Tasks 01 and 02 have merged, and so has the Dam Years branch that edited `layers.json`.
 
