@@ -154,6 +154,17 @@ STALE_WORK_DIR=/tmp/stale-work DATABASE_URL=... .venv/bin/python supabase/find_s
 
 It writes no list of records. Nothing it finds is used to fix a record ([decision record 26](../docs/database/decisions.md#26-boundary-sources-wdpca-and-contributions)).
 
+## Area role rules
+
+`apply_area_rules.py` makes conservation areas additional designations of the unit they lie in, from a country's rules in `area_role_rules/<iso3>.json` (Management Units task 04, [decision record 25](../docs/database/decisions.md#25-management-units-and-additional-designations)). The rules and how they are applied are documented at the script's top. Its connection is the importer's, and it writes to `AREA_RULES_WORK_DIR`.
+
+```bash
+AREA_RULES_WORK_DIR=/tmp/area-rules DATABASE_URL=... .venv/bin/python supabase/apply_area_rules.py report GBR
+AREA_RULES_WORK_DIR=/tmp/area-rules ADMIN_USER_ID=... DATABASE_URL=... .venv/bin/python supabase/apply_area_rules.py apply GBR
+```
+
+`report` only reads. It writes `area_rules_<iso3>.csv`, one row per proposed `overlaps` link with its decision, rule and note, and `area_rules_<iso3>.json`, the counts, the pairs no rule covers, and each unit's additional designations. `apply` stops unless the live decisions match the last report. It calls `review_overlap` for each decided link in one transaction, as the admin `ADMIN_USER_ID`, and writes `area_rules_<iso3>_applied.csv`. To undo a run, call `review_overlap(link, 'undo')` for those links in reverse order.
+
 ## Import
 
 The script needs Python with the GDAL bindings (`osgeo`), `psycopg`, `shapely`, and `pyproj`.
