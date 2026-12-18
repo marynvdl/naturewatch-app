@@ -1,8 +1,8 @@
 # Parcel: Crop Years
 
-Puts every year of GLAD annual cropland on the map, 2015–2024, with the approved crop corrections applied. Builds on [Cropland 2024 global](../archive/parcels/cropland-2024-global.md), [Cropland tiles for Safari](../archive/parcels/cropland-safari-safe-tiles.md) and [Corrections](../archive/parcels/corrections.md).
+Puts every year of GLAD annual cropland on the map, 2015–2024, with the approved crop corrections applied. Builds on [Cropland 2024 global](cropland-2024-global.md), [Cropland tiles for Safari](cropland-safari-safe-tiles.md) and [Corrections](corrections.md).
 
-*Defined 16 December 2026. It runs in parallel with [Dam Years](../archive/parcels/dam-years.md) and goes before [Stats Ledger](stats-ledger.md), so the first ledger run can count every crop year.*
+*Defined 16 December 2026. It runs in parallel with [Dam Years](dam-years.md) and goes before [Stats Ledger](../../parcels/stats-ledger.md), so the first ledger run can count every crop year.*
 
 ## Goal
 
@@ -94,13 +94,13 @@ What keeps it low:
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop` in naturewatch-app, or into `main` in naturewatch-analysis. Task files are written when a task starts.
 
-- [x] [Task 01 — Corrections mask, and 2024 rebuilt with it](../archive/tasks/task-01-crop-corrections-mask.md) — naturewatch-analysis
+- [x] [Task 01 — Corrections mask, and 2024 rebuilt with it](../tasks/task-01-crop-corrections-mask.md) — naturewatch-analysis
   - *Goal:* Export the snapshot. Add the mask, the per-shard corrections record, the kept shard summaries and the 2024 v4 recipe, with tests. Try it on a small window around Gonarezhou. Write the cost, with the temporary bucket and its access grant, and stop for approval. Then build 2024 v4. Outside the corrected areas every tile from zoom 5 up equals v3, and inside them the removed cropland is gone. Record the cost.
-- [x] [Task 02 — The nine new years, 2015–2023](../archive/tasks/task-02-crop-years-2015-2023.md) — naturewatch-analysis
+- [x] [Task 02 — The nine new years, 2015–2023](../tasks/task-02-crop-years-2015-2023.md) — naturewatch-analysis
   - *Goal:* Add the nine recipes and make the seed script year-aware. Check the task 01 run against the billing report, and correct the "no egress" statements in the READMEs if reading the EU bucket was charged. Update the estimate and stop for approval. Run 2015 from source to tiles, compare it with 2024 in a few known places, and go on to 2016–2023 only after the user has seen it. Compare total cropland across the ten years and look into any jump before publishing. Write the manifests, delete the seeds, scratch and temporary bucket, and record the cost.
-- [x] [Task 03 — Crop years on the map, timeline from 2015](../archive/tasks/task-03-crop-years-on-the-map.md) — naturewatch-app
+- [x] [Task 03 — Crop years on the map, timeline from 2015](../tasks/task-03-crop-years-on-the-map.md) — naturewatch-app
   - *Goal:* Point Crops at the v4 archives, years 2015–2024, with new About text. Start the timeline at 2015 and add 2015 to Treeloss, Mines, Oil and gas, and Dams. Update `docs/blueprint.md`, `docs/database/design.md` and `docs/user/`. Run the tests and a browser check that also measures what playing the years downloads. Ask before deleting the 2024 v3 archive, once no deployed app reads it.
-- [x] [Task 04 — Corrections updates](../archive/tasks/task-04-crop-corrections-updates.md) — both repos
+- [x] [Task 04 — Corrections updates](../tasks/task-04-crop-corrections-updates.md) — both repos
   - *Goal:* Add the update command. On a small local window, an update gives exactly the tiles of a full rebuild with the same corrections. Write the routine in `tiles/README.md`. No crop correction was approved after the task 01 snapshot, so the first hosted update is deferred.
 
 ## Done when

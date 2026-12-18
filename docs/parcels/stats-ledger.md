@@ -2,7 +2,7 @@
 
 Resumes the Stats Pipeline. Each raster is tallied once onto coarse cells, and every place is summed from those cells, so overlapping places (countries, continents, ecoregions, parks) do not read the same pixels again.
 
-*Started 26 November 2026 as notes, from the user's brainstorm. Defined on 10 December 2026, after the [Threat Layers](../archive/parcels/threat-layers.md) parcels. The user chose every sprout as a column, Buildings sprout v2 first, Hansen tree loss in this parcel, and the new stats on the place profile. It starts after [Dam Years](../archive/parcels/dam-years.md) and [Crop Years](crop-years.md). Task 05 also waits for [Management Units](management-units.md).*
+*Started 26 November 2026 as notes, from the user's brainstorm. Defined on 10 December 2026, after the [Threat Layers](../archive/parcels/threat-layers.md) parcels. The user chose every sprout as a column, Buildings sprout v2 first, Hansen tree loss in this parcel, and the new stats on the place profile. It starts after [Dam Years](../archive/parcels/dam-years.md) and [Crop Years](../archive/parcels/crop-years.md). Task 05 also waits for [Management Units](management-units.md).*
 
 ## Goal
 
@@ -17,7 +17,7 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 - **Covers.** For each boundary version, the list of cells fully inside it (interior) and the cells it crosses (rim), stored as Parquet. It is computed once and serves every layer.
 - **Stat = interior sum + rim pass.** The interior comes from the tally COGs. Rim cells are counted at full resolution with `area-weighted-spheroid-v1`. The result is exact, and its cost follows the perimeter, not the area. The sample checks it against the 22 October 2026 cropland run.
 - **Reverse index.** From a cell to the boundaries whose cover touches it. A changed cell (a correction, a fix) gives the places to recount, not all places.
-- **Crop corrections.** Cropland is counted with the corrections mask and snapshot from [Crop Years](crop-years.md), so a place's figures match the map.
+- **Crop corrections.** Cropland is counted with the corrections mask and snapshot from [Crop Years](../archive/parcels/crop-years.md), so a place's figures match the map.
 - **Reruns.** A new current boundary gets a cover and is counted in a sweep, started by hand, once it is `eligible`. `place_stats` stays append-only.
 - **Earth Engine** only as a seed source for data that lives only there, exported onto the grid. It is not the counting engine.
 - Carried over from Wayfinding: cut boundaries into 1° pieces first; size the job from the 941-place run (872 s on Batch).
