@@ -383,16 +383,50 @@ class ImportWdpaTest(unittest.TestCase):
             {"national", "regional", "international", "not_applicable"},
         )
 
-    def test_attribute_row_reads_site_pid_type_and_criteria(self):
-        row = ["pid", "site", "Name", "Ramsar", "", "ZAF", "Terrestrial", "international", "", "0101"]
-        self.assertEqual(import_wdpa.attribute_row(row), ["pid", "international", None])
+    def test_attribute_row_reads_site_pid_type_criteria_and_status(self):
+        row = ["pid", "site", "Name", "Ramsar", "", "ZAF", "Terrestrial", "international", "",
+               "Designated", "1975", "120.5", "0101"]
+        self.assertEqual(
+            import_wdpa.attribute_row(row),
+            ["pid", "international", None, "Designated", "1975"],
+        )
         row[8] = "(i)(ii)"
-        self.assertEqual(import_wdpa.attribute_row(row), ["pid", "international", "(i)(ii)"])
+        row[9] = ""
+        row[10] = ""
+        self.assertEqual(
+            import_wdpa.attribute_row(row), ["pid", "international", "(i)(ii)", None, None]
+        )
 
-    def test_attributes_writes_only_the_two_columns_by_the_lowest_site_pid(self):
+    def test_status_year_zero_is_stored_empty(self):
+        self.assertEqual(import_wdpa.stored_year(0), "")
+        self.assertEqual(import_wdpa.stored_year(None), "")
+        self.assertEqual(import_wdpa.stored_year(1905.0), "1905")
+
+    def test_status_is_kept_as_written(self):
+        feature = FakeFeature({
+            "REALM": "Terrestrial", "SITE_PID": "1399", "SITE_ID": "1399",
+            "NAME_ENG": "Selous G.R", "DESIG_ENG": "Game Reserve", "DESIG_TYPE": "National",
+            "STATUS": "Adopted", "STATUS_YR": 0.0, "REP_AREA": 50000.0, "GIS_AREA": 41309.3,
+        })
+        with mock.patch.object(import_wdpa, "stage_this_polygon", return_value=True):
+            row = import_wdpa.filter_feature(feature, FakeOgr, set(), [], {
+                "terrestrial": 0, "kept": 0, "gis_area_ge_10": 0, "kept_gis_area_ge_10": 0,
+            })
+        values = dict(zip(import_wdpa.COLUMNS, row))
+        self.assertEqual(values["legal_status"], "Adopted")
+        self.assertEqual(values["status_year"], "")
+        self.assertEqual(values["reported_area_km2"], "50000.0")
+
+    def test_attributes_writes_only_its_columns_by_the_lowest_site_pid(self):
         conservation = import_wdpa.UPDATE_CONSERVATION_ATTRIBUTES
         recognition = import_wdpa.UPDATE_RECOGNITION_ATTRIBUTES
-        self.assertIn("set designation_type = matched.designation_type\n", conservation)
+        self.assertIn(
+            "set designation_type = matched.designation_type,\n"
+            "  legal_status = matched.legal_status,\n"
+            "  status_year = matched.status_year\n",
+            conservation,
+        )
+        self.assertNotIn("legal_status =", recognition)
         self.assertIn(
             "set designation_type = matched.designation_type, criteria = matched.criteria\n",
             recognition,
@@ -407,11 +441,67 @@ class ImportWdpaTest(unittest.TestCase):
         self.assertIn("criteria = batch_place.criteria", sql)
         self.assertIn("public.recognition_details", import_wdpa.UPDATE_SITE_IDS)
         self.assertIn("designation_type = batch_place.designation_type", import_wdpa.UPDATE_DETAILS)
+        self.assertIn("legal_status = batch_place.legal_status", import_wdpa.UPDATE_DETAILS)
+        self.assertIn("status_year = batch_place.status_year", import_wdpa.UPDATE_DETAILS)
+        self.assertNotIn("legal_status", sql)
 
     def test_no_step_deletes_a_stored_place(self):
         source = MODULE_PATH.read_text()
         self.assertNotIn("delete from public.places ", source)
         self.assertNotIn("delete from places ", source)
+
+
+class FakeOgr:
+    wkbPolygon = 3
+    wkbMultiPolygon = 6
+    wkbNDR = 1
+
+    @staticmethod
+    def GT_Flatten(value):
+        return value
+
+
+class FakePolygon:
+    def IsEmpty(self):
+        return False
+
+    def GetGeometryType(self):
+        return FakeOgr.wkbPolygon
+
+    def IsValid(self):
+        return True
+
+    def ExportToWkb(self, order):
+        return b"\x01"
+
+
+class FakeFeature:
+    """Just enough of an OGR feature for filter_feature."""
+
+    def __init__(self, fields: dict):
+        self._fields = fields
+        self._names = list(fields)
+
+    def GetDefnRef(self):
+        names = self._names
+
+        class Defn:
+            def GetFieldIndex(self, name):
+                return names.index(name) if name in names else -1
+
+        return Defn()
+
+    def IsFieldSet(self, index):
+        return index >= 0
+
+    def IsFieldNull(self, index):
+        return index < 0 or self._fields[self._names[index]] is None
+
+    def GetField(self, index):
+        return self._fields[self._names[index]]
+
+    def GetGeometryRef(self):
+        return FakePolygon()
 
 
 class FakeGeometry:

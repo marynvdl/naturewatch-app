@@ -147,7 +147,7 @@ class ReconcileLocalTest(unittest.TestCase):
             ).fetchone()["h"]
             rows.append(
                 [pid, site, name, "National Park", "II", "ZAF", "Terrestrial",
-                 designation_type, criteria, wkb]
+                 designation_type, criteria, "Designated", "1926", "19485.0", wkb]
             )
         path = self.work / import_wdpa.FILTERED_NAME
         with gzip.open(path, "wt", newline="") as handle:

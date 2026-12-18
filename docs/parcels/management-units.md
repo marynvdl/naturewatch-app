@@ -30,18 +30,19 @@ On 17 December 2026, 4,302 `overlaps` links between conservation areas wait as `
 - **Large, loosely protected areas are decided per designation.** An Eco Sensitive Area may become an additional designation, while a Zambian Game Management Area stays a unit. Where both are real units, the overlap stays. Boundaries are not cut to remove it.
 - **An area that no longer exists is replaced.** It is hidden with the reason "Replaced by <name>", and its link stays.
 - **An area that changed shape is redrawn** through `submit_boundary` and `approve_boundary`.
-- **WDPCA stays the base.** An OpenStreetMap boundary is used only where WDPCA is wrong, and an admin approves each one. In two windows of Tanzania, around Ugalla and Selous, OpenStreetMap areas over 10 km² did not overlap. Around Dartmoor and Exmoor it has the parks but no SSSIs, so a lack of overlap there is partly missing data.
+- **WDPCA stays the base, improved from other sources but never from OpenStreetMap** ([decision record 26](../database/decisions.md#26-boundary-sources-wdpca-and-contributions)). A redrawn boundary comes from WDPCA itself, an official source, or an upload, under a licence that allows redistribution. Stale records are found from WDPCA alone. OpenStreetMap is only counted by country, to judge the fallback.
 
 ## Open questions
 
-- **The OpenStreetMap licence.** ODbL is share-alike, and the boundaries would sit beside WDPCA's under its own terms. The Selous and Nyerere shapes are also tagged as derived "with permission" from the African Lion Database. Task 03 settles it with the user before any OpenStreetMap shape is loaded.
-- **Areas that only OpenStreetMap has**, such as a 7,624 km² Ugalla River Game Reserve. The app has no way to add a place. Task 05 lists them, and the user decides.
+- **Permission from UNEP-WCMC.** The user asked on 18 December 2026 whether the WDPCA can be served as vector tiles from a public bucket, and whether a corrected boundary from an official source may be shown. If they refuse, Nature Watch moves to OpenStreetMap plus contributions (record 26). Before task 04, check whether they have answered.
+- **Areas WDPCA lacks**, such as a Ugalla River Game Reserve of about 7,600 km² that OpenStreetMap has. The app has no way to add a place, and such an area can only come from another source than OpenStreetMap. Task 05 lists the ones it finds in official sources, and the user decides.
 
 ## Deferred
 
 - Overarching areas managed as one project: [Project Areas](project-areas.md).
 - Countries as places. The country filter reads the stored country codes.
 - SSSIs and other areas under 10 km², which are not stored.
+- The terms for contributed boundaries, and the column that records how each was made (record 26). Written when uploads open beyond admins.
 - Pairs that overlap by less than half of the smaller area. They were never loaded. Task 06 reports how many remain.
 
 ## Tasks
@@ -52,12 +53,12 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Add `area_role` and its admin RPC. `review_overlap` gains **Additional designation** and **Replaced by**, both with undo. The default list, filter charts and map leave out additional designations, and search still finds them. The map hides them by id until task 07. A unit's profile lists its additional designations, and a designation's profile names its units. Run the tests and a browser check.
 - [x] [Task 02 — Designation and country filter](../archive/tasks/task-02-designation-country-filter.md) — naturewatch-app
   - *Goal:* The Places filter has Designation and Country, on the list and the map. Choosing a designation also shows the additional ones. On the hosted data of 17 December 2026, SSSI in the United Kingdom gives 287 areas. Run the tests and a browser check.
-- [ ] Task 03 — Evidence for out-of-date records — naturewatch-app
-  - *Goal:* Load WDPCA `STATUS_YR` and `STATUS`, which are stored empty today. A read-only script matches OpenStreetMap protected areas to places by name and shape, and reports differences in area and overlap, and areas we lack. Settle the licence question.
+- [x] [Task 03 — Evidence for out-of-date records](../archive/tasks/task-03-out-of-date-records-evidence.md) — naturewatch-app
+  - *Goal:* Load WDPCA `STATUS_YR` and `STATUS`, which are stored empty today. A read-only script flags overlapping records that look out of date, from WDPCA alone. A count shows how far OpenStreetMap covers each country. Write decision record 26 on boundary sources.
 - [ ] Task 04 — United Kingdom: layers of law — naturewatch-app
   - *Goal:* Add the rules file and a script that first reports what the rules would do, then applies them. The user reads the report and approves the hosted run. Dartmoor and Exmoor list their SSSIs and nature reserves, and standalone SSSIs stay units.
 - [ ] Task 05 — Tanzania: out-of-date records — naturewatch-app
-  - *Goal:* Decide all 51 pairs: replaced, redrawn, additional designation, or both are units. Redrawn boundaries pass the boundary checks. Selous and Nyerere no longer overlap, apart from slivers.
+  - *Goal:* Build the side-by-side boundaries of record 26. Decide all 51 pairs: replaced, redrawn, additional designation, or both are units. Redrawn boundaries come from WDPCA, an official source or an upload, and pass the boundary checks. Selous and Nyerere no longer overlap, apart from slivers.
 - [ ] Task 06 — Other countries — naturewatch-app
   - *Goal:* After the user has checked tasks 04 and 05, write rules for the most common designation pairs, country by country, and apply each batch after approval. Pairs that no rule covers stay in the review queue. Compute the overlaps again and report what remains.
 - [ ] Task 07 — Tiles with the role — both repos

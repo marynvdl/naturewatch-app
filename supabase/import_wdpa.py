@@ -20,9 +20,11 @@
   merge      Read-only check of the result against the file (the name is kept
              for the existing commands): counts, invalid boundaries, place_stats.
   attributes Build if needed, then set designation_type (WDPCA DESIG_TYPE) on
-             both details tables, and criteria (INT_CRIT) on recognition_details,
-             for places already stored. Writes nothing else. Reports the rows
-             changed and the stored places the file does not have.
+             both details tables, legal_status (STATUS) and status_year
+             (STATUS_YR) on conservation_area_details, and criteria (INT_CRIT) on
+             recognition_details, for places already stored. Writes nothing
+             else. Reports the rows changed, the statuses, and the stored places
+             the file does not have.
 
 `run` (the default) does build, probe, then upload. Run `merge` afterwards.
 
@@ -87,6 +89,9 @@ REQUIRED_FIELDS = (
     "DESIG_ENG",
     "DESIG_TYPE",
     "INT_CRIT",
+    "STATUS",
+    "STATUS_YR",
+    "REP_AREA",
     "IUCN_CAT",
     "REALM",
     "ISO3",
@@ -121,6 +126,9 @@ COLUMNS = (
     "realm",
     "designation_type",
     "criteria",
+    "legal_status",
+    "status_year",
+    "reported_area_km2",
     "wkb_hex",
 )
 COPY_BATCH = f"copy batch ({', '.join(COLUMNS)}) from stdin"
@@ -135,6 +143,9 @@ create temp table if not exists batch (
   realm text,
   designation_type text,
   criteria text,
+  legal_status text,
+  status_year integer,
+  reported_area_km2 double precision,
   wkb_hex text
 ) on commit delete rows
 """
@@ -334,6 +345,8 @@ create temp table if not exists batch_place (
   realm text,
   designation_type text,
   criteria text,
+  legal_status text,
+  status_year integer,
   geom extensions.geometry(MultiPolygon, 4326),
   place_id uuid,
   boundary_id uuid,
@@ -347,13 +360,14 @@ create temp table if not exists batch_place (
 MATCH_BATCH = f"""
 insert into batch_place (
   source_id, site_id, name, designation, iucn_category, iso3, realm,
-  designation_type, criteria, geom,
+  designation_type, criteria, legal_status, status_year, geom,
   place_id, boundary_id, next_version, same_shape
 )
 select
   parsed.source_id, parsed.site_id, parsed.name, parsed.designation,
   parsed.iucn_category, parsed.iso3, parsed.realm,
-  parsed.designation_type, parsed.criteria, parsed.geom,
+  parsed.designation_type, parsed.criteria, parsed.legal_status,
+  parsed.status_year, parsed.geom,
   ids.place_id,
   boundary.id,
   (
@@ -366,7 +380,8 @@ from (
   select
     batch.source_id, batch.site_id, batch.name, batch.designation,
     batch.iucn_category, batch.iso3, batch.realm,
-    batch.designation_type, batch.criteria,
+    batch.designation_type, batch.criteria, batch.legal_status,
+    batch.status_year,
     {PARSED_GEOM} as geom
   from batch
 ) as parsed
@@ -423,6 +438,8 @@ update public.conservation_area_details as details
 set
   designation = batch_place.designation,
   designation_type = batch_place.designation_type,
+  legal_status = batch_place.legal_status,
+  status_year = batch_place.status_year,
   iucn_category = batch_place.iucn_category,
   iso3 = string_to_array(batch_place.iso3, ';'),
   realm = batch_place.realm,
@@ -476,19 +493,26 @@ where site.source_id = 'wdpca'
   )
 """
 # --- attributes ---------------------------------------------------------------
-# DESIG_TYPE and INT_CRIT only, for places already stored. A merged place holds
-# several SITE_PIDs and takes the values of its lowest, as place_summaries does.
+# DESIG_TYPE, STATUS, STATUS_YR and INT_CRIT only, for places already stored. A
+# merged place holds several SITE_PIDs and takes the values of its lowest, as
+# place_summaries does.
 ATTRIBUTE_ROWS = 5000
 CREATE_ATTRIBUTE_BATCH = """
 create temp table if not exists attribute_batch (
   site_pid text primary key,
   designation_type text,
-  criteria text
+  criteria text,
+  legal_status text,
+  status_year integer
 ) on commit delete rows
 """
-COPY_ATTRIBUTE_BATCH = "copy attribute_batch (site_pid, designation_type, criteria) from stdin"
+COPY_ATTRIBUTE_BATCH = (
+    "copy attribute_batch (site_pid, designation_type, criteria, legal_status, status_year) "
+    "from stdin"
+)
 ATTRIBUTE_MATCH = """
-select ids.place_id, batch.designation_type, batch.criteria
+select ids.place_id, batch.designation_type, batch.criteria, batch.legal_status,
+  batch.status_year
 from attribute_batch as batch
 join public.place_source_ids as ids
   on ids.source_id = 'wdpca'
@@ -506,10 +530,25 @@ where ids.source_record_id = (
 """
 UPDATE_CONSERVATION_ATTRIBUTES = f"""
 update public.conservation_area_details as details
-set designation_type = matched.designation_type
+set designation_type = matched.designation_type,
+  legal_status = matched.legal_status,
+  status_year = matched.status_year
 from ({ATTRIBUTE_MATCH}) as matched
 where details.place_id = matched.place_id
-  and details.designation_type is distinct from matched.designation_type
+  and (
+    details.designation_type is distinct from matched.designation_type
+    or details.legal_status is distinct from matched.legal_status
+    or details.status_year is distinct from matched.status_year
+  )
+"""
+# The stored statuses of conservation areas, for the report after attributes.
+CONSERVATION_STATUS_COUNTS = """
+select coalesce(legal_status, '(empty)') as legal_status,
+  count(*) as places,
+  count(*) filter (where status_year is null) as no_year
+from public.conservation_area_details
+group by 1
+order by 2 desc
 """
 UPDATE_RECOGNITION_ATTRIBUTES = f"""
 update public.recognition_details as details
@@ -749,6 +788,8 @@ def filter_feature(feature, ogr, seen: set[str], problems: list[str], stats: dic
         criteria = None
     if gis_area is not None and gis_area >= 10:
         stats["kept_gis_area_ge_10"] += 1
+    status_year = number(feature, "STATUS_YR")
+    reported_area = number(feature, "REP_AREA")
     return [
         source_id,
         site_id,
@@ -759,8 +800,18 @@ def filter_feature(feature, ogr, seen: set[str], problems: list[str], stats: dic
         realm,
         DESIGNATION_TYPES[designation_type],
         criteria or "",
+        text(feature, "STATUS") or "",
+        stored_year(status_year),
+        "" if reported_area is None else repr(reported_area),
         bytes(geometry.ExportToWkb(ogr.wkbNDR)).hex(),
     ]
+
+
+def stored_year(value: float | None) -> str:
+    """STATUS_YR as stored: WDPCA writes 0 when the year is not known."""
+    if value is None or value <= 0:
+        return ""
+    return str(int(value))
 
 
 def stage_this_polygon(geometry, gis_area: float | None, stats: dict | None = None) -> bool:
@@ -1368,18 +1419,22 @@ def fetch_source(conn) -> dict:
 
 
 def attribute_row(row: list[str]) -> list[str | None]:
-    """SITE_PID, designation type, and criteria from a filtered row."""
+    """SITE_PID, designation type, criteria, status, and status year from a
+    filtered row."""
     values = dict(zip(COLUMNS, row))
     return [
         values["source_id"],
         values["designation_type"] or None,
         values["criteria"] or None,
+        values["legal_status"] or None,
+        values["status_year"] or None,
     ]
 
 
 def attributes(work: Path) -> dict:
-    """Set designation_type on both details tables, and criteria on
-    recognition_details, from the filtered file. Writes nothing else."""
+    """Set designation_type on both details tables, legal_status and status_year
+    on conservation_area_details, and criteria on recognition_details, from the
+    filtered file. Writes nothing else."""
     read_manifest(work)
     conn = open_connection()
     try:
@@ -1387,7 +1442,7 @@ def attributes(work: Path) -> dict:
         result = attributes_pass(conn, work)
     finally:
         conn.close()
-    print(json.dumps({key: result[key] for key in ("changed", "stored")}
+    print(json.dumps({key: result[key] for key in ("changed", "stored", "statuses")}
                      | {"not_found": len(result["not_found"])}), flush=True)
     for site_pid in result["not_found"][:50]:
         print(f"not in the file: {site_pid}", flush=True)
@@ -1428,7 +1483,15 @@ def attributes_pass(conn, work: Path) -> dict:
     with conn.cursor() as cur:
         cur.execute(STORED_PRIMARY_PIDS)
         stored = {row["site_pid"] for row in cur.fetchall()}
-    return {"changed": changed, "stored": len(stored), "not_found": sorted(stored - in_file)}
+        cur.execute(CONSERVATION_STATUS_COUNTS)
+        statuses = {row["legal_status"]: [row["places"], row["no_year"]] for row in cur.fetchall()}
+    conn.commit()
+    return {
+        "changed": changed,
+        "stored": len(stored),
+        "statuses": statuses,
+        "not_found": sorted(stored - in_file),
+    }
 
 
 # --- check -------------------------------------------------------------------
