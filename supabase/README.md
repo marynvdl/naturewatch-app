@@ -135,6 +135,25 @@ The hosted backfill ran on 10 November 2026, on Micro compute (1 GB of memory) w
 
 An admin uploads a replacement boundary on a place's Status tab (`submit_boundary`, then `approve_boundary`). It becomes current `unchecked` and `pending`. To check it, run `check_boundaries.py measure --unchecked`, then `load --unchecked`, with the same connection as the other scripts. `measure --unchecked` reads only the current boundaries still `unchecked` and writes `boundary_measures_unchecked.tsv` afresh in `BOUNDARY_QC_WORK_DIR`. The map draws the new boundary after the places archive is rebuilt (naturewatch-analysis `places/README.md`).
 
+## Stale records
+
+`find_stale_records.py` finds WDPCA records that look out of date, for a person to decide (Management Units task 03). It only reads the database, and it writes to `STALE_WORK_DIR`. Its connection is the importer's. It reads `STATUS`, `STATUS_YR` and `REP_AREA` from the importer's filtered file in `WDPA_WORK_DIR`. The script and its thresholds are documented at its top.
+
+```bash
+WDPA_WORK_DIR=/tmp/wdpa-work STALE_WORK_DIR=/tmp/stale-work DATABASE_URL=... .venv/bin/python supabase/find_stale_records.py report TZA
+STALE_WORK_DIR=/tmp/stale-work DATABASE_URL=... .venv/bin/python supabase/find_stale_records.py osm-coverage TZA TZ
+```
+
+`report` takes every `overlaps` link, in any status, with a published conservation area of the country on either side. It writes `stale_<iso3>.csv`, one row per pair, with both places' designation, status, year, mapped and reported area, the share of each inside the other, and its signals. A pair flagged as a newer area inside an older one also gets the older area with the newer one cut out. `stale_<iso3>.json` holds the counts by signal, the thresholds, and the counts at other thresholds.
+
+`osm-coverage` reads the OpenStreetMap protected areas of 10 km² or more in Overture `base/land_use` release `2026-10-21.0`, inside Overture's land outline of the country. The second argument is the outline's two-letter code. It writes only totals, to `osm_coverage_<iso3>.json`:
+
+- by designation, how many places have a matching OpenStreetMap area, where each holds half or more of the other;
+- how many OpenStreetMap areas no place covers by half;
+- how many carry a protection tag.
+
+It writes no list of records. Nothing it finds is used to fix a record ([decision record 26](../docs/database/decisions.md#26-boundary-sources-wdpca-and-contributions)).
+
 ## Import
 
 The script needs Python with the GDAL bindings (`osgeo`), `psycopg`, `shapely`, and `pyproj`.
@@ -160,7 +179,15 @@ Follow this procedure for this release and for the next places import. It has fi
 4. `upload` runs `reconcile` first. It writes nothing unless every record is `unchanged` or `reshaped` and none has a flag. The writes for the other classes (draft places, `proposed` boundaries and mappings) are not built yet. Then it copies the file in committed batches of 50 rows or 4 MB. For each record it updates the place's name, its `conservation_area_details`, and `last_seen_release_id` on its `wdpa_site_pid` row. A `reshaped` record gets the next boundary version in `place_boundaries`, `approved` and current, with the release, its SITE_PID, and the Protected Planet page. The old version is superseded in the same transaction. After the last batch, each site's `wdpa_site_id` row, `confirmed` or `proposed`, gets `last_seen_release_id`. It never adds one. It never inserts or deletes a place. It stops if the file no longer matches its manifest. A dropped connection reconnects and continues, and the retry count resets whenever a batch committed. A second start skips the records already marked as seen for the release. If an older `places_load` exists, `upload` refuses to start. Its rows have the `places` columns from before task 04.
 5. `merge` only reads. It compares the stored parcels with the file and prints the counts, the site count, any invalid current boundary, and the `place_stats` count. It also fails if a site has no `wdpa_site_id` row. It fails if a stored place is not in the file, is under 10 km², or is invalid, or if fewer places are stored than the file has with `GIS_AREA >= 10`.
 
-`attributes` builds the filtered file if needed, then sets `designation_type` (WDPCA `DESIG_TYPE`) on both details tables, and `criteria` (`INT_CRIT`) on `recognition_details`, for places already stored. A merged place takes the values of its lowest SITE_PID. It writes nothing else, commits every 5,000 records, and reports the rows it changed and the stored places the file does not have. Since task 09 the filtered file has the columns `designation_type` and `criteria`, and the manifest lists its columns. A file built before then is built again. `upload` also writes `designation_type`, and updates `recognition_details` for a recognition.
+`attributes` builds the filtered file if needed. For places already stored, it sets:
+
+- `designation_type` (WDPCA `DESIG_TYPE`) on both details tables;
+- `legal_status` (`STATUS`, as WDPCA writes it) and `status_year` (`STATUS_YR`, empty where WDPCA writes 0) on `conservation_area_details`;
+- `criteria` (`INT_CRIT`) on `recognition_details`.
+
+A merged place takes the values of its lowest SITE_PID. It writes nothing else and commits every 5,000 records. It reports the rows it changed, the stored conservation areas by status with how many have no year, and the stored places the file does not have.
+
+The manifest lists the filtered file's columns, and a file built with other columns is built again. The columns `designation_type` and `criteria` came with task 09. `legal_status`, `status_year` and `reported_area_km2` (`REP_AREA`, which is not stored) came with Management Units task 03. `upload` also writes `designation_type`, `legal_status` and `status_year`, and updates `recognition_details` for a recognition.
 
 `run`, the default, does `build`, a 30 second `probe`, and `upload`. Run `reconcile` on its own to see the report without writing. Run `merge` afterwards.
 

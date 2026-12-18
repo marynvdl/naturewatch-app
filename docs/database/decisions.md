@@ -401,3 +401,30 @@ Other place types have no role. The unit an additional designation sits on is re
 - The names "core" or "primary" unit. A core is a zone of a reserve, and the Pressure and Cores parcel uses the word. Primary reads as a ranking.
 
 **Cost.** Every read that lists areas has to apply the role. Some overlap stays where two areas are both real units.
+
+## 26. Boundary sources: WDPCA and contributions
+
+*Decided 18 December 2026 by the user, in [Management Units task 03](../tasks/task-03-out-of-date-records-evidence.md). Built in that parcel's task 05.*
+
+**Decision.** WDPCA stays the base for conservation area boundaries. An out-of-date WDPCA boundary is improved from a government source, another published source, or an upload, never from OpenStreetMap.
+- A source is used only if its licence allows publishing and redistribution, and that licence is recorded in `sources`.
+- Each contributed boundary records how it was made: drawn from scratch, taken from an official source, or edited from a WDPCA boundary. An edit of WDPCA stays under WDPCA's terms. The terms for contributions allow them to move under ODbL.
+- Stale WDPCA records are found from WDPCA itself: a newer area inside an older one, a mapped area far from the reported one, or a status of Proposed. OpenStreetMap is not used to choose, draw, or check a record to fix. It is only counted, by country and designation.
+- Boundaries from several sources can sit side by side for one place. One is preferred, and the map and Stats read it. This widens [record 5](#5-boundaries-are-versions-in-their-own-table), where a new version replaces the last. A published output names the sources it holds.
+
+**The fallback.** The user asked UNEP-WCMC on 18 December 2026 whether the WDPCA can be served as vector tiles from a public bucket, and whether a corrected boundary from an official source may be shown. No answer had arrived when this record was written. If UNEP-WCMC refuses, Nature Watch moves to OpenStreetMap plus contributions, which is why contributions stay portable.
+
+**Why.**
+- The [WDPCA terms](https://www.protectedplanet.net/en/legal) allow non-commercial publishing with attribution. They forbid sub-licensing and redistribution without UNEP-WCMC's written permission.
+- Under the OSMF guidelines, ODbL share-alike applies to other data when it is mixed with OpenStreetMap data for one feature type, even in separate layers ([Horizontal Map Layers](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Horizontal_Map_Layers_-_Guideline)). It applies when the two datasets reference each other ([Collective Database](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Collective_Database_Guideline_Guideline)). It also applies when data is added "based on comparison with OpenStreetMap". A layer of WDPCA and OpenStreetMap shapes would have to be released under ODbL, which the WDPCA terms do not allow.
+- WDPCA plus contributions keeps one set of terms, and the single layer of current, non-overlapping management units stays possible.
+
+**Alternatives.**
+- One master boundary merged from WDPCA and OpenStreetMap. Share-alike would reach the WDPCA shapes.
+- OpenStreetMap for whole countries and WDPCA elsewhere ([Regional Cuts](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Regional_Cuts_-_Guideline)). Allowed only for a country or more, all from one source, with no cut chosen for being good. The designations and statuses would then differ by country.
+- OpenStreetMap only. One open licence. It misses many designations, such as the SSSIs around Dartmoor, and tags status and year unevenly. This is the fallback.
+
+**Cost.**
+- Fixes are slower. An official source has to be found for each boundary, and many have none, or no clear licence.
+- The ODbL counts show what OpenStreetMap has, but cannot be used to fix a record.
+- Each contribution needs its origin recorded, and the contributor terms written.

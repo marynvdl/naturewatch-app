@@ -117,8 +117,8 @@ Unique: `(source_id, id_kind, source_record_id) where match_status = 'confirmed'
 | `protection_kind` | text | CHECK in `protected_area`, `oecm`. From WDPCA `PA_DEF`. |
 | `designation` | text | WDPCA `DESIG_ENG` |
 | `designation_type` | text | CHECK in `national`, `regional`, `international`, `not_applicable` |
-| `legal_status` | text | WDPCA `STATUS` |
-| `status_year` | integer, null | |
+| `legal_status` | text | WDPCA `STATUS`, as WDPCA writes it, such as `Designated` or `Proposed`. Filled since Management Units task 03. |
+| `status_year` | integer, null | WDPCA `STATUS_YR`. Null where WDPCA writes 0. |
 | `iucn_category` | text, null | CHECK as today |
 | `governance_type` | text, null | WDPCA `GOV_TYPE` |
 | `iso3` | text[] | WDPCA lists several countries for some sites |
