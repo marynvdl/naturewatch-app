@@ -25,7 +25,7 @@ import useBasemapStore from '@/store/BasemapStore';
 import useMapLayerStore from '@/store/MapLayerStore';
 import useTimelineStore from '@/store/TimelineStore';
 import type MapLayer from '@/interfaces/MapLayerInterface';
-import { resolveLayerYear } from '@/catalog';
+import { layerUrl as getLayerUrl } from '@/catalog';
 import {
   classRasterPaint,
   sharePaintColor,
@@ -539,7 +539,13 @@ async function waitForVisibleTiles(mapInstance: mapboxgl.Map): Promise<void> {
   mapInstance.on('dataloading', onLoading);
   await new Promise(resolve => window.setTimeout(resolve, 50));
   mapInstance.off('dataloading', onLoading);
-  const ready = () => mapInstance.areTilesLoaded() && !mapInstance.isMoving();
+  // A new PMTiles archive reads its header before it asks for any tile
+  const sourcesLoaded = () =>
+    Object.keys(mapInstance.getStyle()?.sources ?? {}).every(id =>
+      mapInstance.isSourceLoaded(id)
+    );
+  const ready = () =>
+    mapInstance.areTilesLoaded() && !mapInstance.isMoving() && sourcesLoaded();
   if (!sawLoad && ready()) return;
   await new Promise<void>(resolve => {
     let settled = false;
@@ -670,41 +676,6 @@ function updateMapLayer(
   }
   addSourceAndLayer(layer, activeYear.value, map);
   if (previousYear) removeRasterLayers(layer, previousYear, map);
-}
-
-/**
- * Builds the layer's url to be used in the tile request.
- * @param layer - The MapLayer to be updated.
- * @param activeYear - The year selected on the timeline.
- */
-function getLayerUrl(layer: MapLayer, activeYear: number): string {
-  // Check if years_available is defined and not empty
-  if (layer.years_available && layer.years_available.length > 0) {
-    const resolvedYear = resolveLayerYear(
-      layer.years_available,
-      activeYear,
-      layer.year_meaning
-    );
-    if (resolvedYear === null) {
-      activeYear = NaN;
-    } else {
-      activeYear = resolvedYear;
-    }
-  }
-
-  let layerUrl: string;
-  if (Number.isNaN(activeYear)) {
-    layerUrl = 'None';
-  } else if (layer.query_string) {
-    const queryString = layer.query_string.replace(
-      /{year}/g,
-      activeYear.toString()
-    );
-    layerUrl = layer.url + queryString;
-  } else {
-    layerUrl = layer.url;
-  }
-  return layerUrl;
 }
 
 /** Add layer source to the map */

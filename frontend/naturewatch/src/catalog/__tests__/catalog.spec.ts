@@ -8,6 +8,7 @@ import {
   buildMapLayers,
   catalog,
   getTimelineRange,
+  layerUrl,
   resolveLayerYear,
 } from '../index';
 import {
@@ -67,7 +68,9 @@ describe('layer catalog', () => {
     catalog.layers
       .filter(layer => layer.source?.version)
       .forEach(layer => {
-        const url = layer.tiles.url ?? layer.tiles.features?.[0]?.url;
+        const url =
+          (layer.tiles.url ?? layer.tiles.features?.[0]?.url ?? '') +
+          (layer.tiles.query ?? '');
         expect(url, layer.id).toContain(`/${layer.source?.version}/`);
       });
   });
@@ -240,9 +243,13 @@ describe('layer catalog', () => {
     const layer = catalog.layers.find(entry => entry.id === 'cropland');
     expect(layer?.title).toBe('Crops');
     expect(layer?.status).toBe('published');
-    expect(layer?.years).toEqual({ available: [2024], meaning: 'snapshot' });
+    expect(layer?.years).toEqual({
+      available: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024],
+      meaning: 'annual',
+    });
     expect(layer?.tiles).toMatchObject({
-      url: 'https://storage.googleapis.com/nature-watch-tiles/cropland/2024/v3/cropland.pmtiles',
+      url: 'https://storage.googleapis.com/nature-watch-tiles/cropland/',
+      query: '{year}/v4/cropland.pmtiles',
       maxzoom: 11,
       tileSize: 512,
       resampling: 'nearest',
@@ -266,9 +273,17 @@ describe('layer catalog', () => {
         true
       )
     ).toBe('#f49a3c');
-    expect(resolveLayerYear([2024], 2024, 'snapshot')).toBe(2024);
-    expect(resolveLayerYear([2024], 2025, 'snapshot')).toBe(2024);
-    expect(resolveLayerYear([2024], 2016, 'snapshot')).toBeNull();
+    const crops = buildMapLayers(catalog).find(
+      entry => entry.title === 'Crops'
+    );
+    if (!crops) throw new Error('Crops is missing');
+    const archive = (year: number) =>
+      `https://storage.googleapis.com/nature-watch-tiles/cropland/${year}/v4/cropland.pmtiles`;
+    for (let year = 2015; year <= 2024; year += 1) {
+      expect(layerUrl(crops, year)).toBe(archive(year));
+      expect(isPmtilesUrl(layerUrl(crops, year))).toBe(true);
+    }
+    expect(layerUrl(crops, 2025)).toBe(archive(2024));
 
     const paint = shareRasterPaint(
       layer?.tiles.sharePaint ?? {
@@ -322,8 +337,12 @@ describe('layer catalog', () => {
     expect(mapLayer?.tile_size).toBe(512);
     expect(mapLayer?.max_zoom).toBe(11);
     expect(mapLayer?.resampling).toBe('nearest');
-    expect(mapLayer?.tooltip).toBe('2024');
+    expect(mapLayer?.tooltip).toBeUndefined();
     const card = buildInfoCards(catalog).find(entry => entry.title === 'Crops');
+    expect(card?.subtitle).toBe(
+      '2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024'
+    );
+    expect(card?.content).toContain('approved correction');
     expect(card?.content).toContain('Faint orange');
     expect(card?.content).toContain('From zoom 11');
   });
@@ -611,7 +630,9 @@ describe('layer catalog', () => {
     expect(layer?.status).toBe('published');
     expect(layer?.display.icon).toBe('mdi-waves');
     expect(layer?.years).toEqual({
-      available: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+      available: [
+        2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025,
+      ],
       meaning: 'cumulative',
     });
     expect(layer?.display.tooltip).toContain('Global Dam Watch v1.0');
@@ -745,9 +766,11 @@ describe('layer catalog', () => {
     expect(layer?.group).toBe('threats');
     expect(layer?.status).toBe('published');
     expect(layer?.display.icon).toBe('mdi-shovel');
-    // On the main timeline: every year from 2016 shows the mines dated by then
+    // On the main timeline: every year from 2015 shows the mines dated by then
     expect(layer?.years).toEqual({
-      available: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+      available: [
+        2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025,
+      ],
       meaning: 'cumulative',
       since: 1990,
     });
@@ -838,7 +861,9 @@ describe('layer catalog', () => {
     expect(layer?.status).toBe('published');
     expect(layer?.display.icon).toBe('mdi-oil');
     expect(layer?.years).toEqual({
-      available: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+      available: [
+        2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025,
+      ],
       meaning: 'cumulative',
       since: 1900,
     });

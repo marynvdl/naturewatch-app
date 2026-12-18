@@ -527,7 +527,7 @@ Approving copies the text, as the reviewer edited it, into `place_curations.tagl
 
 ### 4.7 Corrections
 
-*In place* since Corrections task 01 (`20261204100000_corrections.sql`). An admin records that a layer is wrong inside a polygon. A correction is an overlay: the sprout is not edited, and only approved corrections are applied. Which actions and values a layer accepts is in its `corrections` block in `layers.json`, which the form follows. The database checks only the rules every layer shares. Applying corrections belongs to the [Stats Ledger](../parcels/stats-ledger.md).
+*In place* since Corrections task 01 (`20261204100000_corrections.sql`). An admin records that a layer is wrong inside a polygon. A correction is an overlay: the sprout is not edited, and only approved corrections are applied. Which actions and values a layer accepts is in its `corrections` block in `layers.json`, which the form follows. The database checks only the rules every layer shares. The cropland tiles of 2015–2024 apply the approved crop corrections of a frozen snapshot ([Crop Years](../parcels/crop-years.md)). Applying corrections to stats belongs to the [Stats Ledger](../parcels/stats-ledger.md).
 
 **`layer_corrections`**
 

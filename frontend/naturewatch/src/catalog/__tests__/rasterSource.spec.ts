@@ -4,7 +4,7 @@ import { isPmtilesUrl, rasterSourceSpec } from '../rasterSource';
 describe('rasterSourceSpec', () => {
   it('loads one PMTiles archive as a source url', () => {
     const url =
-      'https://storage.googleapis.com/nature-watch-tiles/cropland/2024/v3/cropland.pmtiles';
+      'https://storage.googleapis.com/nature-watch-tiles/cropland/2024/v4/cropland.pmtiles';
     expect(isPmtilesUrl(url)).toBe(true);
     expect(rasterSourceSpec(url, 11, 512)).toEqual({
       type: 'raster',
