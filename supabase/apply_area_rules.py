@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Set area roles in bulk from a rules file (Management Units task 04).
+"""Set area roles in bulk from a rules file (Management Units tasks 04 and 05).
 
   report ISO3   Read-only. Works through the rules in
                 supabase/area_role_rules/<iso3>.json against the country's
@@ -18,6 +18,13 @@ The rules file:
   min_share     The share of the additional designation that must lie inside
                 the unit.
   exceptions    Link ids that no rule touches.
+  decisions     Optional. Links decided by hand, applied first and in order,
+                before any rule. Each has link, decision, place (the end it
+                applies to), reason, and source (a URL, title and date). The
+                decisions are keep, additional_designation, replaced (the place
+                is hidden as replaced by the other end), and redrawn (the place
+                gets a new boundary, so apply leaves the link for the check
+                after the redraw). replaced and redrawn need a source.
   rules         In order, outer designations first. Each has a label, the
                 unit's designations, and the additional designation's
                 designations. Designations are matched ignoring case.
@@ -54,9 +61,16 @@ RULES_DIR = HERE / "area_role_rules"
 UNIT = "management_unit"
 ADDITIONAL = "additional_designation"
 KEEP = "keep"
+REPLACED = "replaced"
+REDRAWN = "redrawn"
+BY_HAND = "By hand"
+HAND_DECISIONS = (KEEP, ADDITIONAL, REPLACED, REDRAWN)
+# Decisions apply does not send to review_overlap.
+NOT_REVIEWED = (REDRAWN,)
 
 REPORT_COLUMNS = (
     "order", "link_id", "decision", "added_place_id", "added_name", "unit_name", "rule", "note",
+    "reason", "source",
     "a_place_id", "a_name", "a_designation", "a_area_km2", "a_share_inside_b",
     "b_place_id", "b_name", "b_designation", "b_area_km2", "b_share_inside_a",
 )
@@ -129,6 +143,19 @@ def norm(designation: str | None) -> str:
 # --- Decisions ----------------------------------------------------------------------
 
 
+def check_decision(entry: dict) -> None:
+    """Refuse a hand decision that lacks what it needs."""
+    decision = entry.get("decision")
+    if decision not in HAND_DECISIONS:
+        raise ValueError(f"link {entry.get('link')}: the decision must be one of {HAND_DECISIONS}")
+    if not str(entry.get("reason") or "").strip():
+        raise ValueError(f"link {entry.get('link')}: a decision needs a reason")
+    if decision in (REPLACED, REDRAWN) and not str(entry.get("source") or "").strip():
+        raise ValueError(f"link {entry.get('link')}: {decision} needs a source")
+    if decision != KEEP and not entry.get("place"):
+        raise ValueError(f"link {entry.get('link')}: {decision} needs the place it applies to")
+
+
 def decide(links: list[dict], places: dict[str, dict], rules: dict) -> list[dict]:
     """One row per link, in the order to apply. A pure function of its inputs.
 
@@ -141,8 +168,39 @@ def decide(links: list[dict], places: dict[str, dict], rules: dict) -> list[dict
     units_of: dict[str, set[str]] = {}  # additional designation -> its units
     hosts: set[str] = set()  # units that hold an additional designation
     rows = {link["link_id"]: {"link": link, "decision": "", "added": None, "unit": None,
-                              "rule": "", "note": ""} for link in links}
+                              "rule": "", "note": "", "reason": "", "source": ""}
+            for link in links}
     order: list[str] = []
+
+    # Hand decisions first, in the file's order.
+    for entry in rules.get("decisions", []):
+        check_decision(entry)
+        link_id = entry["link"]
+        if link_id not in rows:
+            raise ValueError(f"link {link_id} is not a proposed link of {rules['country']}")
+        if link_id in exceptions:
+            raise ValueError(f"link {link_id} is both an exception and a decision")
+        row = rows[link_id]
+        if row["decision"]:
+            raise ValueError(f"link {link_id} is decided twice")
+        link = row["link"]
+        decision = entry["decision"]
+        place = entry.get("place")
+        if place and place not in (link["a"], link["b"]):
+            raise ValueError(f"link {link_id}: the place must be one end of the link")
+        other = (link["b"] if place == link["a"] else link["a"]) if place else None
+        if decision in (ADDITIONAL, REPLACED) and roles.get(other) != UNIT:
+            raise ValueError(f"link {link_id}: the other end must be a management unit")
+        if decision == ADDITIONAL:
+            roles[place] = ADDITIONAL
+            units_of.setdefault(place, set()).add(other)
+            hosts.add(other)
+        elif decision == REPLACED:
+            roles[place] = REPLACED
+        row.update(decision=decision, added=place if decision != KEEP else None,
+                   unit=other if decision in (ADDITIONAL, REPLACED) else None,
+                   rule=BY_HAND, reason=entry["reason"], source=entry.get("source", ""))
+        order.append(link_id)
 
     def share(link: dict, inner: str) -> float:
         return float((link["a_share"] if inner == link["a"] else link["b_share"]) or 0.0)
@@ -173,7 +231,10 @@ def decide(links: list[dict], places: dict[str, dict], rules: dict) -> list[dict
         for link, inner, outer in candidates:
             row = rows[link["link_id"]]
             if roles.get(outer) != UNIT:
-                row["note"] = "the outer area is an additional designation"
+                row["note"] = "the outer area is not a management unit"
+                continue
+            if roles.get(inner) == REPLACED:
+                row["note"] = "the inner area is replaced"
                 continue
             if inner in hosts:
                 row["note"] = "the inner area holds additional designations"
@@ -218,6 +279,8 @@ def as_report_row(order: int, row: dict, places: dict[str, dict]) -> dict:
         "unit_name": places[row["unit"]]["name"] if row["unit"] else "",
         "rule": row["rule"],
         "note": row["note"],
+        "reason": row["reason"],
+        "source": row["source"],
         "a_place_id": link["a"], "a_name": a["name"], "a_designation": a["designation"],
         "a_area_km2": round(a["area_km2"] or 0.0, 2),
         "a_share_inside_b": round(float(link["a_share"] or 0.0), 4),
@@ -229,10 +292,12 @@ def as_report_row(order: int, row: dict, places: dict[str, dict]) -> dict:
 
 def summarise(iso3: str, rows: list[dict], rules: dict) -> dict:
     by_rule: dict[str, int] = {}
-    by_decision = {ADDITIONAL: 0, KEEP: 0, "undecided": 0}
+    by_decision = {ADDITIONAL: 0, KEEP: 0, REPLACED: 0, REDRAWN: 0, "undecided": 0}
     by_note: dict[str, int] = {}
     uncovered: dict[str, int] = {}
     units: dict[str, list[str]] = {}
+    replaced: list[dict] = []
+    redrawn: set[str] = set()
     for row in rows:
         if row["decision"]:
             by_decision[row["decision"]] += 1
@@ -244,6 +309,11 @@ def summarise(iso3: str, rows: list[dict], rules: dict) -> dict:
             uncovered[pair] = uncovered.get(pair, 0) + 1
         if row["decision"] == ADDITIONAL:
             units.setdefault(row["unit_name"], []).append(row["added_name"])
+        if row["decision"] == REPLACED:
+            replaced.append({"place": row["added_name"], "by": row["unit_name"],
+                             "source": row["source"]})
+        if row["decision"] == REDRAWN:
+            redrawn.add(row["added_name"])
     return {
         "country": iso3,
         "min_share": rules["min_share"],
@@ -252,8 +322,12 @@ def summarise(iso3: str, rows: list[dict], rules: dict) -> dict:
         "by_rule": by_rule,
         "undecided_by_reason": by_note,
         "undecided_by_designation_pair": dict(sorted(uncovered.items(), key=lambda kv: -kv[1])),
-        "new_additional_designations": len({r["added_place_id"] for r in rows if r["added_place_id"]}),
+        "new_additional_designations": len(
+            {r["added_place_id"] for r in rows if r["decision"] == ADDITIONAL}
+        ),
         "units": {name: sorted(names) for name, names in sorted(units.items())},
+        "replaced": replaced,
+        "redrawn": sorted(redrawn),
     }
 
 
@@ -307,7 +381,7 @@ def apply_decisions(conn, rows: list[dict], admin_id: str) -> None:
     if not conn.execute("select public.has_role('admin') as ok").fetchone()["ok"]:
         raise SystemExit("ADMIN_USER_ID is not an admin")
     for row in rows:
-        if not row["decision"]:
+        if not row["decision"] or row["decision"] in NOT_REVIEWED:
             continue
         status = conn.execute(
             "select public.review_overlap(%s, %s, %s) as status",
@@ -348,11 +422,11 @@ def apply(iso3: str, conn=None, rules: dict | None = None, commit: bool = True) 
     finally:
         if own:
             conn.close()
-    done = [row for row in rows if row["decision"]]
+    done = [row for row in rows if row["decision"] and row["decision"] not in NOT_REVIEWED]
     write_csv(work / f"area_rules_{iso3.lower()}_applied.csv", done)
     counts = {
-        ADDITIONAL: sum(1 for row in done if row["decision"] == ADDITIONAL),
-        KEEP: sum(1 for row in done if row["decision"] == KEEP),
+        decision: sum(1 for row in done if row["decision"] == decision)
+        for decision in (ADDITIONAL, KEEP, REPLACED)
     }
     print(json.dumps({"country": iso3, "applied": counts}, indent=2), flush=True)
     return counts

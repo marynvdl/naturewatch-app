@@ -44,6 +44,7 @@ On 17 December 2026, 4,302 `overlaps` links between conservation areas wait as `
 - SSSIs and other areas under 10 km², which are not stored.
 - The terms for contributed boundaries, and the column that records how each was made (record 26). Written when uploads open beyond admins.
 - Pairs that overlap by less than half of the smaller area. They were never loaded. Task 06 reports how many remain.
+- A current boundary per source, beside the preferred one (record 26). Built with the first import of a new WDPCA release, so that it updates the WDPCA version without replacing a redraw.
 
 ## Tasks
 

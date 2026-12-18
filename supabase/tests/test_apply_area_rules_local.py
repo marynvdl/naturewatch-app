@@ -94,9 +94,11 @@ class ApplyAreaRulesLocalTest(overlap_review.OverlapReviewLocalTest):
     def test_report_then_apply(self):
         summary = self.run_report()
         self.assertEqual(summary["by_decision"],
-                         {"additional_designation": 2, "keep": 1, "undecided": 0})
+                         {"additional_designation": 2, "keep": 1, "replaced": 0, "redrawn": 0,
+                          "undecided": 0})
         self.assertEqual(self.role(self.b), "management_unit")
-        self.assertEqual(self.run_apply(), {"additional_designation": 2, "keep": 1})
+        self.assertEqual(self.run_apply(),
+                         {"additional_designation": 2, "keep": 1, "replaced": 0})
         self.assertEqual((self.role(self.a), self.role(self.b), self.role(self.c)),
                          ("management_unit", "additional_designation", "additional_designation"))
         for link_id in (self.pair, self.park_reserve, self.site_reserve):
@@ -116,6 +118,40 @@ class ApplyAreaRulesLocalTest(overlap_review.OverlapReviewLocalTest):
             self.assertEqual(self.review(link_id, "undo"), "proposed")
         self.assertEqual((self.role(self.b), self.role(self.c)),
                          ("management_unit", "management_unit"))
+
+    def publication(self, place_id: str) -> tuple[str, str | None]:
+        row = self.conn.execute(
+            "select publication_status, withdrawal_reason from public.places where id = %s",
+            (place_id,)).fetchone()
+        return row["publication_status"], row["withdrawal_reason"]
+
+    def test_a_replaced_decision_hides_the_place_and_undo_shows_it(self):
+        self.rules["decisions"] = [{
+            "link": self.pair, "decision": "replaced", "place": self.b,
+            "reason": "Absorbed by the park", "source": "A gazette notice, 2005",
+        }]
+        summary = self.run_report()
+        self.assertEqual(summary["by_decision"]["replaced"], 1)
+        self.assertEqual(summary["replaced"][0]["source"], "A gazette notice, 2005")
+        self.assertEqual(self.run_apply()["replaced"], 1)
+        status, reason = self.publication(self.b)
+        self.assertEqual(status, "withdrawn")
+        self.assertTrue(reason.startswith("Replaced by"))
+        self.assertEqual(self.status(self.pair), "confirmed")
+        self.assertEqual(self.review(self.pair, "undo"), "proposed")
+        self.assertEqual(self.publication(self.b), ("published", None))
+
+    def test_a_redrawn_decision_leaves_the_link_proposed(self):
+        self.rules["decisions"] = [{
+            "link": self.pair, "decision": "redrawn", "place": self.a,
+            "reason": "Redrawn without the other", "source": "WDPCA",
+        }]
+        self.run_report()
+        self.run_apply()
+        self.assertEqual(self.status(self.pair), "proposed")
+        with open(Path(self.work.name) / "area_rules_zqx_applied.csv", newline="") as handle:
+            applied = [row["link_id"] for row in csv.DictReader(handle)]
+        self.assertNotIn(self.pair, applied)
 
     def test_a_report_that_no_longer_matches_is_refused(self):
         self.run_report()
