@@ -1,6 +1,6 @@
 # Task 03 — Evidence for out-of-date records
 
-Parcel: [Management Units](../parcels/management-units.md).
+Parcel: [Management Units](../../parcels/management-units.md).
 
 Repository: naturewatch-app. Start from `develop`. Task 02 merged in #533.
 

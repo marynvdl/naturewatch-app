@@ -404,7 +404,7 @@ Other place types have no role. The unit an additional designation sits on is re
 
 ## 26. Boundary sources: WDPCA and contributions
 
-*Decided 18 December 2026 by the user, in [Management Units task 03](../tasks/task-03-out-of-date-records-evidence.md). Built in that parcel's task 05.*
+*Decided 18 December 2026 by the user, in [Management Units task 03](../archive/tasks/task-03-out-of-date-records-evidence.md). Built in that parcel's task 05.*
 
 **Decision.** WDPCA stays the base for conservation area boundaries. An out-of-date WDPCA boundary is improved from a government source, another published source, or an upload, never from OpenStreetMap.
 - A source is used only if its licence allows publishing and redistribution, and that licence is recorded in `sources`.
