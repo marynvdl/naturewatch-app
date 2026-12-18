@@ -1,6 +1,6 @@
 # Task 01 — Buildings sprout v2
 
-Parcel: [Stats Ledger](../parcels/stats-ledger.md).
+Parcel: [Stats Ledger](../../parcels/stats-ledger.md).
 
 Repository: naturewatch-analysis. naturewatch-app holds this file, the parcel and one blueprint line.
 
