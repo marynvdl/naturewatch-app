@@ -1,6 +1,6 @@
 # Task 02 — The nine new years, 2015–2023
 
-Parcel: [Crop Years](../../parcels/crop-years.md).
+Parcel: [Crop Years](../parcels/crop-years.md).
 
 Repository: naturewatch-analysis. naturewatch-app holds only this file and the parcel. Task 01 has merged.
 

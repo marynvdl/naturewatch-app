@@ -2,7 +2,7 @@
 
 Cleans up overlapping conservation areas before the first full stats run. Each piece of protected land shows as the unit that manages it today, and every other legal designation on it is kept.
 
-*Defined 17 December 2026. It can run beside [Crop Years](crop-years.md) and tasks 01–04 of the [Stats Ledger](stats-ledger.md), and finishes before Stats Ledger task 05, the first run. It follows [Shaping Boundaries](../archive/parcels/shaping-boundaries.md), which built the overlap links and the replacement boundaries used here.*
+*Defined 17 December 2026. It can run beside [Crop Years](../archive/parcels/crop-years.md) and tasks 01–04 of the [Stats Ledger](stats-ledger.md), and finishes before Stats Ledger task 05, the first run. It follows [Shaping Boundaries](../archive/parcels/shaping-boundaries.md), which built the overlap links and the replacement boundaries used here.*
 
 ## Goal
 

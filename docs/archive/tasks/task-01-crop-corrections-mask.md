@@ -1,6 +1,6 @@
 # Task 01 — Corrections mask, and 2024 rebuilt with it
 
-Parcel: [Crop Years](../../parcels/crop-years.md).
+Parcel: [Crop Years](../parcels/crop-years.md).
 
 Repository: naturewatch-analysis. naturewatch-app holds only this file and the parcel. Nothing has to merge first. It runs beside Dam Years task 04.
 
