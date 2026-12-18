@@ -1,15 +1,22 @@
 # Task 05 — Tanzania: out-of-date records
 
-Parcel: [Management Units](../parcels/management-units.md).
+Parcel: [Management Units](../../parcels/management-units.md).
 
 Repository: naturewatch-app. Start from `develop`. Task 04 merged in #539.
 
 ## Goal
 
-- Every boundary records its source, and a redrawn boundary keeps the WDPCA one beside it. This is how [decision record 26](../database/decisions.md#26-boundary-sources-wdpca-and-contributions) is built.
+- Every boundary records its source, and a redrawn boundary keeps the WDPCA one beside it. This is how [decision record 26](../../database/decisions.md#26-boundary-sources-wdpca-and-contributions) is built.
 - All 51 Tanzanian `overlaps` pairs are decided: replaced, redrawn, additional designation, or both are units. Each decision gives its reason and source.
 - Selous is redrawn. It is taken from an official source if one with a suitable licence exists, or else cut from WDPCA. Selous and Nyerere no longer overlap, apart from slivers.
 - The areas that WDPCA lacks and official sources list are reported for the user to decide.
+
+Done on 18 December 2026, after the user approved the hosted run.
+- The migration is on hosted, and `apply TZA` made 13 additional designations, 33 keeps and 2 replaced: Livingstone and Ndumbi Valley, by Kitulo.
+- Selous is a WDPCA cut without Nyerere, at 17,823 km². It passed QC and is eligible, with 0.001 km² left in Nyerere. Its three redrawn links are retired, and no Tanzanian link is still proposed.
+- The default list fell from 39,266 to 39,251 as `anon`.
+- Kigosi National Park was made a forest reserve after Parliament's vote in June 2023, and WDPCA still lists it as a park. So Mamboto and Kigosi stay units until that record is fixed.
+- No official source was found for Ugalla River Game Reserve.
 
 ## Facts already stored
 
