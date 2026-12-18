@@ -1,6 +1,6 @@
 # Task 04 — United Kingdom: layers of law
 
-Parcel: [Management Units](../parcels/management-units.md).
+Parcel: [Management Units](../../parcels/management-units.md).
 
 Repository: naturewatch-app. Start from `develop`. Task 03 merged in #537.
 
@@ -10,6 +10,8 @@ Repository: naturewatch-app. Start from `develop`. Task 03 merged in #537.
 - A script reports what the rules would do in a country, and then applies them through `review_overlap`.
 - The user reads the United Kingdom report and approves the hosted run.
 - Dartmoor and Exmoor list their SSSIs and nature reserves. A standalone SSSI stays a unit. Pairs that no rule covers stay in the review queue.
+
+Done on 18 December 2026. `apply GBR` ran on hosted after the user approved it: 197 links made an area an additional designation and 44 were kept, so 186 areas left the default list (39,452 to 39,266). 26 UK links stay proposed: 15 below 75%, and 11 that no rule covers. In the Cairngorms, the SSSIs inside a National Scenic Area hang from both the park and the NSA.
 
 ## Facts already stored
 

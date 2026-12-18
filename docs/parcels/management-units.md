@@ -55,7 +55,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* The Places filter has Designation and Country, on the list and the map. Choosing a designation also shows the additional ones. On the hosted data of 17 December 2026, SSSI in the United Kingdom gives 287 areas. Run the tests and a browser check.
 - [x] [Task 03 — Evidence for out-of-date records](../archive/tasks/task-03-out-of-date-records-evidence.md) — naturewatch-app
   - *Goal:* Load WDPCA `STATUS_YR` and `STATUS`, which are stored empty today. A read-only script flags overlapping records that look out of date, from WDPCA alone. A count shows how far OpenStreetMap covers each country. Write decision record 26 on boundary sources.
-- [ ] [Task 04 — United Kingdom: layers of law](../tasks/task-04-uk-layers-of-law.md) — naturewatch-app
+- [x] [Task 04 — United Kingdom: layers of law](../archive/tasks/task-04-uk-layers-of-law.md) — naturewatch-app
   - *Goal:* Add the rules file and a script that first reports what the rules would do, then applies them. The user reads the report and approves the hosted run. Dartmoor and Exmoor list their SSSIs and nature reserves, and standalone SSSIs stay units.
 - [ ] Task 05 — Tanzania: out-of-date records — naturewatch-app
   - *Goal:* Build the side-by-side boundaries of record 26. Decide all 51 pairs: replaced, redrawn, additional designation, or both are units. Redrawn boundaries come from WDPCA, an official source or an upload, and pass the boundary checks. Selous and Nyerere no longer overlap, apart from slivers.
