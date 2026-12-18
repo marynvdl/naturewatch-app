@@ -35,12 +35,13 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 - The heavy boundaries over the vertex cap. They get a run of their own, priced and approved first.
 - A scheduled sweep. Sweeps are started by hand until the corrections queue needs more.
 - Stats on the places list and in the filter charts beyond cropland.
+- Deleting Buildings sprout v1 (`sprouts/buildings/2023/v1/`, 8.3 GB) once the tally COGs (task 04) read v2. The user chose to keep it until then.
 
 ## Tasks
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop` in naturewatch-app, or into `main` in naturewatch-analysis. Task files are written when a task starts.
 
-- [ ] Task 01 — Buildings sprout v2 — naturewatch-analysis
+- [x] [Task 01 — Buildings sprout v2](../archive/tasks/task-01-buildings-sprout-v2.md) — naturewatch-analysis
   - *Goal:* Apply the speckle rule to sprout v1 on a pilot window, check it against the tiles' rule and the sprout VRT, write the expected cost and stop for approval. After approval, write sprout v2 with its VRT and STAC files on Batch, and record the run cost.
 - [ ] Task 02 — Hansen tree loss: source — naturewatch-analysis
   - *Goal:* Record the release, licence, and read and egress terms of the Hansen Global Forest Change tiles. Choose with the user between reading them in place and copying them once as a seed, price both, and add the recipe. Copy only after approval.
