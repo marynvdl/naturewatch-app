@@ -1,0 +1,166 @@
+"""apply_area_rules.py apply, against the local database (Management Units task 04).
+
+Each test runs in one transaction that is rolled back. Skipped when the local
+database is not running.
+"""
+
+from __future__ import annotations
+
+import csv
+import importlib.util
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+_local = importlib.util.spec_from_file_location(
+    "test_overlap_review_local", Path(__file__).parent / "test_overlap_review_local.py"
+)
+overlap_review = importlib.util.module_from_spec(_local)
+_local.loader.exec_module(overlap_review)
+_spec = importlib.util.spec_from_file_location("apply_area_rules", ROOT / "apply_area_rules.py")
+apply_area_rules = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = apply_area_rules
+_spec.loader.exec_module(apply_area_rules)
+
+COUNTRY = "ZQX"
+
+
+def square(size: float) -> str:
+    return (f"MULTIPOLYGON(((30 -20, {30 + size} -20, {30 + size} {-20 + size}, "
+            f"30 {-20 + size}, 30 -20)))")
+
+
+class ApplyAreaRulesLocalTest(overlap_review.OverlapReviewLocalTest):
+    """Alpha is a National Park and Beta an SSSI 92% inside it. Gamma is a nature
+    reserve inside both."""
+
+    def setUp(self):
+        super().setUp()
+        if self.conn.execute(
+            "select to_regprocedure('public.set_area_role(uuid, text)') as f"
+        ).fetchone()["f"] is None:
+            self.conn.close()
+            self.skipTest("the area roles migration is not applied")
+        self.c, _ = self.place("Zqx Overlap Gamma")
+        for place_id, designation, size in (
+            (self.a, "National Park", 0.2),
+            (self.b, "Site of Special Scientific Interest", 0.1),
+            (self.c, "Nature Reserve", 0.05),
+        ):
+            self.conn.execute(
+                "update public.conservation_area_details set designation = %s, iso3 = %s "
+                "where place_id = %s", (designation, [COUNTRY], place_id))
+            self.conn.execute(
+                "update public.place_boundaries set geom = extensions.ST_GeomFromText(%s, 4326)"
+                "::extensions.geometry(MultiPolygon, 4326) where place_id = %s and is_current",
+                (square(size), place_id))
+        self.park_reserve = self.link(self.a, "overlaps", self.c, 0.06, 1.0)
+        self.site_reserve = self.link(self.b, "overlaps", self.c, 0.25, 0.9)
+        self.rules = dict(apply_area_rules.load_rules("GBR"), country=COUNTRY)
+        self.work = tempfile.TemporaryDirectory()
+        self.env = {k: os.environ.get(k) for k in ("AREA_RULES_WORK_DIR", "ADMIN_USER_ID")}
+        os.environ["AREA_RULES_WORK_DIR"] = self.work.name
+        os.environ["ADMIN_USER_ID"] = self.admin
+
+    def tearDown(self):
+        for key, value in self.env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        self.work.cleanup()
+        super().tearDown()
+
+    def role(self, place_id: str) -> str:
+        return self.conn.execute(
+            "select area_role from public.places where id = %s", (place_id,)
+        ).fetchone()["area_role"]
+
+    def status(self, link_id: str) -> str | None:
+        row = self.conn.execute(
+            "select status from public.place_relationships where id = %s", (link_id,)
+        ).fetchone()
+        return row and row["status"]
+
+    def run_report(self) -> dict:
+        return apply_area_rules.report(COUNTRY, conn=self.conn, rules=self.rules)
+
+    def run_apply(self) -> dict:
+        return apply_area_rules.apply(COUNTRY, conn=self.conn, rules=self.rules, commit=False)
+
+    def test_report_then_apply(self):
+        summary = self.run_report()
+        self.assertEqual(summary["by_decision"],
+                         {"additional_designation": 2, "keep": 1, "undecided": 0})
+        self.assertEqual(self.role(self.b), "management_unit")
+        self.assertEqual(self.run_apply(), {"additional_designation": 2, "keep": 1})
+        self.assertEqual((self.role(self.a), self.role(self.b), self.role(self.c)),
+                         ("management_unit", "additional_designation", "additional_designation"))
+        for link_id in (self.pair, self.park_reserve, self.site_reserve):
+            self.assertEqual(self.status(link_id), "confirmed")
+        reviewer = self.conn.execute(
+            "select reviewed_by::text as id from public.place_relationships where id = %s",
+            (self.pair,)).fetchone()["id"]
+        self.assertEqual(reviewer, self.admin)
+        with open(Path(self.work.name) / "area_rules_zqx_applied.csv", newline="") as handle:
+            applied = [row["link_id"] for row in csv.DictReader(handle)]
+        self.assertEqual(applied[-1], self.site_reserve)
+
+    def test_each_link_can_be_undone(self):
+        self.run_report()
+        self.run_apply()
+        for link_id in (self.site_reserve, self.park_reserve, self.pair):
+            self.assertEqual(self.review(link_id, "undo"), "proposed")
+        self.assertEqual((self.role(self.b), self.role(self.c)),
+                         ("management_unit", "management_unit"))
+
+    def test_a_report_that_no_longer_matches_is_refused(self):
+        self.run_report()
+        self.conn.execute(
+            "update public.place_relationships set subject_coverage = 0.5, object_coverage = 0.5 "
+            "where id = %s", (self.pair,))
+        with self.assertRaises(SystemExit):
+            self.run_apply()
+
+    def test_apply_without_a_report_is_refused(self):
+        with self.assertRaises(SystemExit):
+            self.run_apply()
+
+    def test_a_non_admin_is_refused(self):
+        self.run_report()
+        os.environ["ADMIN_USER_ID"] = self.other
+        with self.assertRaises(SystemExit):
+            self.run_apply()
+
+    def test_an_error_rolls_the_whole_run_back(self):
+        self.run_report()
+        original = apply_area_rules.apply_decisions
+        calls = []
+
+        def failing(conn, rows, admin_id):
+            original(conn, [row for row in rows if row["link_id"] == self.pair], admin_id)
+            calls.append(self.status(self.pair))
+            raise RuntimeError("stop")
+
+        apply_area_rules.apply_decisions = failing
+        try:
+            with self.assertRaises(RuntimeError):
+                self.run_apply()
+        finally:
+            apply_area_rules.apply_decisions = original
+        self.assertEqual(calls, ["confirmed"])
+        # The rollback took the confirmed link with it, and the fixtures too.
+        self.assertIsNone(self.status(self.pair))
+
+
+# The base class's own tests run in their own file.
+for _name in dir(overlap_review.OverlapReviewLocalTest):
+    if _name.startswith("test_") and _name not in ApplyAreaRulesLocalTest.__dict__:
+        setattr(ApplyAreaRulesLocalTest, _name, None)
+
+
+if __name__ == "__main__":
+    unittest.main()

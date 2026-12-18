@@ -1,0 +1,46 @@
+{
+  "country": "GBR",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Sites and reserves in a National Park",
+      "units": ["National Park"],
+      "additional": [
+        "Site of Special Scientific Interest",
+        "Area of Special Scientific Interest",
+        "National Nature Reserve",
+        "Nature Reserve",
+        "Nature Reserves"
+      ]
+    },
+    {
+      "label": "Sites and reserves in an AONB or National Scenic Area",
+      "units": ["Area of Outstanding Natural Beauty", "National Scenic Area"],
+      "additional": [
+        "Site of Special Scientific Interest",
+        "Area of Special Scientific Interest",
+        "National Nature Reserve",
+        "Nature Reserve",
+        "Nature Reserves"
+      ]
+    },
+    {
+      "label": "Sites and reserves inside each other",
+      "units": [
+        "Site of Special Scientific Interest",
+        "Area of Special Scientific Interest",
+        "National Nature Reserve",
+        "Nature Reserve",
+        "Nature Reserves"
+      ],
+      "additional": [
+        "Site of Special Scientific Interest",
+        "Area of Special Scientific Interest",
+        "National Nature Reserve",
+        "Nature Reserve",
+        "Nature Reserves"
+      ]
+    }
+  ]
+}
