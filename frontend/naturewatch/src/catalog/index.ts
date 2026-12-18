@@ -48,6 +48,27 @@ export function resolveLayerYear(
 }
 
 /**
+ * Address the map requests for a layer in a timeline year.
+ * `{year}` in the layer's query is filled with the year resolved from its available years.
+ * @param layer - The map layer.
+ * @param selected - Year chosen on the timeline.
+ * @returns The address, or 'None' when the layer should not be requested.
+ */
+export function layerUrl(layer: MapLayer, selected: number): string {
+  let year: number | null = selected;
+  if (layer.years_available && layer.years_available.length > 0) {
+    year = resolveLayerYear(
+      layer.years_available,
+      selected,
+      layer.year_meaning
+    );
+  }
+  if (year === null || Number.isNaN(year)) return 'None';
+  if (!layer.query_string) return layer.url;
+  return layer.url + layer.query_string.replace(/{year}/g, year.toString());
+}
+
+/**
  * Build the map layers the drawer and map use.
  * @param source - The catalog to read.
  * @returns One MapLayer per catalog layer, in catalog order. All start hidden at 100% opacity.

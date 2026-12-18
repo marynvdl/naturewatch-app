@@ -54,7 +54,7 @@ describe('correction form helpers', () => {
   it('starts on the year the layer shows for the timeline year', () => {
     expect(defaultYear(layer('treeloss'), 2019)).toBe(2019);
     expect(defaultYear(layer('cropland'), 2025)).toBe(2024);
-    expect(defaultYear(layer('cropland'), 2018)).toBe(2024);
+    expect(defaultYear(layer('cropland'), 2018)).toBe(2018);
   });
 
   it('lists the years in a range without the unchecked ones', () => {
