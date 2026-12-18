@@ -52,7 +52,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Add `area_role` and its admin RPC. `review_overlap` gains **Additional designation** and **Replaced by**, both with undo. The default list, filter charts and map leave out additional designations, and search still finds them. The map hides them by id until task 07. A unit's profile lists its additional designations, and a designation's profile names its units. Run the tests and a browser check.
 - [x] [Task 02 — Designation and country filter](../archive/tasks/task-02-designation-country-filter.md) — naturewatch-app
   - *Goal:* The Places filter has Designation and Country, on the list and the map. Choosing a designation also shows the additional ones. On the hosted data of 17 December 2026, SSSI in the United Kingdom gives 287 areas. Run the tests and a browser check.
-- [ ] Task 03 — Evidence for out-of-date records — naturewatch-app
+- [ ] [Task 03 — Evidence for out-of-date records](../tasks/task-03-out-of-date-records-evidence.md) — naturewatch-app
   - *Goal:* Load WDPCA `STATUS_YR` and `STATUS`, which are stored empty today. A read-only script matches OpenStreetMap protected areas to places by name and shape, and reports differences in area and overlap, and areas we lack. Settle the licence question.
 - [ ] Task 04 — United Kingdom: layers of law — naturewatch-app
   - *Goal:* Add the rules file and a script that first reports what the rules would do, then applies them. The user reads the report and approves the hosted run. Dartmoor and Exmoor list their SSSIs and nature reserves, and standalone SSSIs stay units.
