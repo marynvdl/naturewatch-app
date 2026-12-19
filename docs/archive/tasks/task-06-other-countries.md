@@ -1,6 +1,6 @@
 # Task 06 — Other countries
 
-Parcel: [Management Units](../../parcels/management-units.md).
+Parcel: [Management Units](../parcels/management-units.md).
 
 Repository: naturewatch-app. Start from `develop`. Task 05 merged in #541.
 

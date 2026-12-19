@@ -2,7 +2,7 @@
 
 An overarching place for units that are managed together, such as a landscape, a transfrontier area, or one organisation's project area.
 
-*Started 17 December 2026 as notes, while defining [Management Units](management-units.md). Not defined yet. It follows that parcel.*
+*Started 17 December 2026 as notes, while defining [Management Units](../archive/parcels/management-units.md). Not defined yet. It follows that parcel.*
 
 ## Example
 

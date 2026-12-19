@@ -1,6 +1,6 @@
 # Task 02 — Designation and country filter
 
-Parcel: [Management Units](../../parcels/management-units.md).
+Parcel: [Management Units](../parcels/management-units.md).
 
 Repository: naturewatch-app. Start from `develop`. Task 01 merged in #532.
 

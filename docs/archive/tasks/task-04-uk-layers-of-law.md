@@ -1,6 +1,6 @@
 # Task 04 — United Kingdom: layers of law
 
-Parcel: [Management Units](../../parcels/management-units.md).
+Parcel: [Management Units](../parcels/management-units.md).
 
 Repository: naturewatch-app. Start from `develop`. Task 03 merged in #537.
 

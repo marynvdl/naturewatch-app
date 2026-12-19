@@ -1,6 +1,6 @@
 # Task 05 — Tanzania: out-of-date records
 
-Parcel: [Management Units](../../parcels/management-units.md).
+Parcel: [Management Units](../parcels/management-units.md).
 
 Repository: naturewatch-app. Start from `develop`. Task 04 merged in #539.
 

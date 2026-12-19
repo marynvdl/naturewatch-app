@@ -1,6 +1,6 @@
 # Task 01 — Roles and decisions
 
-Parcel: [Management Units](../../parcels/management-units.md).
+Parcel: [Management Units](../parcels/management-units.md).
 
 Repository: naturewatch-app. Start from `develop`.
 
