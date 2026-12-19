@@ -177,6 +177,14 @@ AREA_RULES_WORK_DIR=/tmp/area-rules ADMIN_USER_ID=... DATABASE_URL=... .venv/bin
 
 A rules file can also hold `decisions`: links decided by hand, applied first and before any rule, each with its reason and, for `replaced` and `redrawn`, its source (Management Units task 05). `replaced` hides the place as replaced by the other end. `apply` leaves a `redrawn` link alone, and `redraw_boundary.py retire-redrawn` retires it after the redraw.
 
+Task 06 added three things. A rule with `"added": "outer"` adds the large outer area, such as an Eco Sensitive Area, which then hangs from every unit inside it. A keep rule (`keep` and `with`) confirms links between two kinds of real units and changes no role. `report` and `apply` take several ISO3 codes or a batch name from `area_role_rules/batches.json`. A batch is applied in one transaction. An area that already holds additional designations is not added, and a link whose ends lie in two countries is left out.
+
+```bash
+AREA_RULES_WORK_DIR=/tmp/area-rules ... .venv/bin/python supabase/apply_area_rules.py report africa
+```
+
+`derive_overlaps.py remaining` reads the `compute` links file and the live places. It counts the pairs between two published management units by country and by share of the smaller place, each as kept, proposed or never loaded, and writes `remaining.csv` and `remaining.json`. A pair with a redrawn place is listed apart, because the file holds its WDPCA shape.
+
 ## Import
 
 The script needs Python with the GDAL bindings (`osgeo`), `psycopg`, `shapely`, and `pyproj`.

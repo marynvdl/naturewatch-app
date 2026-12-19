@@ -1,0 +1,36 @@
+{
+  "country": "RUS",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Sanctuaries and monuments in a park",
+      "units": [
+        "National Park",
+        "State Natural Zapovednik",
+        "Natural Park"
+      ],
+      "additional": [
+        "Natural Monument",
+        "State Natural Zakaznik",
+        "Natural Park",
+        "Protected Natural Landscape"
+      ]
+    },
+    {
+      "label": "Sanctuaries, parks and monuments inside each other",
+      "units": [
+        "Natural Monument",
+        "State Natural Zakaznik",
+        "Natural Park",
+        "Protected Natural Landscape"
+      ],
+      "additional": [
+        "Natural Monument",
+        "State Natural Zakaznik",
+        "Natural Park",
+        "Protected Natural Landscape"
+      ]
+    }
+  ]
+}

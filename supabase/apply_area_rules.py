@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Set area roles in bulk from a rules file (Management Units tasks 04 and 05).
+"""Set area roles in bulk from a rules file (Management Units tasks 04 to 06).
 
-  report ISO3   Read-only. Works through the rules in
-                supabase/area_role_rules/<iso3>.json against the country's
-                proposed overlaps links between published conservation areas,
-                and writes what it would decide: area_rules_<iso3>.csv, one row
-                per link, and area_rules_<iso3>.json, the counts.
-  apply ISO3    Makes the same decisions again from the live data, and stops
-                unless they match the last report's CSV. Then, in one
-                transaction and as the admin ADMIN_USER_ID, it calls
-                review_overlap for each decided link in order. Any error rolls
-                the whole run back. Writes area_rules_<iso3>_applied.csv.
+  report TARGET   Read-only. Works through the rules in
+                  supabase/area_role_rules/<iso3>.json against the country's
+                  proposed overlaps links between published conservation areas,
+                  and writes what it would decide: area_rules_<iso3>.csv, one row
+                  per link, and area_rules_<iso3>.json, the counts.
+  apply TARGET    Makes the same decisions again from the live data, and stops
+                  unless they match the last report's CSV. Then, in one
+                  transaction and as the admin ADMIN_USER_ID, it calls
+                  review_overlap for each decided link in order. Any error rolls
+                  the whole run back. Writes area_rules_<iso3>_applied.csv.
+
+TARGET is one or more ISO3 codes, or a batch name from area_role_rules/batches.json.
+A batch is reported country by country, with area_rules_<batch>.json holding the
+counts of the whole batch, and applied in one transaction. A link whose two ends do
+not both lie in the country is left out, and counted.
 
 The rules file:
 
@@ -27,11 +32,17 @@ The rules file:
                 after the redraw). replaced and redrawn need a source.
   rules         In order, outer designations first. Each has a label, the
                 unit's designations, and the additional designation's
-                designations. Designations are matched ignoring case.
+                designations. Designations are matched ignoring case. A rule
+                with "added": "outer" adds the outer end instead (below). A keep
+                rule has a label, "keep" and "with": a link between an area of
+                the one and an area of the other is confirmed with no role
+                changed, whatever the share, because both are units.
 
 A rule applies to a link when one end has a unit designation, the other an
 additional designation, and the share of the second inside the first is at least
-min_share. When both orientations pass, the smaller area is added. The unit must
+min_share. When both orientations pass, the smaller area is added. An outer rule
+applies when the unit lies inside the additional designation by min_share: the
+large area is added, and hangs from every unit inside it, one link each. The unit must
 still be a management unit at that step, and an area that already holds an
 additional designation is not added to another. Within a rule, the largest units
 go first. After every rule, a link between two additional designations of the
@@ -82,7 +93,8 @@ DECISION_COLUMNS = ("link_id", "decision", "added_place_id")
 COUNTRY_LINKS = """
 select link.id::text as link_id,
   link.subject_place_id::text as a, link.object_place_id::text as b,
-  link.subject_coverage as a_share, link.object_coverage as b_share
+  link.subject_coverage as a_share, link.object_coverage as b_share,
+  subject_details.iso3 as a_iso3, object_details.iso3 as b_iso3
 from public.place_relationships as link
 join public.places as subject on subject.id = link.subject_place_id
 join public.places as object on object.id = link.object_place_id
@@ -100,7 +112,19 @@ order by link.id
 """
 PLACES = """
 select place.id::text as place_id, place.name, place.area_role as role,
-  details.designation, boundary.area_km2
+  details.designation, boundary.area_km2,
+  exists (
+    select 1 from public.place_relationships as held
+    join public.places as other
+      on other.id = case when held.subject_place_id = place.id
+                         then held.object_place_id else held.subject_place_id end
+    where (held.subject_place_id = place.id or held.object_place_id = place.id)
+      and held.relationship_type_id = 'overlaps'
+      and held.status = 'confirmed'
+      and held.retired_at is null
+      and other.publication_status = 'published'
+      and other.area_role = 'additional_designation'
+  ) as holds_additional
 from public.places as place
 join public.conservation_area_details as details on details.place_id = place.id
 join public.place_boundaries as boundary
@@ -166,7 +190,9 @@ def decide(links: list[dict], places: dict[str, dict], rules: dict) -> list[dict
     exceptions = set(rules.get("exceptions", []))
     roles = {place_id: place["role"] for place_id, place in places.items()}
     units_of: dict[str, set[str]] = {}  # additional designation -> its units
-    hosts: set[str] = set()  # units that hold an additional designation
+    # Units that hold an additional designation, already or in this run.
+    hosts: set[str] = {place_id for place_id, place in places.items()
+                       if place.get("holds_additional") and place["role"] == UNIT}
     rows = {link["link_id"]: {"link": link, "decision": "", "added": None, "unit": None,
                               "rule": "", "note": "", "reason": "", "source": ""}
             for link in links}
@@ -206,8 +232,15 @@ def decide(links: list[dict], places: dict[str, dict], rules: dict) -> list[dict
         return float((link["a_share"] if inner == link["a"] else link["b_share"]) or 0.0)
 
     for rule in rules["rules"]:
+        if "keep" in rule:
+            decide_keep(rule, links, places, rows, order, exceptions)
+            continue
         unit_names = {norm(d) for d in rule["units"]}
         added_names = {norm(d) for d in rule["additional"]}
+        if rule.get("added", "inner") == "outer":
+            decide_outer(rule, links, places, rows, order, roles, units_of, hosts,
+                         exceptions, min_share, share)
+            continue
         candidates = []
         for link in links:
             row = rows[link["link_id"]]
@@ -266,6 +299,59 @@ def decide(links: list[dict], places: dict[str, dict], rules: dict) -> list[dict
     return [as_report_row(i, rows[link_id], places) for i, link_id in enumerate(order + undecided, 1)]
 
 
+def decide_keep(rule, links, places, rows, order, exceptions) -> None:
+    """A keep rule: both ends are units, so the link is confirmed and no role changes."""
+    first = {norm(d) for d in rule["keep"]}
+    second = {norm(d) for d in rule["with"]}
+    for link in links:
+        row = rows[link["link_id"]]
+        if row["decision"] or link["link_id"] in exceptions:
+            continue
+        a, b = norm(places[link["a"]]["designation"]), norm(places[link["b"]]["designation"])
+        if (a in first and b in second) or (b in first and a in second):
+            row.update(decision=KEEP, rule=rule["label"], note="")
+            order.append(link["link_id"])
+
+
+def decide_outer(rule, links, places, rows, order, roles, units_of, hosts, exceptions,
+                 min_share, share) -> None:
+    """An outer rule: the unit lies inside the additional designation by min_share,
+    and the outer end is added. It may be added from several units, one link each."""
+    unit_names = {norm(d) for d in rule["units"]}
+    added_names = {norm(d) for d in rule["additional"]}
+    candidates = []
+    for link in links:
+        row = rows[link["link_id"]]
+        if row["decision"] or link["link_id"] in exceptions:
+            continue
+        for unit, outer in ((link["a"], link["b"]), (link["b"], link["a"])):
+            if (norm(places[unit]["designation"]) in unit_names
+                    and norm(places[outer]["designation"]) in added_names):
+                if share(link, unit) >= min_share:
+                    candidates.append((link, unit, outer))
+                    break
+                if not row["note"]:
+                    row["note"] = "below the minimum share"
+    # The largest units first, as for the other rules.
+    candidates.sort(key=lambda c: (-(places[c[1]]["area_km2"] or 0.0), c[0]["link_id"]))
+    for link, unit, outer in candidates:
+        row = rows[link["link_id"]]
+        if roles.get(unit) != UNIT:
+            row["note"] = "the inner area is not a management unit"
+            continue
+        if roles.get(outer) == REPLACED:
+            row["note"] = "the outer area is replaced"
+            continue
+        if outer in hosts:
+            row["note"] = "the outer area holds additional designations"
+            continue
+        roles[outer] = ADDITIONAL
+        units_of.setdefault(outer, set()).add(unit)
+        hosts.add(unit)
+        row.update(decision=ADDITIONAL, added=outer, unit=unit, rule=rule["label"], note="")
+        order.append(link["link_id"])
+
+
 def as_report_row(order: int, row: dict, places: dict[str, dict]) -> dict:
     link = row["link"]
     a, b = places[link["a"]], places[link["b"]]
@@ -290,7 +376,7 @@ def as_report_row(order: int, row: dict, places: dict[str, dict]) -> dict:
     }
 
 
-def summarise(iso3: str, rows: list[dict], rules: dict) -> dict:
+def summarise(iso3: str, rows: list[dict], rules: dict, other_country: int = 0) -> dict:
     by_rule: dict[str, int] = {}
     by_decision = {ADDITIONAL: 0, KEEP: 0, REPLACED: 0, REDRAWN: 0, "undecided": 0}
     by_note: dict[str, int] = {}
@@ -318,6 +404,7 @@ def summarise(iso3: str, rows: list[dict], rules: dict) -> dict:
         "country": iso3,
         "min_share": rules["min_share"],
         "links": len(rows),
+        "links_with_another_country": other_country,
         "by_decision": by_decision,
         "by_rule": by_rule,
         "undecided_by_reason": by_note,
@@ -334,14 +421,21 @@ def summarise(iso3: str, rows: list[dict], rules: dict) -> dict:
 # --- Database -----------------------------------------------------------------------
 
 
-def fetch(conn, iso3: str) -> tuple[list[dict], dict[str, dict]]:
+def in_country(link: dict, iso3: str) -> bool:
+    return iso3 in (link.get("a_iso3") or []) and iso3 in (link.get("b_iso3") or [])
+
+
+def fetch(conn, iso3: str) -> tuple[list[dict], dict[str, dict], int]:
+    """The country's links whose two ends both lie in it, their places, and how many
+    links were left out because one end lies only in another country."""
     with conn.cursor() as cur:
         cur.execute(COUNTRY_LINKS, {"iso3": [iso3]})
-        links = [dict(row) for row in cur.fetchall()]
+        found = [dict(row) for row in cur.fetchall()]
+        links = [link for link in found if in_country(link, iso3)]
         ids = sorted({link["a"] for link in links} | {link["b"] for link in links})
         cur.execute(PLACES, {"ids": ids})
         places = {row["place_id"]: dict(row) for row in cur.fetchall()}
-    return links, places
+    return links, places, len(found) - len(links)
 
 
 def write_csv(path: Path, rows: list[dict], columns=REPORT_COLUMNS) -> None:
@@ -355,23 +449,69 @@ def decisions_of(rows: list[dict]) -> list[tuple]:
     return [tuple(str(row[c]) for c in DECISION_COLUMNS) for row in rows if row["decision"]]
 
 
-def report(iso3: str, conn=None, rules: dict | None = None) -> dict:
+def load_batches(rules_dir: Path = RULES_DIR) -> dict[str, list[str]]:
+    path = rules_dir / "batches.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def countries_of(target: list[str]) -> tuple[str, list[str]]:
+    """A batch name, or ISO3 codes. Returns a name for the batch and its codes."""
+    batches = load_batches()
+    if len(target) == 1 and target[0].lower() in batches:
+        name = target[0].lower()
+        return name, [code.upper() for code in batches[name]]
+    codes = [code.upper() for code in target]
+    return "-".join(code.lower() for code in codes), codes
+
+
+def report(iso3: str, conn=None, rules: dict | None = None, quiet: bool = False) -> dict:
     iso3 = iso3.upper()
     rules = rules or load_rules(iso3)
     own = conn is None
     conn = conn or load_import_wdpa().open_connection()
     try:
-        links, places = fetch(conn, iso3)
+        links, places, other_country = fetch(conn, iso3)
     finally:
         if own:
             conn.close()
     rows = decide(links, places, rules)
     work = work_dir()
     write_csv(work / f"area_rules_{iso3.lower()}.csv", rows)
-    summary = summarise(iso3, rows, rules)
+    summary = summarise(iso3, rows, rules, other_country)
     (work / f"area_rules_{iso3.lower()}.json").write_text(json.dumps(summary, indent=2) + "\n")
-    print(json.dumps({k: v for k, v in summary.items() if k != "units"}, indent=2), flush=True)
+    if not quiet:
+        print(json.dumps({k: v for k, v in summary.items() if k != "units"}, indent=2), flush=True)
     return summary
+
+
+def report_batch(name: str, codes: list[str], conn=None,
+                 rules_by: dict[str, dict] | None = None) -> dict:
+    """Report each country, and write area_rules_<name>.json with the batch's counts."""
+    own = conn is None
+    conn = conn or load_import_wdpa().open_connection()
+    try:
+        summaries = {code: report(code, conn=conn, rules=(rules_by or {}).get(code), quiet=True)
+                     for code in codes}
+    finally:
+        if own:
+            conn.close()
+    total = {key: sum(s["by_decision"][key] for s in summaries.values())
+             for key in (ADDITIONAL, KEEP, REPLACED, REDRAWN, "undecided")}
+    batch = {
+        "batch": name,
+        "links": sum(s["links"] for s in summaries.values()),
+        "links_with_another_country": sum(s["links_with_another_country"]
+                                          for s in summaries.values()),
+        "by_decision": total,
+        "new_additional_designations": sum(s["new_additional_designations"]
+                                           for s in summaries.values()),
+        "by_country": {code: {"links": s["links"], **s["by_decision"],
+                              "new_additional_designations": s["new_additional_designations"]}
+                       for code, s in summaries.items()},
+    }
+    (work_dir() / f"area_rules_{name}.json").write_text(json.dumps(batch, indent=2) + "\n")
+    print(json.dumps(batch, indent=2), flush=True)
+    return batch
 
 
 def apply_decisions(conn, rows: list[dict], admin_id: str) -> None:
@@ -394,26 +534,40 @@ def apply_decisions(conn, rows: list[dict], admin_id: str) -> None:
 def apply(iso3: str, conn=None, rules: dict | None = None, commit: bool = True) -> dict:
     """commit=False leaves the transaction open, for a test to roll back."""
     iso3 = iso3.upper()
+    return apply_batch([iso3], conn=conn, rules_by={iso3: rules} if rules else None,
+                       commit=commit)[iso3]
+
+
+def apply_batch(codes: list[str], conn=None, rules_by: dict[str, dict] | None = None,
+                commit: bool = True) -> dict[str, dict]:
+    """Check every country's report, then apply them all in one transaction."""
+    codes = [code.upper() for code in codes]
     admin_id = os.environ.get("ADMIN_USER_ID", "").strip()
     if not admin_id:
         raise SystemExit("set ADMIN_USER_ID to the admin's user id")
-    rules = rules or load_rules(iso3)
+    rules_by = {code: (rules_by or {}).get(code) or load_rules(code) for code in codes}
     work = work_dir()
-    reported = work / f"area_rules_{iso3.lower()}.csv"
-    if not reported.exists():
-        raise SystemExit(f"run report {iso3} first: {reported} is missing")
-    with reported.open(newline="") as handle:
-        last = decisions_of(list(csv.DictReader(handle)))
+    last = {}
+    for code in codes:
+        reported = work / f"area_rules_{code.lower()}.csv"
+        if not reported.exists():
+            raise SystemExit(f"run report {code} first: {reported} is missing")
+        with reported.open(newline="") as handle:
+            last[code] = decisions_of(list(csv.DictReader(handle)))
     own = conn is None
     conn = conn or load_import_wdpa().open_connection()
+    decided = {}
     try:
-        links, places = fetch(conn, iso3)
-        rows = decide(links, places, rules)
-        if decisions_of(rows) != last:
-            conn.rollback()
-            raise SystemExit("the decisions differ from the last report: run report again and read it")
+        for code in codes:
+            links, places, _ = fetch(conn, code)
+            decided[code] = decide(links, places, rules_by[code])
+            if decisions_of(decided[code]) != last[code]:
+                conn.rollback()
+                raise SystemExit(f"{code}: the decisions differ from the last report: "
+                                 "run report again and read it")
         try:
-            apply_decisions(conn, rows, admin_id)
+            for code in codes:
+                apply_decisions(conn, decided[code], admin_id)
         except BaseException:
             conn.rollback()
             raise
@@ -422,24 +576,33 @@ def apply(iso3: str, conn=None, rules: dict | None = None, commit: bool = True) 
     finally:
         if own:
             conn.close()
-    done = [row for row in rows if row["decision"] and row["decision"] not in NOT_REVIEWED]
-    write_csv(work / f"area_rules_{iso3.lower()}_applied.csv", done)
-    counts = {
-        decision: sum(1 for row in done if row["decision"] == decision)
-        for decision in (ADDITIONAL, KEEP, REPLACED)
-    }
-    print(json.dumps({"country": iso3, "applied": counts}, indent=2), flush=True)
-    return counts
+    result = {}
+    for code in codes:
+        done = [row for row in decided[code]
+                if row["decision"] and row["decision"] not in NOT_REVIEWED]
+        write_csv(work / f"area_rules_{code.lower()}_applied.csv", done)
+        result[code] = {
+            decision: sum(1 for row in done if row["decision"] == decision)
+            for decision in (ADDITIONAL, KEEP, REPLACED)
+        }
+    print(json.dumps({"applied": result}, indent=2), flush=True)
+    return result
 
 
 def main() -> None:
     args = sys.argv[1:]
-    if len(args) == 2 and args[0] == "report":
-        report(args[1])
-    elif len(args) == 2 and args[0] == "apply":
-        apply(args[1])
+    if len(args) >= 2 and args[0] in ("report", "apply"):
+        name, codes = countries_of(args[1:])
+        if args[0] == "report":
+            if len(codes) == 1:
+                report(codes[0])
+            else:
+                report_batch(name, codes)
+        else:
+            apply_batch(codes)
     else:
-        raise SystemExit("usage: apply_area_rules.py report ISO3 | apply ISO3")
+        raise SystemExit("usage: apply_area_rules.py report TARGET | apply TARGET\n"
+                         "TARGET: ISO3 codes, or a batch name from area_role_rules/batches.json")
 
 
 if __name__ == "__main__":

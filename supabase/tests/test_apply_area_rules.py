@@ -119,8 +119,13 @@ class GbrRulesTest(unittest.TestCase):
         self.assertEqual(rows["3"]["added_place_id"], "nr")
         self.assertEqual(rows["1"]["decision"], KEEP)
 
+    def test_a_scenic_area_in_a_park_is_added(self):
+        # Added in task 06.
+        rows, _ = self.decide([link("1", "nsa", "park", 0.95, 0.4)])
+        self.assertEqual((rows["1"]["decision"], rows["1"]["added_place_id"]), (ADDITIONAL, "nsa"))
+
     def test_no_rule(self):
-        rows, _ = self.decide([link("1", "nsa", "park", 0.95, 0.4),
+        rows, _ = self.decide([link("1", "wild", "nsa", 0.95, 0.1),
                                link("2", "wild", "sssi", 0.95, 0.4)])
         self.assertEqual([(r["decision"], r["note"]) for r in rows.values()],
                          [("", "no rule"), ("", "no rule")])
@@ -133,13 +138,13 @@ class GbrRulesTest(unittest.TestCase):
     def test_the_summary(self):
         _, rows = self.decide([
             link("1", "park", "north", 0.14, 1.0),
-            link("2", "nsa", "park", 0.95, 0.4),
+            link("2", "wild", "nsa", 0.95, 0.1),
         ])
         summary = apply_area_rules.summarise("GBR", rows, self.rules)
         self.assertEqual(summary["by_decision"], {ADDITIONAL: 1, KEEP: 0, "replaced": 0, "redrawn": 0, "undecided": 1})
         self.assertEqual(summary["units"], {"Dartmoor": ["North Dartmoor"]})
         self.assertEqual(summary["undecided_by_designation_pair"],
-                         {"National Park / National Scenic Area": 1})
+                         {"National Scenic Area / Wildland reserve": 1})
         json.dumps(summary)
 
 
@@ -268,6 +273,132 @@ class RulesFileTest(unittest.TestCase):
             Path(folder, "tza.json").write_text(json.dumps({"country": "GBR"}))
             with self.assertRaises(SystemExit):
                 apply_area_rules.load_rules("TZA", Path(folder))
+
+
+class OuterAndKeepRulesTest(unittest.TestCase):
+    """A large zoning over units is added (task 06), and two real units keep their link."""
+
+    def setUp(self):
+        self.rules = {
+            "country": "ZQX", "min_share": 0.75, "exceptions": [],
+            "rules": [
+                {"label": "Reserves in a park", "units": ["National Park"],
+                 "additional": ["Reserve Forest"]},
+                {"label": "Zoning over units", "added": "outer",
+                 "units": ["Reserve Forest", "National Park"], "additional": ["Eco Sensitive Area"]},
+                {"label": "Both are units", "keep": ["Game Management Area"],
+                 "with": ["Reserve Forest"]},
+            ],
+        }
+        self.places = {
+            "esa": place("Ghats", "Eco Sensitive Area", 60000),
+            "rf1": place("Forest One", "Reserve Forest", 80),
+            "rf2": place("Forest Two", "reserve  forest", 40),
+            "rf3": place("Forest Three", "Reserve Forest", 30),
+            "park": place("Park", "National Park", 500),
+            "gma": place("Hunting", "Game Management Area", 9000),
+        }
+
+    def decide(self, links):
+        rows = apply_area_rules.decide(links, self.places, self.rules)
+        return {row["link_id"]: row for row in rows}
+
+    def test_the_outer_area_is_added_at_and_above_the_minimum_share(self):
+        rows = self.decide([link("1", "rf1", "esa", 0.75, 0.001),
+                            link("2", "esa", "rf2", 0.0005, 0.7499)])
+        self.assertEqual((rows["1"]["decision"], rows["1"]["added_place_id"], rows["1"]["unit_name"]),
+                         (ADDITIONAL, "esa", "Forest One"))
+        self.assertEqual((rows["2"]["decision"], rows["2"]["note"]), ("", "below the minimum share"))
+
+    def test_the_outer_area_hangs_from_several_units(self):
+        rows = self.decide([link("1", "rf1", "esa", 1.0, 0.001),
+                            link("2", "rf2", "esa", 0.9, 0.001)])
+        self.assertEqual([rows[k]["added_place_id"] for k in ("1", "2")], ["esa", "esa"])
+        self.assertEqual({rows[k]["unit_name"] for k in ("1", "2")}, {"Forest One", "Forest Two"})
+
+    def test_a_unit_already_added_does_not_hold_the_outer_area(self):
+        rows = self.decide([link("1", "rf3", "park", 1.0, 0.06),
+                            link("2", "rf3", "esa", 1.0, 0.0005),
+                            link("3", "park", "esa", 1.0, 0.01)])
+        self.assertEqual(rows["1"]["added_place_id"], "rf3")
+        self.assertEqual(rows["3"]["added_place_id"], "esa")
+        # The forest and the zoning are both additional designations of the park.
+        self.assertEqual((rows["2"]["decision"], rows["2"]["rule"]),
+                         (KEEP, "Both additional designations of one unit"))
+
+    def test_an_outer_area_that_holds_additional_designations_is_not_added(self):
+        self.places["esa"] = place("Big Park", "National Park", 60000)
+        self.rules["rules"][1]["additional"] = ["National Park"]
+        self.rules["rules"][1]["units"] = ["Reserve Forest"]
+        rows = self.decide([link("1", "rf1", "esa", 1.0, 0.001),
+                            link("2", "rf2", "esa", 0.9, 0.001)])
+        # The first rule adds both forests to the park, so the park stays a unit.
+        self.assertEqual({rows[k]["added_place_id"] for k in ("1", "2")}, {"rf1", "rf2"})
+
+    def test_an_area_that_already_holds_additional_designations_is_not_added(self):
+        self.places["rf1"]["holds_additional"] = True
+        rows = self.decide([link("1", "rf1", "park", 1.0, 0.1)])
+        self.assertEqual((rows["1"]["decision"], rows["1"]["note"]),
+                         ("", "the inner area holds additional designations"))
+
+    def test_a_keep_rule_confirms_the_link_whatever_the_share(self):
+        rows = self.decide([link("1", "rf1", "gma", 0.6, 0.01),
+                            link("2", "gma", "rf2", 0.01, 1.0)])
+        for key in ("1", "2"):
+            self.assertEqual((rows[key]["decision"], rows[key]["added_place_id"], rows[key]["rule"]),
+                             (KEEP, "", "Both are units"))
+
+
+class FakeConn:
+    def __init__(self, links, places):
+        self.results = [links, places]
+
+    def cursor(self):
+        conn = self
+
+        class Cursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def execute(self, sql, params):
+                self.rows = conn.results.pop(0)
+
+            def fetchall(self):
+                return self.rows
+
+        return Cursor()
+
+
+class BatchTest(unittest.TestCase):
+    def test_a_link_across_two_countries_is_left_out(self):
+        here = dict(link("1", "a", "b", 1.0, 0.1), a_iso3=["ZQX"], b_iso3=["ZQX", "ZQY"])
+        across = dict(link("2", "a", "c", 1.0, 0.1), a_iso3=["ZQX"], b_iso3=["ZQY"])
+        conn = FakeConn([here, across], [{"place_id": "a"}, {"place_id": "b"}])
+        links, places, other = apply_area_rules.fetch(conn, "ZQX")
+        self.assertEqual([l["link_id"] for l in links], ["1"])
+        self.assertEqual((sorted(places), other), (["a", "b"], 1))
+
+    def test_a_batch_name_or_codes(self):
+        self.assertEqual(apply_area_rules.countries_of(["africa"]),
+                         ("africa", ["MAR", "ZAF", "ZMB", "NGA", "ETH"]))
+        self.assertEqual(apply_area_rules.countries_of(["mar", "ZAF"]), ("mar-zaf", ["MAR", "ZAF"]))
+
+    def test_every_rules_file_is_well_formed(self):
+        for path in sorted(apply_area_rules.RULES_DIR.glob("*.json")):
+            if path.name == "batches.json":
+                continue
+            with self.subTest(path.name):
+                rules = apply_area_rules.load_rules(path.stem)
+                for rule in rules["rules"]:
+                    self.assertTrue(rule["label"])
+                    if "keep" in rule:
+                        self.assertTrue(rule["keep"] and rule["with"])
+                    else:
+                        self.assertIn(rule.get("added", "inner"), ("inner", "outer"))
+                        self.assertTrue(rule["units"] and rule["additional"])
 
 
 if __name__ == "__main__":

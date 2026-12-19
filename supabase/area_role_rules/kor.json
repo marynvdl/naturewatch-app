@@ -1,0 +1,100 @@
+{
+  "country": "KOR",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves and monuments in a park",
+      "units": [
+        "National Park",
+        "Provincial Park",
+        "County Park"
+      ],
+      "additional": [
+        "Nature Reserve",
+        "Natural Monument",
+        "Landscape Reserve"
+      ]
+    },
+    {
+      "label": "A zoning area inside a unit",
+      "units": [
+        "National Park",
+        "Provincial Park",
+        "County Park",
+        "Urban Natural Park Areas",
+        "Nature Reserve",
+        "Natural Monument",
+        "Ecosystem and Landscape Conservation Area",
+        "Landscape Reserve",
+        "Wildlife Special Protection Area"
+      ],
+      "additional": [
+        "Baekdudaegan Mountains Reserve",
+        "Special measure areas",
+        "Wildlife Protection Area",
+        "Scenic Site",
+        "Water Source Protection Area",
+        "Riparian Buffer Zone",
+        "River area(Special Conserved area)",
+        "Fishery Resource Conservation Area",
+        "Catchment Reserve Protection Area",
+        "Forest Genetic Resources Reserve"
+      ]
+    },
+    {
+      "label": "A zoning area over units",
+      "added": "outer",
+      "units": [
+        "National Park",
+        "Provincial Park",
+        "County Park",
+        "Urban Natural Park Areas",
+        "Nature Reserve",
+        "Natural Monument",
+        "Ecosystem and Landscape Conservation Area",
+        "Landscape Reserve",
+        "Wildlife Special Protection Area"
+      ],
+      "additional": [
+        "Baekdudaegan Mountains Reserve",
+        "Special measure areas",
+        "Wildlife Protection Area",
+        "Scenic Site",
+        "Water Source Protection Area",
+        "Riparian Buffer Zone",
+        "River area(Special Conserved area)",
+        "Fishery Resource Conservation Area",
+        "Catchment Reserve Protection Area",
+        "Forest Genetic Resources Reserve"
+      ]
+    },
+    {
+      "label": "Zoning areas inside each other",
+      "units": [
+        "Baekdudaegan Mountains Reserve",
+        "Special measure areas",
+        "Wildlife Protection Area",
+        "Scenic Site",
+        "Water Source Protection Area",
+        "Riparian Buffer Zone",
+        "River area(Special Conserved area)",
+        "Fishery Resource Conservation Area",
+        "Catchment Reserve Protection Area",
+        "Forest Genetic Resources Reserve"
+      ],
+      "additional": [
+        "Baekdudaegan Mountains Reserve",
+        "Special measure areas",
+        "Wildlife Protection Area",
+        "Scenic Site",
+        "Water Source Protection Area",
+        "Riparian Buffer Zone",
+        "River area(Special Conserved area)",
+        "Fishery Resource Conservation Area",
+        "Catchment Reserve Protection Area",
+        "Forest Genetic Resources Reserve"
+      ]
+    }
+  ]
+}

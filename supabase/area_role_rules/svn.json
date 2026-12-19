@@ -1,0 +1,53 @@
+{
+  "country": "SVN",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves and monuments in a National Park",
+      "units": [
+        "National Park"
+      ],
+      "additional": [
+        "Nature Reserve",
+        "Natural Monument"
+      ]
+    },
+    {
+      "label": "A Specially Protected Area inside a unit",
+      "units": [
+        "National Park",
+        "Landscape Park",
+        "Regional Park",
+        "Nature Reserve",
+        "Natural Monument"
+      ],
+      "additional": [
+        "Specialy Protected Area"
+      ]
+    },
+    {
+      "label": "A Specially Protected Area over units",
+      "added": "outer",
+      "units": [
+        "National Park",
+        "Landscape Park",
+        "Regional Park",
+        "Nature Reserve",
+        "Natural Monument"
+      ],
+      "additional": [
+        "Specialy Protected Area"
+      ]
+    },
+    {
+      "label": "Specially Protected Areas inside each other",
+      "units": [
+        "Specialy Protected Area"
+      ],
+      "additional": [
+        "Specialy Protected Area"
+      ]
+    }
+  ]
+}

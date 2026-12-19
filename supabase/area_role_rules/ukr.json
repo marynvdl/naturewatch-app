@@ -1,0 +1,38 @@
+{
+  "country": "UKR",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Sanctuaries and monuments in a park or reserve",
+      "units": [
+        "National nature park",
+        "Regional landscape park",
+        "Nature reserve"
+      ],
+      "additional": [
+        "Zakaznyk",
+        "Natural monument",
+        "Zapovidne urochyshche"
+      ]
+    },
+    {
+      "label": "Sanctuaries inside each other",
+      "units": [
+        "Zakaznyk"
+      ],
+      "additional": [
+        "Zakaznyk"
+      ]
+    },
+    {
+      "label": "National and regional parks: both are units",
+      "keep": [
+        "National nature park"
+      ],
+      "with": [
+        "Regional landscape park"
+      ]
+    }
+  ]
+}

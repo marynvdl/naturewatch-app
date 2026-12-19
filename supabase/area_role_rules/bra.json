@@ -1,0 +1,102 @@
+{
+  "country": "BRA",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves in a Park",
+      "units": [
+        "Park"
+      ],
+      "additional": [
+        "Ecological Station",
+        "Biological Reserve",
+        "Natural Monument",
+        "Wildlife Refuge",
+        "Natural Heritage Private Reserve",
+        "Area of Relevant Ecological Interest"
+      ]
+    },
+    {
+      "label": "Parks inside each other",
+      "units": [
+        "Park"
+      ],
+      "additional": [
+        "Park"
+      ]
+    },
+    {
+      "label": "Indigenous records inside each other",
+      "units": [
+        "Indigenous Area",
+        "Indigenous Reserve"
+      ],
+      "additional": [
+        "Indigenous Area",
+        "Indigenous Reserve"
+      ]
+    },
+    {
+      "label": "Environmental Protection Areas inside each other",
+      "units": [
+        "Environmental Protection Area"
+      ],
+      "additional": [
+        "Environmental Protection Area"
+      ]
+    },
+    {
+      "label": "Sustainable-use units inside each other",
+      "units": [
+        "Forest",
+        "Extractive Reserve",
+        "Sustainable Development Reserve"
+      ],
+      "additional": [
+        "Forest",
+        "Extractive Reserve",
+        "Sustainable Development Reserve"
+      ]
+    },
+    {
+      "label": "Environmental Protection Areas beside other units: both are units",
+      "keep": [
+        "Environmental Protection Area"
+      ],
+      "with": [
+        "Park",
+        "Ecological Station",
+        "Biological Reserve",
+        "Natural Monument",
+        "Wildlife Refuge",
+        "Natural Heritage Private Reserve",
+        "Area of Relevant Ecological Interest",
+        "Forest",
+        "Extractive Reserve",
+        "Sustainable Development Reserve",
+        "Indigenous Area",
+        "Indigenous Reserve"
+      ]
+    },
+    {
+      "label": "Indigenous lands beside other units: both are units",
+      "keep": [
+        "Indigenous Area",
+        "Indigenous Reserve"
+      ],
+      "with": [
+        "Park",
+        "Ecological Station",
+        "Biological Reserve",
+        "Natural Monument",
+        "Wildlife Refuge",
+        "Natural Heritage Private Reserve",
+        "Area of Relevant Ecological Interest",
+        "Forest",
+        "Extractive Reserve",
+        "Sustainable Development Reserve"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "country": "MEX",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Local areas in a federal protected area",
+      "units": [
+        "Flora and Fauna Protection Area",
+        "Natural Resources Protection Area"
+      ],
+      "additional": [
+        "Voluntary Conservation Area",
+        "City Park",
+        "State Park",
+        "State Reserve"
+      ]
+    },
+    {
+      "label": "Federal protected areas inside each other",
+      "units": [
+        "Flora and Fauna Protection Area",
+        "Natural Resources Protection Area"
+      ],
+      "additional": [
+        "Flora and Fauna Protection Area",
+        "Natural Resources Protection Area"
+      ]
+    },
+    {
+      "label": "A National Park in a federal protected area: both are units",
+      "keep": [
+        "Flora and Fauna Protection Area",
+        "Natural Resources Protection Area"
+      ],
+      "with": [
+        "National Park"
+      ]
+    }
+  ]
+}

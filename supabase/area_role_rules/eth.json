@@ -1,0 +1,44 @@
+{
+  "country": "ETH",
+  "min_share": 0.75,
+  "exceptions": [
+    "0cf1a864-1c3e-414a-9fda-50bf15692010",
+    "24885a1b-785f-4772-a0d1-7bc433b38ff2"
+  ],
+  "rules": [
+    {
+      "label": "Parks and forests in a National Park",
+      "units": [
+        "National Park"
+      ],
+      "additional": [
+        "National Park",
+        "National Forest Priority Area"
+      ]
+    },
+    {
+      "label": "Hunting areas inside each other",
+      "units": [
+        "Controlled Hunting Area"
+      ],
+      "additional": [
+        "Controlled Hunting Area"
+      ]
+    },
+    {
+      "label": "Hunting areas beside other units: both are units",
+      "keep": [
+        "Controlled Hunting Area",
+        "Open Hunting Area"
+      ],
+      "with": [
+        "National Park",
+        "National Forest Priority Area",
+        "Sanctuary",
+        "Wildlife Reserve",
+        "Controlled Hunting Area",
+        "Open Hunting Area"
+      ]
+    }
+  ]
+}

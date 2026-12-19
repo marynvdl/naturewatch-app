@@ -1,0 +1,87 @@
+{
+  "country": "CAN",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Wildlife habitats and sanctuaries in a unit",
+      "units": [
+        "National Park",
+        "Quebec's national park",
+        "Quebec's national park reserve",
+        "Provincial Park",
+        "Wildland Provincial Park",
+        "Conservation Park",
+        "Ecological reserve",
+        "Proposed biodiversity reserve",
+        "Recreation Site",
+        "Land set aside",
+        "Privately Protected Area",
+        "NGO/Land Trust/Agency - Fee Simple Property",
+        "Privately Owned Conservation Area",
+        "Private Conservation Lands",
+        "Private Ecologically Significant Area",
+        "Fish and Wildlife Development Fund Land"
+      ],
+      "additional": [
+        "Migratory Bird Sanctuary",
+        "White-tailed deer yard",
+        "Habitat of a threatened or vulnerable wildlife species",
+        "Habitat of a threatened or vulnerable plant species",
+        "Water fowl gathering area",
+        "Old-growth forest",
+        "Game Preserve"
+      ]
+    },
+    {
+      "label": "A wildlife habitat or sanctuary over units",
+      "added": "outer",
+      "units": [
+        "National Park",
+        "Quebec's national park",
+        "Quebec's national park reserve",
+        "Provincial Park",
+        "Wildland Provincial Park",
+        "Conservation Park",
+        "Ecological reserve",
+        "Proposed biodiversity reserve",
+        "Recreation Site",
+        "Land set aside",
+        "Privately Protected Area",
+        "NGO/Land Trust/Agency - Fee Simple Property",
+        "Privately Owned Conservation Area",
+        "Private Conservation Lands",
+        "Private Ecologically Significant Area",
+        "Fish and Wildlife Development Fund Land"
+      ],
+      "additional": [
+        "Migratory Bird Sanctuary",
+        "White-tailed deer yard",
+        "Habitat of a threatened or vulnerable wildlife species",
+        "Habitat of a threatened or vulnerable plant species",
+        "Water fowl gathering area",
+        "Old-growth forest",
+        "Game Preserve"
+      ]
+    },
+    {
+      "label": "Private conservation lands inside each other",
+      "units": [
+        "Privately Protected Area",
+        "NGO/Land Trust/Agency - Fee Simple Property",
+        "Privately Owned Conservation Area",
+        "Private Conservation Lands",
+        "Private Ecologically Significant Area",
+        "Fish and Wildlife Development Fund Land"
+      ],
+      "additional": [
+        "Privately Protected Area",
+        "NGO/Land Trust/Agency - Fee Simple Property",
+        "Privately Owned Conservation Area",
+        "Private Conservation Lands",
+        "Private Ecologically Significant Area",
+        "Fish and Wildlife Development Fund Land"
+      ]
+    }
+  ]
+}

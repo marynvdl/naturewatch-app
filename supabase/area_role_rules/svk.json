@@ -1,0 +1,28 @@
+{
+  "country": "SVK",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves and zones in a National Park",
+      "units": [
+        "National Park; third level of protection"
+      ],
+      "additional": [
+        "National Nature Reserve",
+        "Nature Reserve / Private Nature Reserve",
+        "Buffer Zone of a National Nature Reserve, Nature Reserve, National Nature Monument, Nature Monument;"
+      ]
+    },
+    {
+      "label": "Reserves and sites in a Protected Landscape Area",
+      "units": [
+        "Protected Landscape Area; second level of protection"
+      ],
+      "additional": [
+        "Nature Reserve / Private Nature Reserve",
+        "Protected Site / Private Protected Site"
+      ]
+    }
+  ]
+}

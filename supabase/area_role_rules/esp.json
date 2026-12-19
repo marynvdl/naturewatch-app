@@ -1,0 +1,65 @@
+{
+  "country": "ESP",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves and monuments in a park",
+      "units": [
+        "Nacional Park",
+        "Natural Park",
+        "Rural Park",
+        "Nature Place"
+      ],
+      "additional": [
+        "Natural Monument",
+        "Nature Reserve",
+        "Nature Reserve (Integral)",
+        "Nature Reserve (Parcial)",
+        "Nature Reserve (Special )",
+        "Nature Place (National Interest)"
+      ]
+    },
+    {
+      "label": "A Protection Plan or Wetland Site inside a unit",
+      "units": [
+        "Nacional Park",
+        "Natural Park",
+        "Rural Park",
+        "Protected Landscape",
+        "Nature Place",
+        "Nature Place (National Interest)",
+        "Natural Monument",
+        "Nature Reserve",
+        "Nature Reserve (Integral)",
+        "Nature Reserve (Parcial)",
+        "Nature Reserve (Special )"
+      ],
+      "additional": [
+        "Protection Plan",
+        "Wetland Site"
+      ]
+    },
+    {
+      "label": "A Protection Plan or Wetland Site over units",
+      "added": "outer",
+      "units": [
+        "Nacional Park",
+        "Natural Park",
+        "Rural Park",
+        "Protected Landscape",
+        "Nature Place",
+        "Nature Place (National Interest)",
+        "Natural Monument",
+        "Nature Reserve",
+        "Nature Reserve (Integral)",
+        "Nature Reserve (Parcial)",
+        "Nature Reserve (Special )"
+      ],
+      "additional": [
+        "Protection Plan",
+        "Wetland Site"
+      ]
+    }
+  ]
+}

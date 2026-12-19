@@ -1,0 +1,102 @@
+{
+  "country": "FRA",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves in a Regional Nature Park",
+      "units": [
+        "Regional Nature Park"
+      ],
+      "additional": [
+        "National Nature Reserve",
+        "Regional Nature Reserve",
+        "Corsican Nature Reserve",
+        "Biotope Protection Order",
+        "Land acquired by Conservatoire du Littoral (national seaside and lakeside conservancy)",
+        "National Hunting and Wildlife Reserve",
+        "Forest Integral Biological Reserve",
+        "Forest Managed Biological Reserve",
+        "Protected perimeter around a national nature reserve"
+      ]
+    },
+    {
+      "label": "Reserves in a National Park core area",
+      "units": [
+        "National Park - Core Area"
+      ],
+      "additional": [
+        "National Park - Integrale Reserve",
+        "National Nature Reserve",
+        "Regional Nature Reserve",
+        "Corsican Nature Reserve",
+        "Biotope Protection Order",
+        "Land acquired by Conservatoire du Littoral (national seaside and lakeside conservancy)",
+        "National Hunting and Wildlife Reserve",
+        "Forest Integral Biological Reserve",
+        "Forest Managed Biological Reserve",
+        "Protected perimeter around a national nature reserve"
+      ]
+    },
+    {
+      "label": "Reserves inside each other",
+      "units": [
+        "National Nature Reserve",
+        "Regional Nature Reserve",
+        "Corsican Nature Reserve",
+        "Biotope Protection Order",
+        "Land acquired by Conservatoire du Littoral (national seaside and lakeside conservancy)",
+        "National Hunting and Wildlife Reserve",
+        "Forest Integral Biological Reserve",
+        "Forest Managed Biological Reserve",
+        "Protected perimeter around a national nature reserve"
+      ],
+      "additional": [
+        "National Nature Reserve",
+        "Regional Nature Reserve",
+        "Corsican Nature Reserve",
+        "Biotope Protection Order",
+        "Land acquired by Conservatoire du Littoral (national seaside and lakeside conservancy)",
+        "National Hunting and Wildlife Reserve",
+        "Forest Integral Biological Reserve",
+        "Forest Managed Biological Reserve",
+        "Protected perimeter around a national nature reserve"
+      ]
+    },
+    {
+      "label": "A National Park buffer zone inside a unit",
+      "units": [
+        "National Nature Reserve",
+        "Regional Nature Reserve",
+        "Corsican Nature Reserve",
+        "Biotope Protection Order",
+        "Land acquired by Conservatoire du Littoral (national seaside and lakeside conservancy)",
+        "National Hunting and Wildlife Reserve",
+        "Forest Integral Biological Reserve",
+        "Forest Managed Biological Reserve",
+        "Protected perimeter around a national nature reserve"
+      ],
+      "additional": [
+        "National Park - Buffer zone/Area of adhesion"
+      ]
+    },
+    {
+      "label": "A National Park buffer zone over units",
+      "added": "outer",
+      "units": [
+        "National Nature Reserve",
+        "Regional Nature Reserve",
+        "Corsican Nature Reserve",
+        "Biotope Protection Order",
+        "Land acquired by Conservatoire du Littoral (national seaside and lakeside conservancy)",
+        "National Hunting and Wildlife Reserve",
+        "Forest Integral Biological Reserve",
+        "Forest Managed Biological Reserve",
+        "Protected perimeter around a national nature reserve"
+      ],
+      "additional": [
+        "National Park - Buffer zone/Area of adhesion"
+      ]
+    }
+  ]
+}
