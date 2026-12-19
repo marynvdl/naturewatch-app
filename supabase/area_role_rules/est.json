@@ -1,0 +1,46 @@
+{
+  "country": "EST",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Zones of a park or reserve",
+      "units": [
+        "National park",
+        "Nature reserve",
+        "Protected landscape (nature park)"
+      ],
+      "additional": [
+        "Managed conservation zone of nature reserve",
+        "Limited management zone of nature reserve",
+        "Wilderness conservation zone of nature reserve",
+        "Strict nature reserve of nature reserve",
+        "Limited management zone of protected landscape",
+        "Managed conservation zone of protected landscape",
+        "Wilderness conservation zone of national park",
+        "Managed conservation zone of national park",
+        "Limited management zone of national park"
+      ]
+    },
+    {
+      "label": "A zone with the same ground as its park or reserve",
+      "added": "outer",
+      "units": [
+        "National park",
+        "Nature reserve",
+        "Protected landscape (nature park)"
+      ],
+      "additional": [
+        "Managed conservation zone of nature reserve",
+        "Limited management zone of nature reserve",
+        "Wilderness conservation zone of nature reserve",
+        "Strict nature reserve of nature reserve",
+        "Limited management zone of protected landscape",
+        "Managed conservation zone of protected landscape",
+        "Wilderness conservation zone of national park",
+        "Managed conservation zone of national park",
+        "Limited management zone of national park"
+      ]
+    }
+  ]
+}

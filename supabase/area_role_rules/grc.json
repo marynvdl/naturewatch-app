@@ -1,0 +1,99 @@
+{
+  "country": "GRC",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Zones and forests in a National Park",
+      "units": [
+        "National Park"
+      ],
+      "additional": [
+        "Nature reserve zone in National Park",
+        "Core zone in National (Woodland) Park",
+        "Absolute nature reserve zone in National Park",
+        "National (Woodland) Park - Peripheral zone",
+        "National Park - Peripheral zone",
+        "Aesthetic Forest"
+      ]
+    },
+    {
+      "label": "Zones inside each other",
+      "units": [
+        "Nature reserve zone in National Park",
+        "Core zone in National (Woodland) Park",
+        "Absolute nature reserve zone in National Park",
+        "National (Woodland) Park - Peripheral zone",
+        "National Park - Peripheral zone"
+      ],
+      "additional": [
+        "Nature reserve zone in National Park",
+        "Core zone in National (Woodland) Park",
+        "Absolute nature reserve zone in National Park",
+        "National (Woodland) Park - Peripheral zone",
+        "National Park - Peripheral zone",
+        "Aesthetic Forest"
+      ]
+    },
+    {
+      "label": "Zones in a protected forest",
+      "units": [
+        "Protected Forest"
+      ],
+      "additional": [
+        "Nature reserve zone in National Park",
+        "Core zone in National (Woodland) Park",
+        "Absolute nature reserve zone in National Park",
+        "National (Woodland) Park - Peripheral zone",
+        "National Park - Peripheral zone"
+      ]
+    },
+    {
+      "label": "A Wildlife Refuge inside a unit or zone",
+      "units": [
+        "National Park",
+        "Aesthetic Forest",
+        "Protected Forest",
+        "Nature reserve area",
+        "Natural Monuments and landmarks (protected as strict nature reserve)",
+        "Nature reserve zone in National Park",
+        "Core zone in National (Woodland) Park",
+        "Absolute nature reserve zone in National Park",
+        "National (Woodland) Park - Peripheral zone",
+        "National Park - Peripheral zone",
+        "Controlled hunting area"
+      ],
+      "additional": [
+        "Wildlife Refugee"
+      ]
+    },
+    {
+      "label": "A Wildlife Refuge over units or zones",
+      "added": "outer",
+      "units": [
+        "National Park",
+        "Aesthetic Forest",
+        "Protected Forest",
+        "Nature reserve area",
+        "Natural Monuments and landmarks (protected as strict nature reserve)",
+        "Nature reserve zone in National Park",
+        "Core zone in National (Woodland) Park",
+        "Absolute nature reserve zone in National Park",
+        "National (Woodland) Park - Peripheral zone",
+        "National Park - Peripheral zone"
+      ],
+      "additional": [
+        "Wildlife Refugee"
+      ]
+    },
+    {
+      "label": "A forest in a controlled hunting area: both are units",
+      "keep": [
+        "Controlled hunting area"
+      ],
+      "with": [
+        "Aesthetic Forest"
+      ]
+    }
+  ]
+}

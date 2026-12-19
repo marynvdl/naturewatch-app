@@ -1,0 +1,28 @@
+{
+  "country": "BGR",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves and sites in a park",
+      "units": [
+        "National Park",
+        "Nature Park"
+      ],
+      "additional": [
+        "Strict Nature Reserve",
+        "Protected Site"
+      ]
+    },
+    {
+      "label": "State Game Husbandries beside other units: both are units",
+      "keep": [
+        "State Game Husbandries"
+      ],
+      "with": [
+        "Strict Nature Reserve",
+        "Nature Park"
+      ]
+    }
+  ]
+}

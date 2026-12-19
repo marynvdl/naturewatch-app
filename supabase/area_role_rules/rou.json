@@ -1,0 +1,19 @@
+{
+  "country": "ROU",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves and monuments in a park",
+      "units": [
+        "National park",
+        "Natural park"
+      ],
+      "additional": [
+        "Nature reserve",
+        "Natural monument",
+        "Scientific reserve"
+      ]
+    }
+  ]
+}
