@@ -1,0 +1,89 @@
+{
+  "country": "VEN",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Monuments and refuges in a park or forest reserve",
+      "units": [
+        "National Park (PN)",
+        "Forest Reserve (RF)"
+      ],
+      "additional": [
+        "Natural Monument (MN)",
+        "Wildlife Refuge (RFS)",
+        "Wildlife Reserve (REFA)",
+        "Cultural Historical Heritage Site (SPHC)",
+        "Forest Area Under Protection (ABBP)"
+      ]
+    },
+    {
+      "label": "A zoning area inside a unit",
+      "units": [
+        "National Park (PN)",
+        "Natural Monument (MN)",
+        "Forest Reserve (RF)",
+        "Forest Area Under Protection (ABBP)",
+        "Wildlife Reserve (REFA)",
+        "Wildlife Refuge (RFS)",
+        "Cultural Historical Heritage Site (SPHC)"
+      ],
+      "additional": [
+        "Protective Zone (ZP)",
+        "National Hydraulic Reserve (RNH)",
+        "Rural Integrated Development Area (ARDI)",
+        "Critical Area with Treatment Priority (ACPT)",
+        "Tourist Interest Area (ZIT)",
+        "Environmental Protection and Recovery Area (APRA)",
+        "Agricultural Development Zone (ZAA)",
+        "Reserve Area for the Construction of Dams and Reservoirs (ZRCE)"
+      ]
+    },
+    {
+      "label": "A zoning area over units",
+      "added": "outer",
+      "units": [
+        "National Park (PN)",
+        "Natural Monument (MN)",
+        "Forest Reserve (RF)",
+        "Forest Area Under Protection (ABBP)",
+        "Wildlife Reserve (REFA)",
+        "Wildlife Refuge (RFS)",
+        "Cultural Historical Heritage Site (SPHC)"
+      ],
+      "additional": [
+        "Protective Zone (ZP)",
+        "National Hydraulic Reserve (RNH)",
+        "Rural Integrated Development Area (ARDI)",
+        "Critical Area with Treatment Priority (ACPT)",
+        "Tourist Interest Area (ZIT)",
+        "Environmental Protection and Recovery Area (APRA)",
+        "Agricultural Development Zone (ZAA)",
+        "Reserve Area for the Construction of Dams and Reservoirs (ZRCE)"
+      ]
+    },
+    {
+      "label": "Zoning areas inside each other",
+      "units": [
+        "Protective Zone (ZP)",
+        "National Hydraulic Reserve (RNH)",
+        "Rural Integrated Development Area (ARDI)",
+        "Critical Area with Treatment Priority (ACPT)",
+        "Tourist Interest Area (ZIT)",
+        "Environmental Protection and Recovery Area (APRA)",
+        "Agricultural Development Zone (ZAA)",
+        "Reserve Area for the Construction of Dams and Reservoirs (ZRCE)"
+      ],
+      "additional": [
+        "Protective Zone (ZP)",
+        "National Hydraulic Reserve (RNH)",
+        "Rural Integrated Development Area (ARDI)",
+        "Critical Area with Treatment Priority (ACPT)",
+        "Tourist Interest Area (ZIT)",
+        "Environmental Protection and Recovery Area (APRA)",
+        "Agricultural Development Zone (ZAA)",
+        "Reserve Area for the Construction of Dams and Reservoirs (ZRCE)"
+      ]
+    }
+  ]
+}
