@@ -41,6 +41,12 @@ const PLACE_SELECT_LINE = 'places-select-line';
 /** Outlines the conservation areas of the sets on the map, above the list's. */
 const PLACE_SET_LINE = 'places-set-line';
 const PLACE_HOVER_LINE = 'places-hover-line';
+/** Keeps the conservation areas whose tile role is not an additional designation. */
+const UNITS_FILTER: mapboxgl.FilterSpecification = [
+  '!=',
+  ['get', 'area_role'],
+  'additional_designation',
+];
 const RECOGNITION_SOURCE = 'recognitions-tiles';
 const RECOGNITION_FILL = 'recognitions-fill';
 const RECOGNITION_LINE = 'recognitions-line';
@@ -384,14 +390,14 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
 
   /**
    * Filter that keeps the conservation areas the list shows. Browsing leaves
-   * out the additional designations. Places kept by id are chosen by the
-   * database, which keeps the designations that a chosen designation or an
-   * admin's review filter needs.
+   * out the additional designations, by the role the tiles carry, so a role
+   * changed since the last rebuild shows at the next one. A feature without a
+   * role draws. Places kept by id are chosen by the database, which keeps the
+   * designations that a chosen designation or an admin's review filter needs.
    */
   function listedAreasFilter(): mapboxgl.FilterSpecification | null {
-    const ids = placesStore.designationIds;
-    if (!ids.length || placesStore.keptPlaceIds) return keptFilter();
-    return allOf(keptFilter(), ['!', ['in', ['get', 'id'], ['literal', ids]]]);
+    if (placesStore.keptPlaceIds) return keptFilter();
+    return allOf(keptFilter(), UNITS_FILTER);
   }
 
   /**
@@ -1324,7 +1330,6 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
         placesStore.tileFilter,
         placesStore.listTypes,
         placesStore.withdrawnIds,
-        placesStore.designationIds,
         placesStore.keptPlaceIds,
       ] as const,
     () => {

@@ -370,7 +370,7 @@ On 12 November 2026 that was 11,480 of 50,937 published places: 207, 1,087, 220,
 
 ## 25. Management units and additional designations
 
-*Decided 17 December 2026 by the user, when defining [Management Units](../parcels/management-units.md). Built in its task 01.*
+*Decided 17 December 2026 by the user, when defining [Management Units](../archive/parcels/management-units.md). Built in its task 01.*
 
 **Decision.** Every conservation area is a Place with its own boundary and designation. `places.area_role` says how it counts on the map:
 - `management_unit`, the default: the area shows on the map and in the list.

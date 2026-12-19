@@ -15,7 +15,7 @@ export const PLACE_LIST_LIMIT = 50;
 
 /**
  * Published conservation-area boundaries. Each feature carries `id` (`places.id`),
- * `area_km2`, and `cropland_percent` when a figure is stored.
+ * `area_km2`, `area_role`, and `cropland_percent` when a figure is stored.
  */
 export const PLACE_TILES_URL =
   'https://storage.googleapis.com/nature-watch-tiles/places/protected-areas/v1/places.pmtiles';
@@ -471,8 +471,8 @@ export async function loadWithdrawnPlaceIds(): Promise<WithdrawnIdsResult> {
 }
 
 /**
- * Ids of the additional designations, which the map leaves out of the places
- * it lists until the tiles carry the role.
+ * Ids of the additional designations, which the places list leaves out at
+ * once and tags. The map reads the role from the tiles instead.
  * @returns The ids, or why they could not be read.
  */
 export async function loadDesignationIds(): Promise<WithdrawnIdsResult> {
