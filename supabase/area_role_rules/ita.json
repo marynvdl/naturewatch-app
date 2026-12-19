@@ -1,0 +1,17 @@
+{
+  "country": "ITA",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves in a National Park",
+      "units": [
+        "National Park"
+      ],
+      "additional": [
+        "State Nature Reserve",
+        "Regional/Provincial Nature Reserve"
+      ]
+    }
+  ]
+}

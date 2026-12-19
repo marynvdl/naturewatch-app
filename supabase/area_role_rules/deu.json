@@ -1,0 +1,49 @@
+{
+  "country": "DEU",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves in a National Park",
+      "units": [
+        "National Park"
+      ],
+      "additional": [
+        "Nature Reserve",
+        "Nature monuments"
+      ]
+    },
+    {
+      "label": "A Landscape Protection Area inside a unit",
+      "units": [
+        "National Park",
+        "Nature Reserve",
+        "Nature monuments"
+      ],
+      "additional": [
+        "Landscape Protection Area"
+      ]
+    },
+    {
+      "label": "A Landscape Protection Area over units",
+      "added": "outer",
+      "units": [
+        "National Park",
+        "Nature Reserve",
+        "Nature monuments"
+      ],
+      "additional": [
+        "Landscape Protection Area"
+      ]
+    },
+    {
+      "label": "Landscape Protection Areas inside each other",
+      "units": [
+        "Landscape Protection Area"
+      ],
+      "additional": [
+        "Landscape Protection Area"
+      ]
+    }
+  ]
+}

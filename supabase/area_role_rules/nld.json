@@ -1,0 +1,47 @@
+{
+  "country": "NLD",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Nature Conservation Act sites in a National Park",
+      "units": [
+        "National Park"
+      ],
+      "additional": [
+        "Nature Conservation Act"
+      ]
+    },
+    {
+      "label": "Nature Conservation Act sites over a National Park",
+      "added": "outer",
+      "units": [
+        "National Park"
+      ],
+      "additional": [
+        "Nature Conservation Act"
+      ]
+    },
+    {
+      "label": "Owned nature reserves inside a unit",
+      "units": [
+        "National Park",
+        "Nature Conservation Act"
+      ],
+      "additional": [
+        "Nature Reserves owned by professional nature management organizations"
+      ]
+    },
+    {
+      "label": "Owned nature reserves over units",
+      "added": "outer",
+      "units": [
+        "National Park",
+        "Nature Conservation Act"
+      ],
+      "additional": [
+        "Nature Reserves owned by professional nature management organizations"
+      ]
+    }
+  ]
+}

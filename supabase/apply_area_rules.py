@@ -112,7 +112,19 @@ order by link.id
 """
 PLACES = """
 select place.id::text as place_id, place.name, place.area_role as role,
-  details.designation, boundary.area_km2
+  details.designation, boundary.area_km2,
+  exists (
+    select 1 from public.place_relationships as held
+    join public.places as other
+      on other.id = case when held.subject_place_id = place.id
+                         then held.object_place_id else held.subject_place_id end
+    where (held.subject_place_id = place.id or held.object_place_id = place.id)
+      and held.relationship_type_id = 'overlaps'
+      and held.status = 'confirmed'
+      and held.retired_at is null
+      and other.publication_status = 'published'
+      and other.area_role = 'additional_designation'
+  ) as holds_additional
 from public.places as place
 join public.conservation_area_details as details on details.place_id = place.id
 join public.place_boundaries as boundary
@@ -178,7 +190,9 @@ def decide(links: list[dict], places: dict[str, dict], rules: dict) -> list[dict
     exceptions = set(rules.get("exceptions", []))
     roles = {place_id: place["role"] for place_id, place in places.items()}
     units_of: dict[str, set[str]] = {}  # additional designation -> its units
-    hosts: set[str] = set()  # units that hold an additional designation
+    # Units that hold an additional designation, already or in this run.
+    hosts: set[str] = {place_id for place_id, place in places.items()
+                       if place.get("holds_additional") and place["role"] == UNIT}
     rows = {link["link_id"]: {"link": link, "decision": "", "added": None, "unit": None,
                               "rule": "", "note": "", "reason": "", "source": ""}
             for link in links}

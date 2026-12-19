@@ -1,0 +1,58 @@
+{
+  "country": "AUT",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves and rest areas in a National Park",
+      "units": [
+        "National Park"
+      ],
+      "additional": [
+        "Nature Reserve",
+        "Rest Area"
+      ]
+    },
+    {
+      "label": "Reserves and rest areas in a Nature Park",
+      "units": [
+        "Nature Park"
+      ],
+      "additional": [
+        "Nature Reserve",
+        "Rest Area"
+      ]
+    },
+    {
+      "label": "A Landscape Protection Area inside a unit",
+      "units": [
+        "National Park",
+        "Nature Park",
+        "Nature Reserve",
+        "Wilderness Area",
+        "Flora Protection Area"
+      ],
+      "additional": [
+        "Landscape Protection Area",
+        "landscape and nature protection area",
+        "special conservation areas"
+      ]
+    },
+    {
+      "label": "A Landscape Protection Area over units",
+      "added": "outer",
+      "units": [
+        "National Park",
+        "Nature Park",
+        "Nature Reserve",
+        "Wilderness Area",
+        "Flora Protection Area"
+      ],
+      "additional": [
+        "Landscape Protection Area",
+        "landscape and nature protection area",
+        "special conservation areas"
+      ]
+    }
+  ]
+}

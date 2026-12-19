@@ -5,7 +5,9 @@
   "rules": [
     {
       "label": "Sites and reserves in a National Park",
-      "units": ["National Park"],
+      "units": [
+        "National Park"
+      ],
       "additional": [
         "Site of Special Scientific Interest",
         "Area of Special Scientific Interest",
@@ -16,7 +18,10 @@
     },
     {
       "label": "Sites and reserves in an AONB or National Scenic Area",
-      "units": ["Area of Outstanding Natural Beauty", "National Scenic Area"],
+      "units": [
+        "Area of Outstanding Natural Beauty",
+        "National Scenic Area"
+      ],
       "additional": [
         "Site of Special Scientific Interest",
         "Area of Special Scientific Interest",
@@ -40,6 +45,15 @@
         "National Nature Reserve",
         "Nature Reserve",
         "Nature Reserves"
+      ]
+    },
+    {
+      "label": "National Scenic Areas in a National Park",
+      "units": [
+        "National Park"
+      ],
+      "additional": [
+        "National Scenic Area"
       ]
     }
   ]

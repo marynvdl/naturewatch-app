@@ -330,6 +330,12 @@ class OuterAndKeepRulesTest(unittest.TestCase):
         # The first rule adds both forests to the park, so the park stays a unit.
         self.assertEqual({rows[k]["added_place_id"] for k in ("1", "2")}, {"rf1", "rf2"})
 
+    def test_an_area_that_already_holds_additional_designations_is_not_added(self):
+        self.places["rf1"]["holds_additional"] = True
+        rows = self.decide([link("1", "rf1", "park", 1.0, 0.1)])
+        self.assertEqual((rows["1"]["decision"], rows["1"]["note"]),
+                         ("", "the inner area holds additional designations"))
+
     def test_a_keep_rule_confirms_the_link_whatever_the_share(self):
         rows = self.decide([link("1", "rf1", "gma", 0.6, 0.01),
                             link("2", "gma", "rf2", 0.01, 1.0)])
