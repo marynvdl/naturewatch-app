@@ -1,0 +1,33 @@
+{
+  "country": "AUS",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Zones and overlays in a park or reserve",
+      "units": ["National Park", "State Park", "Wilderness Park", "Conservation Park", "National Park Aboriginal", "Nature Reserve", "Nature Refuge", "Indigenous Protected Area"],
+      "additional": ["Reference Area", "Remote and Natural Area - Schedule 6, National Parks Act", "Remote and Natural Area - not scheduled under Nat Parks Act", "Wilderness Zone", "Natural Catchment Area", "Heritage River", "Fish Habitat Area (A)", "Fish Habitat Area (B)"]
+    },
+    {
+      "label": "Zones and overlays inside each other",
+      "units": ["Reference Area", "Remote and Natural Area - Schedule 6, National Parks Act", "Remote and Natural Area - not scheduled under Nat Parks Act", "Wilderness Zone", "Natural Catchment Area", "Heritage River"],
+      "additional": ["Reference Area", "Remote and Natural Area - Schedule 6, National Parks Act", "Remote and Natural Area - not scheduled under Nat Parks Act", "Wilderness Zone", "Natural Catchment Area", "Heritage River"]
+    },
+    {
+      "label": "A Heritage River over a park or reserve",
+      "added": "outer",
+      "units": ["National Park", "Natural Features Reserve"],
+      "additional": ["Heritage River"]
+    },
+    {
+      "label": "A Heritage Agreement on a private reserve",
+      "units": ["Private Nature Reserve"],
+      "additional": ["Heritage Agreement"]
+    },
+    {
+      "label": "Indigenous Protected Areas beside other units: both are units",
+      "keep": ["Indigenous Protected Area"],
+      "with": ["National Park", "National Park Aboriginal", "Conservation Park", "Nature Refuge", "Nature Reserve", "Forest Reserve", "NRS Addition - Gazettal in Progress"]
+    }
+  ]
+}

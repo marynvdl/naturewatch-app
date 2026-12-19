@@ -1,0 +1,23 @@
+{
+  "country": "NZL",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Protected parts of a park or conservation land",
+      "units": ["National Park", "Te Urewera", "Conservation Park", "Stewardship Area"],
+      "additional": ["Ecological Area", "Sanctuary Area", "Wildlife Management Area", "Wilderness Area", "Stewardship Area", "Open Space Covenant"]
+    },
+    {
+      "label": "Protected parts inside each other",
+      "units": ["Wilderness Area"],
+      "additional": ["Ecological Area"]
+    },
+    {
+      "label": "A Wildlife Refuge over conservation land",
+      "added": "outer",
+      "units": ["Stewardship Area"],
+      "additional": ["Wildlife Refuge"]
+    }
+  ]
+}
