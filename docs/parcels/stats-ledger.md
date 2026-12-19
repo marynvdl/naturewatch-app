@@ -43,7 +43,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
 
 - [x] [Task 01 — Buildings sprout v2](../archive/tasks/task-01-buildings-sprout-v2.md) — naturewatch-analysis
   - *Goal:* Apply the speckle rule to sprout v1 on a pilot window, check it against the tiles' rule and the sprout VRT, write the expected cost and stop for approval. After approval, write sprout v2 with its VRT and STAC files on Batch, and record the run cost.
-- [ ] Task 02 — Hansen tree loss: source — naturewatch-analysis
+- [ ] [Task 02 — Hansen tree loss: source](../tasks/task-02-hansen-loss-source.md) — naturewatch-analysis
   - *Goal:* Record the release, licence, and read and egress terms of the Hansen Global Forest Change tiles. Choose with the user between reading them in place and copying them once as a seed, price both, and add the recipe. Copy only after approval.
 - [ ] Task 03 — Ledger sample — naturewatch-analysis
   - *Goal:* On the laptop, build tally cells, covers, and the rim pass for every column over a few windows with known places. Check the cropland numbers against the 22 October 2026 run, and the rest against a full-resolution count. Settle the cell size, write the expected global cost of tallies, covers, and the run, and stop for approval.
