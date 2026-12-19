@@ -1,0 +1,8 @@
+{
+  "africa": ["MAR", "ZAF", "ZMB", "NGA", "ETH"],
+  "oceania": ["AUS", "NZL"],
+  "western-europe": ["DEU", "NLD", "AUT", "FRA", "ESP", "GBR", "ITA"],
+  "eastern-europe": ["EST", "GRC", "RUS", "SVN", "UKR", "POL", "BGR", "ROU", "SVK"],
+  "americas": ["USA", "BRA", "VEN", "CAN", "MEX"],
+  "asia": ["IND", "JPN", "KOR", "LKA"]
+}

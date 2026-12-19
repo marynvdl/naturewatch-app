@@ -1,0 +1,33 @@
+{
+  "country": "ZAF",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves in a National Park",
+      "units": ["National Park"],
+      "additional": ["Nature Reserve", "Forest Nature Reserve"]
+    },
+    {
+      "label": "Reserves inside each other",
+      "units": ["Nature Reserve", "Forest Nature Reserve"],
+      "additional": ["Nature Reserve", "Forest Nature Reserve"]
+    },
+    {
+      "label": "A Mountain Catchment Area inside a unit",
+      "units": ["National Park", "Nature Reserve", "Forest Nature Reserve", "Protected Environment"],
+      "additional": ["Mountain Catchment Area"]
+    },
+    {
+      "label": "A Mountain Catchment Area over units",
+      "added": "outer",
+      "units": ["National Park", "Nature Reserve", "Forest Nature Reserve", "Protected Environment"],
+      "additional": ["Mountain Catchment Area"]
+    },
+    {
+      "label": "Reserves in a Protected Environment: both are units",
+      "keep": ["Protected Environment"],
+      "with": ["Nature Reserve", "Forest Nature Reserve"]
+    }
+  ]
+}

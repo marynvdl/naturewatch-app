@@ -1,0 +1,17 @@
+{
+  "country": "ZMB",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Forest Reserves in a National Park",
+      "units": ["National Park"],
+      "additional": ["Forest Reserve"]
+    },
+    {
+      "label": "Forest Reserves in a Game Management Area: both are units",
+      "keep": ["Game Management Area"],
+      "with": ["Forest Reserve"]
+    }
+  ]
+}

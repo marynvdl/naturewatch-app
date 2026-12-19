@@ -1,0 +1,27 @@
+{
+  "country": "NGA",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves in a National Park",
+      "units": ["National Park"],
+      "additional": ["Game Reserve", "Forest Reserve", "Community Conservation Area", "Conservation Area"]
+    },
+    {
+      "label": "Forest Reserves and a Game Reserve: the Game Reserve is the unit",
+      "units": ["Game Reserve"],
+      "additional": ["Forest Reserve"]
+    },
+    {
+      "label": "Community areas in a Forest Reserve",
+      "units": ["Forest Reserve"],
+      "additional": ["Community Conservation Area", "Conservation Area"]
+    },
+    {
+      "label": "A park or game reserve in a larger Forest Reserve: both are units",
+      "keep": ["Forest Reserve"],
+      "with": ["National Park", "Game Reserve"]
+    }
+  ]
+}

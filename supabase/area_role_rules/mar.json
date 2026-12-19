@@ -1,0 +1,28 @@
+{
+  "country": "MAR",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves in a National Park",
+      "units": ["National Park"],
+      "additional": ["Biological Reserve", "Biological and Ecological Interest Site"]
+    },
+    {
+      "label": "Sites in a Biological Reserve",
+      "units": ["Biological Reserve"],
+      "additional": ["Biological and Ecological Interest Site"]
+    },
+    {
+      "label": "A Permanent Hunting Reserve inside a unit",
+      "units": ["National Park", "Natural Park", "Biological Reserve", "Biological and Ecological Interest Site"],
+      "additional": ["Permanent Hunting Reserve"]
+    },
+    {
+      "label": "A Permanent Hunting Reserve over units",
+      "added": "outer",
+      "units": ["National Park", "Natural Park", "Biological Reserve", "Biological and Ecological Interest Site"],
+      "additional": ["Permanent Hunting Reserve"]
+    }
+  ]
+}
