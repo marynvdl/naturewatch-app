@@ -1,6 +1,6 @@
 # Task 03 — Ledger sample
 
-Parcel: [Stats Ledger](../parcels/stats-ledger.md).
+Parcel: [Stats Ledger](../../parcels/stats-ledger.md).
 
 Repository: naturewatch-analysis. naturewatch-app holds this file and the parcel.
 

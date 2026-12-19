@@ -10,7 +10,7 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 
 ## Design
 
-- **Tally COGs.** For each sprout and year, one multi-band COG at 0.01° (40 × 40 sprout pixels). Each band sums a value in km² (valid, crops, built, roads by class, and one band per threat sprout). The cells line up with the sprout grid, so a cell's sum is exact. Task 03 confirms the cell size.
+- **Tally COGs.** For each sprout and year, one multi-band COG at 0.01° (40 × 40 sprout pixels). Each band sums a value in km² (valid, crops, built, roads by class, and one band per threat sprout). The cells line up with the sprout grid, so a cell's sum is exact. The values are stored as float32. Task 03 compared 0.01°, 0.02° and 0.05°, and the user chose 0.01° on 19 December 2026: it has the smallest rim and the fastest counts. Its tallies are about 8 GB worldwide.
 - **Columns.** Every sprout in the catalog: cropland for each year 2015–2024, Buildings sprout v2, roads and railways, power lines and power sites, dams and water works, mines, pipelines and oil and gas sites, and Hansen tree loss. Each threat sprout keeps its kinds as separate bands, so the pressure sandbox can weight them apart.
 - **Buildings sprout v2.** The approved speckle rule ([buildings/README.md](https://github.com/marynvdl/naturewatch-analysis/blob/main/buildings/README.md), "Google speckle, resumed": floor 0.012 and seed 0.15 within 2 km, Google cells only) applied to sprout v1. Stats, Tiles and Pressure then read one cleaned layer.
 - **Hansen tree loss.** It is on the same 0.00025° grid. One band per loss year, with the `treecover2000` threshold in the method summary. Release GFC-2025-v1.13 (loss 2001–2025) is copied unchanged as a seed. The user chose a copy over reading in place, and a threshold of 10% cover in 2000 (task 02). The credit and the publisher's caveat (mapped loss, not an area estimate) go with the numbers.
@@ -26,7 +26,7 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 
 ## Open questions
 
-- The tally cell size: 0.01°, or coarser for a smaller ledger and a larger rim. Task 03 answers it.
+- Which values a run stores in `place_stats`, and which are derived from them. 87 bands for 51,004 places is about 4.4 million rows, about 2.2 GB at today's row size (task 03). Task 05 answers it.
 - Which stats the profile shows for each threat (area, length, or count), and how. Task 06 answers it with the user.
 
 ## Deferred
@@ -45,7 +45,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Apply the speckle rule to sprout v1 on a pilot window, check it against the tiles' rule and the sprout VRT, write the expected cost and stop for approval. After approval, write sprout v2 with its VRT and STAC files on Batch, and record the run cost.
 - [x] [Task 02 — Hansen tree loss: source](../archive/tasks/task-02-hansen-loss-source.md) — naturewatch-analysis
   - *Goal:* Record the release, licence, and read and egress terms of the Hansen Global Forest Change tiles. Choose with the user between reading them in place and copying them once as a seed, price both, and add the recipe. Copy only after approval.
-- [ ] [Task 03 — Ledger sample](../tasks/task-03-ledger-sample.md) — naturewatch-analysis
+- [x] [Task 03 — Ledger sample](../archive/tasks/task-03-ledger-sample.md) — naturewatch-analysis
   - *Goal:* On the laptop, build tally cells, covers, and the rim pass for every column over a few windows with known places. Check the cropland numbers against the 22 October 2026 run, and the rest against a full-resolution count. Settle the cell size, write the expected global cost of tallies, covers, and the run, and stop for approval.
 - [ ] Task 04 — Tally COGs — naturewatch-analysis
   - *Goal:* After approval, write the tally COGs for every column on Batch. Check the pilot against the sprouts before the full run. Record the run cost.
