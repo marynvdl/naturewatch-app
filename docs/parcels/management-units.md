@@ -44,6 +44,7 @@ On 17 December 2026, 4,302 `overlaps` links between conservation areas wait as `
 - SSSIs and other areas under 10 km², which are not stored.
 - The terms for contributed boundaries, and the column that records how each was made (record 26). Written when uploads open beyond admins.
 - Pairs that overlap by less than half of the smaller area. They were never loaded. Task 06 reports how many remain.
+- A current boundary per source, beside the preferred one (record 26). Built with the first import of a new WDPCA release, so that it updates the WDPCA version without replacing a redraw.
 
 ## Tasks
 
@@ -57,7 +58,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Load WDPCA `STATUS_YR` and `STATUS`, which are stored empty today. A read-only script flags overlapping records that look out of date, from WDPCA alone. A count shows how far OpenStreetMap covers each country. Write decision record 26 on boundary sources.
 - [x] [Task 04 — United Kingdom: layers of law](../archive/tasks/task-04-uk-layers-of-law.md) — naturewatch-app
   - *Goal:* Add the rules file and a script that first reports what the rules would do, then applies them. The user reads the report and approves the hosted run. Dartmoor and Exmoor list their SSSIs and nature reserves, and standalone SSSIs stay units.
-- [ ] Task 05 — Tanzania: out-of-date records — naturewatch-app
+- [x] [Task 05 — Tanzania: out-of-date records](../archive/tasks/task-05-tanzania-out-of-date-records.md) — naturewatch-app
   - *Goal:* Build the side-by-side boundaries of record 26. Decide all 51 pairs: replaced, redrawn, additional designation, or both are units. Redrawn boundaries come from WDPCA, an official source or an upload, and pass the boundary checks. Selous and Nyerere no longer overlap, apart from slivers.
 - [ ] Task 06 — Other countries — naturewatch-app
   - *Goal:* After the user has checked tasks 04 and 05, write rules for the most common designation pairs, country by country, and apply each batch after approval. Pairs that no rule covers stay in the review queue. Compute the overlaps again and report what remains.

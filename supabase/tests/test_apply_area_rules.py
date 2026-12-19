@@ -84,7 +84,7 @@ class GbrRulesTest(unittest.TestCase):
             link("2", "park", "south", 0.07, 1.0),
         ])
         self.assertEqual((rows["1"]["decision"], rows["1"]["note"]),
-                         ("", "the outer area is an additional designation"))
+                         ("", "the outer area is not a management unit"))
 
     def test_the_smaller_end_of_a_near_duplicate_is_added(self):
         rows, _ = self.decide([link("1", "nnr", "sssi", 0.8, 0.95)])
@@ -136,17 +136,138 @@ class GbrRulesTest(unittest.TestCase):
             link("2", "nsa", "park", 0.95, 0.4),
         ])
         summary = apply_area_rules.summarise("GBR", rows, self.rules)
-        self.assertEqual(summary["by_decision"], {ADDITIONAL: 1, KEEP: 0, "undecided": 1})
+        self.assertEqual(summary["by_decision"], {ADDITIONAL: 1, KEEP: 0, "replaced": 0, "redrawn": 0, "undecided": 1})
         self.assertEqual(summary["units"], {"Dartmoor": ["North Dartmoor"]})
         self.assertEqual(summary["undecided_by_designation_pair"],
                          {"National Park / National Scenic Area": 1})
         json.dumps(summary)
 
 
+class HandDecisionsTest(unittest.TestCase):
+    """Decisions by hand, before the rules, on places shaped like Tanzania's."""
+
+    def setUp(self):
+        self.places = {
+            "kitulo": place("Kitulo", "National Park", 465),
+            "living": place("Livingstone", "Forest Reserve", 239),
+            "saadani": place("Saadani", "National Park", 1142),
+            "zara": place("Zaraninge", "Forest Reserve", 170),
+            "rungwa": place("Rungwa River G.C.A.", "Game Reserve", 3321),
+            "gca": place("Rungwa River GCA", "Game controlled area", 3321),
+            "rukwa": place("Rukwa", "Forest Reserve", 2187),
+            "songa": place("Songa", "Forest Reserve", 372),
+            "swaga": place("Swagaswaga", "Game Reserve", 888),
+            "wala": place("Wala River", "Forest Reserve", 1592),
+            "ugalla": place("Ugalla G.R. (N)", "Game Reserve", 5142),
+            "selous": place("Selous", "Game Reserve", 41309),
+            "nyerere": place("Nyerere", "National Park", 30911),
+            "kilwa": place("Kilwa O.A.", "Open area", 6112),
+            "rungo": place("Rungo", "Forest Reserve", 223),
+        }
+        self.rules = apply_area_rules.load_rules("TZA")
+        self.rules = dict(self.rules, decisions=[])
+
+    def decide(self, links, decisions=()):
+        rules = dict(self.rules, decisions=list(decisions))
+        rows = apply_area_rules.decide(links, self.places, rules)
+        return {row["link_id"]: row for row in rows}, rows
+
+    def test_a_decision_comes_before_the_rule(self):
+        rows, ordered = self.decide(
+            [link("1", "zara", "saadani", 0.98, 0.15), link("2", "living", "kitulo", 0.95, 0.49)],
+            [{"link": "2", "decision": "replaced", "place": "living",
+              "reason": "Gazetted into the park", "source": "Kitulo GMP"}],
+        )
+        self.assertEqual([r["link_id"] for r in ordered], ["2", "1"])
+        self.assertEqual((rows["2"]["decision"], rows["2"]["added_place_id"], rows["2"]["unit_name"],
+                          rows["2"]["rule"], rows["2"]["source"]),
+                         ("replaced", "living", "Kitulo", "By hand", "Kitulo GMP"))
+        self.assertEqual((rows["1"]["decision"], rows["1"]["added_place_id"]), (ADDITIONAL, "zara"))
+
+    def test_each_decision_kind(self):
+        rows, _ = self.decide(
+            [link("1", "nyerere", "selous", 0.76, 0.57), link("2", "gca", "rungwa", 1.0, 1.0),
+             link("3", "kilwa", "rungo", 0.04, 1.0)],
+            [{"link": "1", "decision": "redrawn", "place": "selous", "reason": "Cut", "source": "WDPCA"},
+             {"link": "2", "decision": ADDITIONAL, "place": "gca", "reason": "Stricter"},
+             {"link": "3", "decision": KEEP, "reason": "Both are units"}],
+        )
+        self.assertEqual([rows[i]["decision"] for i in "123"], ["redrawn", ADDITIONAL, KEEP])
+        self.assertEqual(rows["2"]["unit_name"], "Rungwa River G.C.A.")
+        self.assertEqual(rows["3"]["added_place_id"], "")
+
+    def test_a_rule_hangs_from_a_hand_decision(self):
+        # Rukwa joins the game reserve by rule, and keeps its link to the GCA
+        # that a hand decision made an additional designation of the same reserve.
+        rows, _ = self.decide(
+            [link("1", "gca", "rungwa", 1.0, 1.0), link("2", "rukwa", "rungwa", 0.95, 0.62),
+             link("3", "gca", "rukwa", 0.62, 0.95)],
+            [{"link": "1", "decision": ADDITIONAL, "place": "gca", "reason": "Stricter"}],
+        )
+        self.assertEqual((rows["2"]["decision"], rows["2"]["added_place_id"]), (ADDITIONAL, "rukwa"))
+        self.assertEqual(rows["3"]["decision"], KEEP)
+
+    def test_a_forest_reserve_in_a_game_reserve(self):
+        rows, _ = self.decide([link("1", "songa", "swaga", 0.82, 0.35),
+                               link("2", "wala", "ugalla", 0.73, 0.23)])
+        self.assertEqual((rows["1"]["decision"], rows["1"]["added_place_id"]), (ADDITIONAL, "songa"))
+        self.assertEqual((rows["2"]["decision"], rows["2"]["note"]), ("", "below the minimum share"))
+
+    def test_a_replaced_place_is_not_added_by_a_rule(self):
+        rows, _ = self.decide(
+            [link("1", "living", "kitulo", 0.95, 0.49), link("2", "living", "swaga", 0.9, 0.2)],
+            [{"link": "1", "decision": "replaced", "place": "living", "reason": "Gone", "source": "GMP"}],
+        )
+        self.assertEqual((rows["2"]["decision"], rows["2"]["note"]), ("", "the inner area is replaced"))
+
+    def test_bad_decisions_are_refused(self):
+        links = [link("1", "living", "kitulo", 0.95, 0.49)]
+        bad = (
+            {"link": "1", "decision": "replaced", "place": "living", "reason": "Gone"},
+            {"link": "1", "decision": "replaced", "place": "living", "source": "GMP"},
+            {"link": "1", "decision": "merged", "place": "living", "reason": "x", "source": "y"},
+            {"link": "1", "decision": ADDITIONAL, "reason": "x"},
+            {"link": "1", "decision": ADDITIONAL, "place": "zara", "reason": "x"},
+            {"link": "9", "decision": KEEP, "reason": "x"},
+        )
+        for entry in bad:
+            with self.subTest(entry=entry), self.assertRaises(ValueError):
+                self.decide(links, [entry])
+        with self.assertRaises(ValueError):
+            self.decide(links, [{"link": "1", "decision": KEEP, "reason": "x"}] * 2)
+
+    def test_the_summary_lists_replaced_and_redrawn(self):
+        _, ordered = self.decide(
+            [link("1", "living", "kitulo", 0.95, 0.49), link("2", "nyerere", "selous", 0.76, 0.57)],
+            [{"link": "1", "decision": "replaced", "place": "living", "reason": "Gone", "source": "GMP"},
+             {"link": "2", "decision": "redrawn", "place": "selous", "reason": "Cut", "source": "WDPCA"}],
+        )
+        summary = apply_area_rules.summarise("TZA", ordered, self.rules)
+        self.assertEqual(summary["replaced"], [{"place": "Livingstone", "by": "Kitulo", "source": "GMP"}])
+        self.assertEqual(summary["redrawn"], ["Selous"])
+        self.assertEqual(summary["new_additional_designations"], 0)
+
+
+class TzaFileTest(unittest.TestCase):
+    """The committed decisions are well formed."""
+
+    def test_every_decision_is_complete_and_once(self):
+        rules = apply_area_rules.load_rules("TZA")
+        seen = set()
+        for entry in rules["decisions"]:
+            apply_area_rules.check_decision(entry)
+            self.assertNotIn(entry["link"], seen)
+            seen.add(entry["link"])
+
+
 class RulesFileTest(unittest.TestCase):
     def test_a_rules_file_for_another_country_is_refused(self):
-        with self.assertRaises(SystemExit):
-            apply_area_rules.load_rules("TZA")
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "tza.json").write_text(json.dumps({"country": "GBR"}))
+            with self.assertRaises(SystemExit):
+                apply_area_rules.load_rules("TZA", Path(folder))
 
 
 if __name__ == "__main__":

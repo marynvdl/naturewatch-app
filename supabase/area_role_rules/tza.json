@@ -1,0 +1,239 @@
+{
+  "country": "TZA",
+  "min_share": 0.75,
+  "exceptions": [],
+  "decisions": [
+    {
+      "link": "7e3b163b-8dd2-4711-b1ba-0bea8625f82c",
+      "decision": "replaced",
+      "place": "52fa55f4-ed0c-4907-af74-3e23f68b679d",
+      "reason": "The former Livingstone Forest Reserve was gazetted into Kitulo National Park on 16 September 2005 (GN 279)",
+      "source": "Tanzania National Parks, Kitulo National Park General Management Plan 2008-2017, https://africa-knowledge-platform.ec.europa.eu/sites/default/files/2019-03/KITULO_NATIONAL_PARK_GMP_17_Oct_Dec.pdf"
+    },
+    {
+      "link": "26aa2a5f-6f82-4e80-9980-695c685ca973",
+      "decision": "replaced",
+      "place": "7aeabf6d-bcf9-4824-a3ab-24041dd1f97a",
+      "reason": "The former Numbe (Ndumbi) Forest Reserve is now part of Kitulo National Park",
+      "source": "Tanzania National Parks, Kitulo National Park General Management Plan 2008-2017, https://africa-knowledge-platform.ec.europa.eu/sites/default/files/2019-03/KITULO_NATIONAL_PARK_GMP_17_Oct_Dec.pdf"
+    },
+    {
+      "link": "34eb3674-2eb4-4cd7-95e5-bc32dff74c06",
+      "decision": "redrawn",
+      "place": "ba86ece2-46e8-485d-9eee-6da08fb6337a",
+      "reason": "Nyerere National Park was cut from Selous in 2019; Selous is redrawn without it",
+      "source": "WDPCA October 2026: Nyerere National Park, designated 2019, lies 76% inside Selous G.R. (task 03)"
+    },
+    {
+      "link": "8f68147d-d166-447e-99ec-a4bf4522914b",
+      "decision": "redrawn",
+      "place": "ba86ece2-46e8-485d-9eee-6da08fb6337a",
+      "reason": "Lohombero/Luwengu lies wholly in Nyerere, outside the redrawn Selous",
+      "source": "WDPCA October 2026: Nyerere National Park, designated 2019, lies 76% inside Selous G.R. (task 03)"
+    },
+    {
+      "link": "18939107-02df-4419-9e10-5bb0a73997f0",
+      "decision": "redrawn",
+      "place": "ba86ece2-46e8-485d-9eee-6da08fb6337a",
+      "reason": "North East Undendeule lies 99% in Nyerere, outside the redrawn Selous",
+      "source": "WDPCA October 2026: Nyerere National Park, designated 2019, lies 76% inside Selous G.R. (task 03)"
+    },
+    {
+      "link": "1543edfd-431e-4acf-b751-d59aef4c91ee",
+      "decision": "additional_designation",
+      "place": "4712fb07-23f0-4398-b672-6645907ce3dc",
+      "reason": "Same boundary: the game reserve is the stricter designation"
+    },
+    {
+      "link": "cb224e58-9388-4b5f-8f53-20dd4627aa86",
+      "decision": "additional_designation",
+      "place": "5a5aa02f-695a-4fe3-95f5-ccd63d62a325",
+      "reason": "Same boundary: the forest reserve is the stricter designation"
+    },
+    {
+      "link": "e0c5d2a8-98b5-4402-8f95-939a308a50a4",
+      "decision": "additional_designation",
+      "place": "91e8aee2-73c0-4a5a-aadb-bc7a7351e13d",
+      "reason": "Near duplicate: the nature forest reserve is the stricter designation"
+    },
+    {
+      "link": "b41caddb-1506-4fef-802b-9d67c243d542",
+      "decision": "keep",
+      "reason": "Both are units: Parliament voted in June 2023 to make Kigosi National Park a forest reserve, so WDPCA's Kigosi record is out of date; Mamboto stays a unit until it is fixed"
+    },
+    {
+      "link": "7d78339e-9d7d-463c-8b10-f7c9282f279f",
+      "decision": "keep",
+      "reason": "Both are units: less than 75% of the smaller one lies inside the other (74% of Lungonya in Selous, also after the redraw)"
+    },
+    {
+      "link": "4981ef33-4677-4658-b194-c3c430545564",
+      "decision": "keep",
+      "reason": "Both are units: less than 75% of the smaller one lies inside the other (73% of Wala River in Ugalla G.R. (N))"
+    },
+    {
+      "link": "503cf199-1e1c-469c-872d-f9fe55460dfc",
+      "decision": "keep",
+      "reason": "Both are units: less than 75% of the smaller one lies inside the other (73% of Ruiga River in Burigi-Chato)"
+    },
+    {
+      "link": "011d6c34-d94b-4baf-b2b0-520c7fccf51a",
+      "decision": "keep",
+      "reason": "Both are units: less than 75% of the smaller one lies inside the other (70% of Kitunduweta in Mikumi)"
+    },
+    {
+      "link": "30bc822d-7afe-4f59-9293-de1c1600420a",
+      "decision": "keep",
+      "reason": "Both are units: less than 75% of the smaller one lies inside the other (59% of Magombera in Nyerere)"
+    },
+    {
+      "link": "75185c92-7509-4dab-97b6-cff7ead0327e",
+      "decision": "keep",
+      "reason": "Both are units: less than 75% of the smaller one lies inside the other (two forest reserves, 65% of Mangrove in Mangroves-Bagamoyo)"
+    },
+    {
+      "link": "34e1f2f2-4895-44d9-a106-026c055fd160",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "701c7e6d-72db-45f5-8b73-e36b3b28d370",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "68856eca-a7dd-4db5-8e3a-08db8331451c",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "497e6837-fea8-4d18-aba6-2d5b129c7492",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "4d9ad62b-3bf2-422b-a0af-bf998701f738",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "928d6f59-33aa-43c8-aad3-35b427d1abd2",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "9e2bda54-75db-44c1-bdb2-40e7054eb527",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "f4e3e83a-03f1-4d5d-ab16-78f88f15b350",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "96e957ff-b0ad-49ff-b55b-bf8e9b4bb2fd",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "d9ff476e-8133-4f18-98ac-a7e499774446",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "9c24bb32-0a4c-4542-97c0-ba9bbe177e7b",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "ac412edd-d3ef-4ef1-979e-fc0ee70f8d8f",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "d5bbaabd-4ba5-4e8f-a854-2b8f32b37066",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "bbe49f01-03df-4346-ba49-2e552dfca7e2",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "d8dbe67c-27d4-4eba-8bc3-b5633c13c733",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "7baade9f-985d-4c5d-8c6e-65c0ee6bee4c",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "61a84463-b735-4833-9b26-95da196ca6d2",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "206edbbe-24f9-4a9c-971d-e03aab153959",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "bb4c3316-8416-42e6-8ab5-ad972458080b",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "2521bc14-01a6-4296-afe4-edfb79f3ee1e",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "8210a469-42a0-4f33-8017-7b34de09e419",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "92a17c7f-166a-40d9-b7ad-c80536d9a0a5",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "7efe8808-a055-4aee-8364-cc7ade81d589",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    },
+    {
+      "link": "0cfc64ab-8573-4de3-a923-e81ac793d747",
+      "decision": "keep",
+      "reason": "Both are units: a forest reserve and a game controlled area, open area or WMA are managed apart"
+    }
+  ],
+  "rules": [
+    {
+      "label": "Reserves and open areas in a National Park, with no source that the park absorbed them",
+      "units": [
+        "National Park"
+      ],
+      "additional": [
+        "Forest Reserve",
+        "Nature Forest Reserve",
+        "Village Land Forest Reserve",
+        "Open area"
+      ]
+    },
+    {
+      "label": "Forest reserves in a Game Reserve",
+      "units": [
+        "Game Reserve"
+      ],
+      "additional": [
+        "Forest Reserve",
+        "Nature Forest Reserve"
+      ]
+    }
+  ]
+}

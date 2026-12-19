@@ -135,6 +135,16 @@ The hosted backfill ran on 10 November 2026, on Micro compute (1 GB of memory) w
 
 An admin uploads a replacement boundary on a place's Status tab (`submit_boundary`, then `approve_boundary`). It becomes current `unchecked` and `pending`. To check it, run `check_boundaries.py measure --unchecked`, then `load --unchecked`, with the same connection as the other scripts. `measure --unchecked` reads only the current boundaries still `unchecked` and writes `boundary_measures_unchecked.tsv` afresh in `BOUNDARY_QC_WORK_DIR`. The map draws the new boundary after the places archive is rebuilt (naturewatch-analysis `places/README.md`).
 
+### Redrawn boundaries
+
+`redraw_boundary.py` redraws an out-of-date boundary from the laptop (Management Units task 05, [decision record 26](../docs/database/decisions.md#26-boundary-sources-wdpca-and-contributions)). `cut` only reads: it writes the place's current boundary with another place's cut out to `REDRAW_WORK_DIR`. `submit` calls `submit_boundary` with a source, then `approve_boundary`, as the admin `ADMIN_USER_ID`. A WDPCA cut names source `wdpca` and the WDPCA boundary it was cut from. Any other source needs a licence in `sources`. `retire-redrawn` retires each `redrawn` link of a rules file whose overlap has fallen below half of the smaller area. Then check the new boundary as above.
+
+```bash
+REDRAW_WORK_DIR=/tmp/redraw DATABASE_URL=... .venv/bin/python supabase/redraw_boundary.py cut PLACE_ID WITHOUT_ID
+REDRAW_WORK_DIR=/tmp/redraw ADMIN_USER_ID=... DATABASE_URL=... .venv/bin/python supabase/redraw_boundary.py submit PLACE_ID /tmp/redraw/redraw_PLACE_ID.geojson --source wdpca --derived-from BOUNDARY_ID
+ADMIN_USER_ID=... DATABASE_URL=... .venv/bin/python supabase/redraw_boundary.py retire-redrawn TZA
+```
+
 ## Stale records
 
 `find_stale_records.py` finds WDPCA records that look out of date, for a person to decide (Management Units task 03). It only reads the database, and it writes to `STALE_WORK_DIR`. Its connection is the importer's. It reads `STATUS`, `STATUS_YR` and `REP_AREA` from the importer's filtered file in `WDPA_WORK_DIR`. The script and its thresholds are documented at its top.
@@ -164,6 +174,8 @@ AREA_RULES_WORK_DIR=/tmp/area-rules ADMIN_USER_ID=... DATABASE_URL=... .venv/bin
 ```
 
 `report` only reads. It writes `area_rules_<iso3>.csv`, one row per proposed `overlaps` link with its decision, rule and note, and `area_rules_<iso3>.json`, the counts, the pairs no rule covers, and each unit's additional designations. `apply` stops unless the live decisions match the last report. It calls `review_overlap` for each decided link in one transaction, as the admin `ADMIN_USER_ID`, and writes `area_rules_<iso3>_applied.csv`. To undo a run, call `review_overlap(link, 'undo')` for those links in reverse order.
+
+A rules file can also hold `decisions`: links decided by hand, applied first and before any rule, each with its reason and, for `replaced` and `redrawn`, its source (Management Units task 05). `replaced` hides the place as replaced by the other end. `apply` leaves a `redrawn` link alone, and `redraw_boundary.py retire-redrawn` retires it after the redraw.
 
 ## Import
 

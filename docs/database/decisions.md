@@ -412,6 +412,8 @@ Other place types have no role. The unit an additional designation sits on is re
 - Stale WDPCA records are found from WDPCA itself: a newer area inside an older one, a mapped area far from the reported one, or a status of Proposed. OpenStreetMap is not used to choose, draw, or check a record to fix. It is only counted, by country and designation.
 - Boundaries from several sources can sit side by side for one place. One is preferred, and the map and Stats read it. This widens [record 5](#5-boundaries-are-versions-in-their-own-table), where a new version replaces the last. A published output names the sources it holds.
 
+**How it is built** (task 05). `is_current` still marks the preferred boundary, so the reads, the tiles and Stats did not change. A redraw is a new approved version, and the WDPCA version it replaces stays stored as superseded. `submit_boundary` records each version's source: a source other than the contributors and WDPCA needs a licence, and a WDPCA cut names the WDPCA boundary it was cut from and takes its release. A current boundary per source waits for the first import of a new WDPCA release, which will need to update the WDPCA version without replacing a preferred redraw.
+
 **The fallback.** The user asked UNEP-WCMC on 18 December 2026 whether the WDPCA can be served as vector tiles from a public bucket, and whether a corrected boundary from an official source may be shown. No answer had arrived when this record was written. If UNEP-WCMC refuses, Nature Watch moves to OpenStreetMap plus contributions, which is why contributions stay portable.
 
 **Why.**

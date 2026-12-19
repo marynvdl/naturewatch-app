@@ -43,10 +43,10 @@ class ReplacementBoundaryLocalTest(unittest.TestCase):
         self.errors = psycopg.errors
         self.conn = connect()
         if self.conn.execute(
-            "select to_regprocedure('public.submit_boundary(uuid, jsonb, text, uuid)') as f"
+            "select to_regprocedure('public.submit_boundary(uuid, jsonb, text, uuid, text, uuid)') as f"
         ).fetchone()["f"] is None:
             self.conn.close()
-            self.skipTest("the edit boundary migration is not applied")
+            self.skipTest("the boundary source migration is not applied")
         self.release = self.conn.execute(
             "select id from public.source_releases where source_id = 'wdpca'"
         ).fetchone()["id"]
@@ -352,6 +352,73 @@ class ReplacementBoundaryLocalTest(unittest.TestCase):
         self.approve(self.submit())
         # The first boundary is superseded now.
         self.raises(self.errors.InvalidParameterValue, lambda: self.submit(derived_from=self.old))
+
+    # --- The source of a boundary (Management Units task 05) ---
+
+    def submit_from(self, source_id, derived_from=None, release=None, place_id=None) -> str:
+        return self.call(
+            "select public.submit_boundary(%s, %s::jsonb, %s, %s, %s, %s)::text as id",
+            (place_id or self.place_id, json.dumps(SQUARE), "https://example.test/notice",
+             derived_from, source_id, release),
+        )[0]["id"]
+
+    def source_of(self, boundary: str) -> dict:
+        return self.conn.execute(
+            "select source_id, source_release_id::text as release, source_record_id, "
+            "derived_from_boundary_id::text as derived from public.place_boundaries where id = %s",
+            (boundary,),
+        ).fetchone()
+
+    def official_source(self, licence: str | None) -> str:
+        self.conn.execute(
+            "insert into public.sources (id, source_kind, title, licence_id) "
+            "values ('zqx-gazette', 'publication', 'Zqx gazette', %s)", (licence,))
+        return "zqx-gazette"
+
+    def test_the_default_source_is_the_contributors(self):
+        self.assertEqual(self.source_of(self.submit())["source_id"], "sooty-earth-contributors")
+
+    def test_a_licensed_source(self):
+        licence = self.conn.execute("select id from public.licences limit 1").fetchone()["id"]
+        source = self.official_source(licence)
+        new = self.submit_from(source)
+        self.assertEqual(self.source_of(new), {
+            "source_id": source, "release": None, "source_record_id": None, "derived": None})
+        self.approve(new)
+        old = self.row(self.old)
+        self.assertEqual((old["is_current"], old["source_id"]), (False, "wdpca"))
+
+    def test_a_source_without_a_licence_is_refused(self):
+        source = self.official_source(None)
+        self.raises(self.errors.InvalidParameterValue, lambda: self.submit_from(source))
+        self.raises(self.errors.InvalidParameterValue, lambda: self.submit_from("zqx-no-such-source"))
+
+    def test_a_wdpca_cut_takes_the_release_of_its_boundary(self):
+        self.conn.execute(
+            "update public.place_boundaries set source_record_id = '1234' where id = %s", (self.old,))
+        cut = self.submit_from("wdpca", derived_from=self.old)
+        self.assertEqual(self.source_of(cut), {
+            "source_id": "wdpca", "release": str(self.release), "source_record_id": "1234",
+            "derived": self.old})
+        self.approve(cut)
+        # The superseded WDPCA shape can be submitted again, to undo the cut.
+        self.approve(self.submit_from("wdpca", derived_from=self.old))
+
+    def test_a_wdpca_boundary_needs_a_wdpca_boundary_of_the_place(self):
+        self.raises(self.errors.InvalidParameterValue, lambda: self.submit_from("wdpca"))
+        _, other_boundary = self.place("Zqx Upload Other")
+        self.raises(self.errors.InvalidParameterValue,
+                    lambda: self.submit_from("wdpca", derived_from=other_boundary))
+        upload = self.submit()
+        self.approve(upload)
+        self.raises(self.errors.InvalidParameterValue,
+                    lambda: self.submit_from("wdpca", derived_from=upload))
+
+    def test_a_release_of_another_source_is_refused(self):
+        licence = self.conn.execute("select id from public.licences limit 1").fetchone()["id"]
+        source = self.official_source(licence)
+        self.raises(self.errors.InvalidParameterValue,
+                    lambda: self.submit_from(source, release=str(self.release)))
 
     # --- QC of unchecked boundaries ---
 
