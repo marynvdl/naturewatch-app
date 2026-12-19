@@ -1,0 +1,95 @@
+{
+  "country": "LKA",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Reserves in a National Park",
+      "units": [
+        "National Park"
+      ],
+      "additional": [
+        "Nature Reserve",
+        "Strict Nature Reserve",
+        "Sanctuary"
+      ]
+    },
+    {
+      "label": "Forest records inside each other",
+      "units": [
+        "Reserved Forest",
+        "Forest Reserve",
+        "Conservation Forest",
+        "Other State Forest"
+      ],
+      "additional": [
+        "Reserved Forest",
+        "Forest Reserve",
+        "Conservation Forest",
+        "Other State Forest"
+      ]
+    },
+    {
+      "label": "Nature reserves inside each other",
+      "units": [
+        "Nature Reserve"
+      ],
+      "additional": [
+        "Nature Reserve"
+      ]
+    },
+    {
+      "label": "A corridor or EPA inside a unit",
+      "units": [
+        "Reserved Forest",
+        "Forest Reserve",
+        "Conservation Forest",
+        "Other State Forest",
+        "National Park",
+        "Sanctuary",
+        "Nature Reserve",
+        "Strict Nature Reserve",
+        "National Heritage Wilderness Area"
+      ],
+      "additional": [
+        "Jungle Corridor",
+        "Environmental Protection Area (EPA)"
+      ]
+    },
+    {
+      "label": "A corridor or EPA over units",
+      "added": "outer",
+      "units": [
+        "Reserved Forest",
+        "Forest Reserve",
+        "Conservation Forest",
+        "Other State Forest",
+        "National Park",
+        "Sanctuary",
+        "Nature Reserve",
+        "Strict Nature Reserve",
+        "National Heritage Wilderness Area"
+      ],
+      "additional": [
+        "Jungle Corridor",
+        "Environmental Protection Area (EPA)"
+      ]
+    },
+    {
+      "label": "Forest and wildlife areas: both are units",
+      "keep": [
+        "National Park",
+        "Sanctuary",
+        "Nature Reserve",
+        "Strict Nature Reserve"
+      ],
+      "with": [
+        "Reserved Forest",
+        "Forest Reserve",
+        "Conservation Forest",
+        "Other State Forest",
+        "National Heritage Wilderness Area"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "country": "IND",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Forests in a protected area",
+      "units": [
+        "Protected Area",
+        "Protected Forest, Reserve Forest, Unclassed Forest and Revenue",
+        "Protected Forest, Reserve Forest and Revenue",
+        "Protected Forest and Unclassed Forest",
+        "Protected Forest and Reserve Forest",
+        "Protected Forest and Revenue"
+      ],
+      "additional": [
+        "Reserve Forest",
+        "Reserved Forest",
+        "Proposed Reserve Forest",
+        "Protected Forest"
+      ]
+    },
+    {
+      "label": "Forests inside each other",
+      "units": [
+        "Reserve Forest",
+        "Reserved Forest",
+        "Proposed Reserve Forest",
+        "Protected Forest"
+      ],
+      "additional": [
+        "Reserve Forest",
+        "Reserved Forest",
+        "Proposed Reserve Forest",
+        "Protected Forest"
+      ]
+    },
+    {
+      "label": "Rajasthan protected areas inside each other: both are units",
+      "keep": [
+        "Protected Forest, Reserve Forest, Unclassed Forest and Revenue",
+        "Protected Forest, Reserve Forest and Revenue",
+        "Protected Forest and Unclassed Forest",
+        "Protected Forest and Reserve Forest",
+        "Protected Forest and Revenue"
+      ],
+      "with": [
+        "Protected Forest, Reserve Forest, Unclassed Forest and Revenue",
+        "Protected Forest, Reserve Forest and Revenue",
+        "Protected Forest and Unclassed Forest",
+        "Protected Forest and Reserve Forest",
+        "Protected Forest and Revenue"
+      ]
+    },
+    {
+      "label": "A zoning area inside a unit",
+      "units": [
+        "Reserve Forest",
+        "Reserved Forest",
+        "Proposed Reserve Forest",
+        "Protected Forest",
+        "Protected Area",
+        "Protected Forest, Reserve Forest, Unclassed Forest and Revenue",
+        "Protected Forest, Reserve Forest and Revenue",
+        "Protected Forest and Unclassed Forest",
+        "Protected Forest and Reserve Forest",
+        "Protected Forest and Revenue",
+        "Conservation Reserve",
+        "Community Reserve"
+      ],
+      "additional": [
+        "Eco Sensitive Area",
+        "Eco-Sensitive Zone",
+        "Biodiversity Heritage Site"
+      ]
+    },
+    {
+      "label": "A zoning area over units",
+      "added": "outer",
+      "units": [
+        "Reserve Forest",
+        "Reserved Forest",
+        "Proposed Reserve Forest",
+        "Protected Forest",
+        "Protected Area",
+        "Protected Forest, Reserve Forest, Unclassed Forest and Revenue",
+        "Protected Forest, Reserve Forest and Revenue",
+        "Protected Forest and Unclassed Forest",
+        "Protected Forest and Reserve Forest",
+        "Protected Forest and Revenue",
+        "Conservation Reserve",
+        "Community Reserve"
+      ],
+      "additional": [
+        "Eco Sensitive Area",
+        "Eco-Sensitive Zone",
+        "Biodiversity Heritage Site"
+      ]
+    },
+    {
+      "label": "Zoning areas inside each other",
+      "units": [
+        "Eco Sensitive Area",
+        "Eco-Sensitive Zone",
+        "Biodiversity Heritage Site"
+      ],
+      "additional": [
+        "Eco Sensitive Area",
+        "Eco-Sensitive Zone",
+        "Biodiversity Heritage Site"
+      ]
+    }
+  ]
+}

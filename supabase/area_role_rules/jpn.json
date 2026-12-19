@@ -1,0 +1,109 @@
+{
+  "country": "JPN",
+  "min_share": 0.75,
+  "exceptions": [],
+  "rules": [
+    {
+      "label": "Protected forests and conservation areas in a park",
+      "units": [
+        "National Park",
+        "Quasi National Park",
+        "Prefectural Natural Park"
+      ],
+      "additional": [
+        "Forest Ecosystem Reserve",
+        "Biocenosis Protected Forest",
+        "Rare Population Protected Forest",
+        "Nature Conservation Area",
+        "Prefectural Nature Conservation Area",
+        "Wilderness Area",
+        "National Natural Monument",
+        "Natural Landscape Protection Area(Hokkaido)",
+        "Environmental Green Space Protection Area(Hokkaido)"
+      ]
+    },
+    {
+      "label": "A wildlife protection area or green corridor inside a unit",
+      "units": [
+        "National Park",
+        "Quasi National Park",
+        "Prefectural Natural Park",
+        "Forest Ecosystem Reserve",
+        "Biocenosis Protected Forest",
+        "Rare Population Protected Forest",
+        "Nature Conservation Area",
+        "Prefectural Nature Conservation Area",
+        "Wilderness Area",
+        "National Natural Monument",
+        "Natural Landscape Protection Area(Hokkaido)",
+        "Environmental Green Space Protection Area(Hokkaido)"
+      ],
+      "additional": [
+        "Prefectural Wildlife Protection Area",
+        "National Wildlife Protection Area",
+        "Green Corridor"
+      ]
+    },
+    {
+      "label": "A wildlife protection area or green corridor over units",
+      "added": "outer",
+      "units": [
+        "National Park",
+        "Quasi National Park",
+        "Prefectural Natural Park",
+        "Forest Ecosystem Reserve",
+        "Biocenosis Protected Forest",
+        "Rare Population Protected Forest",
+        "Nature Conservation Area",
+        "Prefectural Nature Conservation Area",
+        "Wilderness Area",
+        "National Natural Monument",
+        "Natural Landscape Protection Area(Hokkaido)",
+        "Environmental Green Space Protection Area(Hokkaido)"
+      ],
+      "additional": [
+        "Prefectural Wildlife Protection Area",
+        "National Wildlife Protection Area",
+        "Green Corridor"
+      ]
+    },
+    {
+      "label": "Protected forests and conservation areas inside each other",
+      "units": [
+        "Forest Ecosystem Reserve",
+        "Biocenosis Protected Forest",
+        "Rare Population Protected Forest",
+        "Nature Conservation Area",
+        "Prefectural Nature Conservation Area",
+        "Wilderness Area",
+        "National Natural Monument",
+        "Natural Landscape Protection Area(Hokkaido)",
+        "Environmental Green Space Protection Area(Hokkaido)"
+      ],
+      "additional": [
+        "Forest Ecosystem Reserve",
+        "Biocenosis Protected Forest",
+        "Rare Population Protected Forest",
+        "Nature Conservation Area",
+        "Prefectural Nature Conservation Area",
+        "Wilderness Area",
+        "National Natural Monument",
+        "Natural Landscape Protection Area(Hokkaido)",
+        "Environmental Green Space Protection Area(Hokkaido)"
+      ]
+    },
+    {
+      "label": "Wildlife protection areas and green corridors inside each other",
+      "units": [
+        "Prefectural Wildlife Protection Area",
+        "National Wildlife Protection Area",
+        "Green Corridor"
+      ],
+      "additional": [
+        "Prefectural Wildlife Protection Area",
+        "National Wildlife Protection Area",
+        "Green Corridor"
+      ]
+    }
+  ]
+}
