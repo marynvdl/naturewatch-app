@@ -47,7 +47,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Record the release, licence, and read and egress terms of the Hansen Global Forest Change tiles. Choose with the user between reading them in place and copying them once as a seed, price both, and add the recipe. Copy only after approval.
 - [x] [Task 03 — Ledger sample](../archive/tasks/task-03-ledger-sample.md) — naturewatch-analysis
   - *Goal:* On the laptop, build tally cells, covers, and the rim pass for every column over a few windows with known places. Check the cropland numbers against the 22 October 2026 run, and the rest against a full-resolution count. Settle the cell size, write the expected global cost of tallies, covers, and the run, and stop for approval.
-- [ ] Task 04 — Tally COGs — naturewatch-analysis
+- [ ] [Task 04 — Tally COGs](../tasks/task-04-tally-cogs.md) — naturewatch-analysis
   - *Goal:* After approval, write the tally COGs for every column on Batch. Check the pilot against the sprouts before the full run. Record the run cost.
 - [ ] Task 05 — Covers and the first ledger run — both repos
   - *Goal:* An app migration registers the stats, sprouts, and method, and adds `stat_run_issues`. The analysis job writes covers and the reverse index for every eligible boundary under the cap, then the `place_stats` rows and selections in one run. Run on the hosted database and Batch after approval, and record the cost.
