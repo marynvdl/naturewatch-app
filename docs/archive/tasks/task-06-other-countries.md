@@ -1,6 +1,6 @@
 # Task 06 — Other countries
 
-Parcel: [Management Units](../parcels/management-units.md).
+Parcel: [Management Units](../../parcels/management-units.md).
 
 Repository: naturewatch-app. Start from `develop`. Task 05 merged in #541.
 
@@ -120,3 +120,29 @@ These follow from the above and are for the user to confirm with this file:
 - If a batch's report shows a rule doing something wrong in more than a handful of pairs, stop and ask before adding exceptions.
 - If a designation in a country's links is a large, loosely protected area that the table above does not name, stop and ask which kind it is.
 - To undo a batch, call `review_overlap(link, 'undo')` for the links in its applied CSVs, in reverse order, as the admin.
+
+## Result
+
+Applied on hosted on 19 December 2026. After each batch, every additional designation had a confirmed link to a published unit.
+
+| Batch | Made additional | Kept as two units | Default list after |
+| --- | --- | --- | --- |
+| Before the task | | | 39,251 |
+| Africa | 148 | 87 | 39,111 |
+| Oceania | 154 | 53 | 38,960 |
+| Western Europe | 265 | 17 | 38,751 |
+| Eastern Europe | 378 | 40 | 38,379 |
+| Americas | 679 | 247 | 37,736 |
+| Asia | 950 | 70 | 37,320 |
+
+`derive_overlaps.py remaining` found 3,392 pairs of management units that still overlap, by share of the smaller area:
+
+| Share | Kept | Proposed | Never loaded |
+| --- | --- | --- | --- |
+| 90–100% | 244 | 337 | |
+| 75–90% | 51 | 59 | |
+| 50–75% | 73 | 361 | |
+| 25–50% | | | 480 |
+| 1–25% | | | 1,787 |
+
+Counted apart: 450,775 pairs among the 950 Indian forests that share one placeholder shape, and six pairs with the redrawn Selous. The user accepted these counts.
