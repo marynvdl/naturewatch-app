@@ -20,7 +20,9 @@
                  by country and by share of the smaller place, each as kept (a
                  confirmed link), proposed, or never loaded. A pair with a place
                  whose current boundary is not the WDPCA one in the file, such as
-                 a redraw, is listed apart with its stored link. Writes
+                 a redraw, is listed apart with its stored link, and so are the
+                 never-loaded pairs of places with the same shape, such as the
+                 Indian placeholder group (task 04 of Shaping Boundaries). Writes
                  remaining.csv and remaining.json in the work directory.
 
 The admin reviews the proposed rows in the app (review_overlap). The connection is
@@ -207,6 +209,7 @@ def load(conn, work: Path, share: float) -> dict:
 
 BANDS = ((0.9, "90-100%"), (0.75, "75-90%"), (0.5, "50-75%"), (0.25, "25-50%"), (0.0, "1-25%"))
 STATES = ("kept", "proposed", "never_loaded")
+SAME_SHAPE = 0.9999
 REMAINING_PLACES = """
 select place.id::text as place_id, place.name, place.area_role as role,
   details.designation, details.iso3,
@@ -241,6 +244,8 @@ def remaining_pairs(pairs, places: dict[str, dict], links: dict) -> tuple[list[d
     links: {(a, b): {"status", "a_share", "b_share"}} for the active stored links.
     """
     rows, redrawn = [], []
+    same_shape: set[str] = set()
+    same_shape_pairs = 0
     for subject, obj, shared, subject_share, object_share in pairs:
         a, b = places.get(subject), places.get(obj)
         if not a or not b or a["role"] != "management_unit" or b["role"] != "management_unit":
@@ -252,6 +257,10 @@ def remaining_pairs(pairs, places: dict[str, dict], links: dict) -> tuple[list[d
                "country": country_of(a, b), "shared_km2": float(shared),
                "a_share_inside_b": float(subject_share), "b_share_inside_a": float(object_share),
                "state": state}
+        if state == "never_loaded" and min(float(subject_share), float(object_share)) >= SAME_SHAPE:
+            same_shape_pairs += 1
+            same_shape.update((subject, obj))
+            continue
         if a.get("redrawn") or b.get("redrawn"):
             stored = max(float(link["a_share"] or 0), float(link["b_share"] or 0)) if link else None
             redrawn.append({**row, "stored_share": stored})
@@ -261,6 +270,7 @@ def remaining_pairs(pairs, places: dict[str, dict], links: dict) -> tuple[list[d
     summary = {"pairs": len(rows),
                "by_band": {label: {state: 0 for state in STATES} for _, label in BANDS},
                "by_country": {},
+               "same_shape_never_loaded": {"pairs": same_shape_pairs, "places": len(same_shape)},
                "redrawn_apart": [{k: r[k] for k in ("a_name", "b_name", "state", "stored_share")}
                                  for r in redrawn]}
     for row in rows:

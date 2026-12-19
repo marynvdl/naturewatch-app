@@ -49,6 +49,13 @@ class RemainingTest(unittest.TestCase):
         rows, _ = self.run_it([("a", "f", "5", "0.1", "0.2")])
         self.assertEqual(rows[0]["country"], "across borders")
 
+    def test_same_shapes_never_loaded_are_counted_apart(self):
+        rows, summary = self.run_it([("a", "b", "29", "1.0", "1.0"), ("a", "c", "29", "1.0", "1.0"),
+                                     ("b", "c", "29", "1.0", "1.0"), ("c", "d", "29", "1.0", "1.0")],
+                                    {("c", "d"): {"status": "confirmed", "a_share": 1.0, "b_share": 1.0}})
+        self.assertEqual([r["state"] for r in rows], ["kept"])
+        self.assertEqual(summary["same_shape_never_loaded"], {"pairs": 3, "places": 3})
+
     def test_a_redrawn_place_is_listed_apart(self):
         rows, summary = self.run_it(
             [("s", "a", "9000", "0.4", "0.76")],
