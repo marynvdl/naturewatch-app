@@ -119,8 +119,13 @@ class GbrRulesTest(unittest.TestCase):
         self.assertEqual(rows["3"]["added_place_id"], "nr")
         self.assertEqual(rows["1"]["decision"], KEEP)
 
+    def test_a_scenic_area_in_a_park_is_added(self):
+        # Added in task 06.
+        rows, _ = self.decide([link("1", "nsa", "park", 0.95, 0.4)])
+        self.assertEqual((rows["1"]["decision"], rows["1"]["added_place_id"]), (ADDITIONAL, "nsa"))
+
     def test_no_rule(self):
-        rows, _ = self.decide([link("1", "nsa", "park", 0.95, 0.4),
+        rows, _ = self.decide([link("1", "wild", "nsa", 0.95, 0.1),
                                link("2", "wild", "sssi", 0.95, 0.4)])
         self.assertEqual([(r["decision"], r["note"]) for r in rows.values()],
                          [("", "no rule"), ("", "no rule")])
@@ -133,13 +138,13 @@ class GbrRulesTest(unittest.TestCase):
     def test_the_summary(self):
         _, rows = self.decide([
             link("1", "park", "north", 0.14, 1.0),
-            link("2", "nsa", "park", 0.95, 0.4),
+            link("2", "wild", "nsa", 0.95, 0.1),
         ])
         summary = apply_area_rules.summarise("GBR", rows, self.rules)
         self.assertEqual(summary["by_decision"], {ADDITIONAL: 1, KEEP: 0, "replaced": 0, "redrawn": 0, "undecided": 1})
         self.assertEqual(summary["units"], {"Dartmoor": ["North Dartmoor"]})
         self.assertEqual(summary["undecided_by_designation_pair"],
-                         {"National Park / National Scenic Area": 1})
+                         {"National Scenic Area / Wildland reserve": 1})
         json.dumps(summary)
 
 
