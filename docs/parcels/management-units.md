@@ -65,7 +65,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Build the side-by-side boundaries of record 26. Decide all 51 pairs: replaced, redrawn, additional designation, or both are units. Redrawn boundaries come from WDPCA, an official source or an upload, and pass the boundary checks. Selous and Nyerere no longer overlap, apart from slivers.
 - [x] [Task 06 — Other countries](../archive/tasks/task-06-other-countries.md) — naturewatch-app
   - *Goal:* After the user has checked tasks 04 and 05, write rules for the most common designation pairs, country by country, and apply each batch after approval. Pairs that no rule covers stay in the review queue. Compute the overlaps again and report what remains.
-- [ ] Task 07 — Tiles with the role — both repos
+- [ ] [Task 07 — Tiles with the role](../tasks/task-07-tiles-with-role.md) — both repos
   - *Goal:* Add `area_role` to the protected-area tiles, estimate the cost, stop for approval, and rebuild once. The map then filters on the role instead of a list of ids. Run the tests and a browser check.
 
 ## Done when
