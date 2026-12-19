@@ -1,7 +1,11 @@
 {
   "country": "VEN",
   "min_share": 0.75,
-  "exceptions": [],
+  "exceptions": [
+    "5673c163-745a-4e09-b381-8e31285b1526",
+    "5c550671-f38a-4e11-9c61-2ee40eb9fec2",
+    "7b65ce85-5f09-4d81-9212-23c52f51a898"
+  ],
   "rules": [
     {
       "label": "Monuments and refuges in a park or forest reserve",
