@@ -29,10 +29,10 @@ On the laptop, the ledger is built and checked over three windows and South Afri
 
 - **Windows:**
   - southern Kruger, with 22 October places, cropland, roads, power and mines;
-  - Selous / Nyerere in Tanzania, with tree loss, the Julius Nyerere dam and roads;
+  - Selous / Nyerere in Tanzania, with tree loss, the Julius Nyerere dam and roads, at 37.5–38.5° E and 7.5–10.5° S so it crosses the 10° S block edge;
   - the Niger Delta, with oil and gas sites, pipelines and buildings.
   
-  Each window is 1° × 1°. At least one crosses a 10° block edge.
+  Kruger and the Niger Delta are 1° × 1°. Tanzania is 1° × 3°, chosen on 19 December 2026 because no 1° window with these places reaches a 10° edge.
 - **The cropland check** recounts all 941 places for 2024. The South Africa cropland is small.
 - **Bands.** Every threat sprout has one band per kind: roads by `level` (not surface), railways by status, power lines by voltage, power sites by source, water works and dams by kind, and oil and gas sites by kind. Mines and pipelines each have one "any" band. No band splits by first year or by source bit. Cropland has `valid` and `crops` for each year 2015–2024. Buildings has `valid` and `built` (Σ share × pixel area). Hansen has one band per loss year 2001–2025 at ≥ 10% cover. Every band is in km².
 - **Cell sizes compared:** 0.01°, 0.02° and 0.05°.
