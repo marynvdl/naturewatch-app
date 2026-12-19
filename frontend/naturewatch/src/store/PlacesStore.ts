@@ -94,8 +94,8 @@ const usePlacesStore = defineStore('places', () => {
   }
 
   /**
-   * Additional designations, which the map leaves out of the places it lists.
-   * A place's Related set, a hover, and a selection still draw them.
+   * Additional designations, which the places list leaves out and tags. The
+   * map reads the role from the tiles, so it does not use these.
    */
   const designationIds = ref<string[]>([]);
 

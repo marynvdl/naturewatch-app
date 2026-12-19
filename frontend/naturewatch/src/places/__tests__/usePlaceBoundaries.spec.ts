@@ -154,6 +154,8 @@ class FakeMap {
 
 const outsideWindow = '33333333-3333-3333-3333-333333333333';
 const parkId = '11111111-1111-1111-1111-111111111111';
+/** The map's filter that leaves out additional designations by tile role. */
+const units = ['!=', ['get', 'area_role'], 'additional_designation'];
 
 /**
  * Mount the overlay on a fake map and show Conservation areas.
@@ -244,7 +246,8 @@ describe('place boundaries from tiles', () => {
     await flushPromises();
     expect(map.setFilter).toHaveBeenCalledWith('places-fill', [
       'all',
-      ['>=', ['to-number', ['get', 'area_km2'], -1], 100],
+      ['all', ['>=', ['to-number', ['get', 'area_km2'], -1], 100]],
+      units,
     ]);
   });
 
@@ -463,7 +466,11 @@ describe('place boundaries from tiles', () => {
     store.withdrawnIds = [outsideWindow];
     await flushPromises();
     const hidden = ['!', ['in', ['get', 'id'], ['literal', [outsideWindow]]]];
-    expect(map.setFilter).toHaveBeenCalledWith('places-fill', hidden);
+    expect(map.setFilter).toHaveBeenCalledWith('places-fill', [
+      'all',
+      units,
+      hidden,
+    ]);
     expect(map.setFilter).toHaveBeenLastCalledWith('recognitions-line', [
       'all',
       ['in', ['get', 'place_type_id'], ['literal', ['ramsar_site']]],
@@ -471,13 +478,11 @@ describe('place boundaries from tiles', () => {
     ]);
   });
 
-  it('leaves additional designations out of the list, not out of a Related set', async () => {
+  it('leaves additional designations out of the list by their tile role', async () => {
     const { map, store } = await drawPlaces();
     store.listTypes = ['conservation_area', 'ramsar_site'];
-    store.designationIds = [outsideWindow];
     await flushPromises();
-    const listed = ['!', ['in', ['get', 'id'], ['literal', [outsideWindow]]]];
-    expect(map.setFilter).toHaveBeenCalledWith('places-fill', listed);
+    expect(map.setFilter).toHaveBeenCalledWith('places-fill', units);
     expect(map.setFilter).toHaveBeenLastCalledWith('recognitions-line', [
       'in',
       ['get', 'place_type_id'],
@@ -490,6 +495,16 @@ describe('place boundaries from tiles', () => {
     await flushPromises();
     const kept = ['in', ['get', 'id'], ['literal', [outsideWindow]]];
     expect(map.setFilter).toHaveBeenCalledWith('places-fill', kept);
+
+    store.keptPlaceIds = null;
+    await flushPromises();
+    expect(map.setFilter).toHaveBeenCalledWith('places-fill', units);
+
+    // The list's ids no longer reach the map: the tiles carry the role
+    map.setFilter.mockClear();
+    store.designationIds = [outsideWindow];
+    await flushPromises();
+    expect(map.setFilter).not.toHaveBeenCalled();
   });
 
   it('keeps only the places linked to the chosen ecoregions, by id', async () => {
@@ -515,7 +530,11 @@ describe('place boundaries from tiles', () => {
 
     store.keptPlaceIds = null;
     await flushPromises();
-    expect(map.setFilter).toHaveBeenCalledWith('places-fill', size);
+    expect(map.setFilter).toHaveBeenCalledWith('places-fill', [
+      'all',
+      size,
+      units,
+    ]);
   });
 
   it('draws ecoregions only while Ecoregions is listed', async () => {
@@ -812,23 +831,15 @@ describe('place boundaries from tiles', () => {
     const inSet = ['in', ['get', 'id'], ['literal', [outsideWindow]]];
     expect(map.getLayer('places-set-line')).toBeDefined();
     expect(map.setFilter).toHaveBeenCalledWith('places-set-line', inSet);
+    // An additional designation leaves the list by its role, not the set
     expect(map.setFilter).toHaveBeenCalledWith('places-fill', [
       'any',
-      ['literal', true],
+      units,
       inSet,
     ]);
     expect(map.getLayoutProperty('places-set-line', 'visibility')).toBe(
       'visible'
     );
-
-    // An additional designation leaves the list, not the set
-    store.designationIds = [outsideWindow];
-    await flushPromises();
-    expect(map.setFilter).toHaveBeenCalledWith('places-fill', [
-      'any',
-      ['!', inSet],
-      inSet,
-    ]);
 
     // With Places closed, only the pinned set draws.
     store.toggle();
