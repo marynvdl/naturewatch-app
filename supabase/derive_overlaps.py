@@ -15,6 +15,13 @@
                  as derived, proposed overlaps rows, in one transaction. A pair
                  whose boundary is no longer current, or that already has an
                  active row, is skipped.
+  remaining      Read-only (Management Units task 06). From the links file and the
+                 live places, the pairs between two published management units,
+                 by country and by share of the smaller place, each as kept (a
+                 confirmed link), proposed, or never loaded. A pair with a place
+                 whose current boundary is not the WDPCA one in the file, such as
+                 a redraw, is listed apart with its stored link. Writes
+                 remaining.csv and remaining.json in the work directory.
 
 The admin reviews the proposed rows in the app (review_overlap). The connection is
 the importer's: DATABASE_URL for the local database, or SUPABASE_ACCESS_TOKEN for a
@@ -198,10 +205,101 @@ def load(conn, work: Path, share: float) -> dict:
     return result
 
 
+BANDS = ((0.9, "90-100%"), (0.75, "75-90%"), (0.5, "50-75%"), (0.25, "25-50%"), (0.0, "1-25%"))
+STATES = ("kept", "proposed", "never_loaded")
+REMAINING_PLACES = """
+select place.id::text as place_id, place.name, place.area_role as role,
+  details.designation, details.iso3,
+  (boundary.source_id <> 'wdpca' or boundary.derived_from_boundary_id is not null) as redrawn
+from public.places as place
+join public.conservation_area_details as details on details.place_id = place.id
+join public.place_boundaries as boundary on boundary.place_id = place.id and boundary.is_current
+where place.publication_status = 'published'
+  and place.place_type_id = 'conservation_area'
+"""
+REMAINING_LINKS = """
+select subject_place_id::text as a, object_place_id::text as b, status,
+  subject_coverage as a_share, object_coverage as b_share
+from public.place_relationships
+where relationship_type_id = 'overlaps' and retired_at is null
+"""
+
+
+def band_of(share: float) -> str:
+    return next(label for floor, label in BANDS if share >= floor)
+
+
+def country_of(a: dict, b: dict) -> str:
+    shared = sorted(set(a.get("iso3") or []) & set(b.get("iso3") or []))
+    return shared[0] if shared else "across borders"
+
+
+def remaining_pairs(pairs, places: dict[str, dict], links: dict) -> tuple[list[dict], dict]:
+    """The pairs between two published management units. A pure function.
+
+    pairs: (subject, object, shared_km2, subject_share, object_share) from the file.
+    links: {(a, b): {"status", "a_share", "b_share"}} for the active stored links.
+    """
+    rows, redrawn = [], []
+    for subject, obj, shared, subject_share, object_share in pairs:
+        a, b = places.get(subject), places.get(obj)
+        if not a or not b or a["role"] != "management_unit" or b["role"] != "management_unit":
+            continue
+        link = links.get((subject, obj)) or links.get((obj, subject))
+        state = ("kept" if link["status"] == "confirmed" else "proposed") if link else "never_loaded"
+        row = {"a_place_id": subject, "a_name": a["name"], "a_designation": a["designation"],
+               "b_place_id": obj, "b_name": b["name"], "b_designation": b["designation"],
+               "country": country_of(a, b), "shared_km2": float(shared),
+               "a_share_inside_b": float(subject_share), "b_share_inside_a": float(object_share),
+               "state": state}
+        if a.get("redrawn") or b.get("redrawn"):
+            stored = max(float(link["a_share"] or 0), float(link["b_share"] or 0)) if link else None
+            redrawn.append({**row, "stored_share": stored})
+            continue
+        row["band"] = band_of(max(row["a_share_inside_b"], row["b_share_inside_a"]))
+        rows.append(row)
+    summary = {"pairs": len(rows),
+               "by_band": {label: {state: 0 for state in STATES} for _, label in BANDS},
+               "by_country": {},
+               "redrawn_apart": [{k: r[k] for k in ("a_name", "b_name", "state", "stored_share")}
+                                 for r in redrawn]}
+    for row in rows:
+        summary["by_band"][row["band"]][row["state"]] += 1
+        country = summary["by_country"].setdefault(row["country"], {"pairs": 0, "at_50": 0})
+        country["pairs"] += 1
+        country["at_50"] += max(row["a_share_inside_b"], row["b_share_inside_a"]) >= 0.5
+    summary["by_country"] = dict(sorted(summary["by_country"].items(),
+                                        key=lambda kv: -kv[1]["at_50"]))
+    return rows, summary
+
+
+def remaining(conn, work: Path) -> dict:
+    import csv
+
+    with conn.cursor() as cur:
+        cur.execute(REMAINING_PLACES)
+        places = {row["place_id"]: dict(row) for row in cur.fetchall()}
+        cur.execute(REMAINING_LINKS)
+        links = {(row["a"], row["b"]): dict(row) for row in cur.fetchall()}
+    with (work / LINKS_NAME).open() as handle:
+        pairs = [(f[0], f[1], f[4], f[5], f[6])
+                 for f in (line.rstrip("\n").split("\t") for line in handle if line.strip())]
+    rows, summary = remaining_pairs(pairs, places, links)
+    columns = ("country", "band", "state", "shared_km2", "a_place_id", "a_name", "a_designation",
+               "a_share_inside_b", "b_place_id", "b_name", "b_designation", "b_share_inside_a")
+    with (work / "remaining.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(sorted(rows, key=lambda r: (r["country"], r["band"], -r["shared_km2"])))
+    (work / "remaining.json").write_text(json.dumps(summary, indent=2) + "\n")
+    print(json.dumps({k: v for k, v in summary.items() if k != "by_country"}, indent=2), flush=True)
+    return summary
+
+
 def main() -> None:
     command = sys.argv[1] if len(sys.argv) > 1 else ""
-    if command not in ("compute", "counts", "load"):
-        raise SystemExit("usage: derive_overlaps.py compute | counts | load SHARE")
+    if command not in ("compute", "counts", "load", "remaining"):
+        raise SystemExit("usage: derive_overlaps.py compute | counts | load SHARE | remaining")
     work = derive_recognises.work_dir()
     if command == "counts":
         print(json.dumps(file_counts(work)), flush=True)
@@ -214,6 +312,8 @@ def main() -> None:
             places = fetch_parks(conn)
             conn.close()
             compute(places, work)
+        elif command == "remaining":
+            remaining(conn, work)
         else:
             load(conn, work, float(sys.argv[2]))
     finally:

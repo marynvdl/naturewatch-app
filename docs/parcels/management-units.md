@@ -44,6 +44,7 @@ On 17 December 2026, 4,302 `overlaps` links between conservation areas wait as `
 - SSSIs and other areas under 10 km², which are not stored.
 - The terms for contributed boundaries, and the column that records how each was made (record 26). Written when uploads open beyond admins.
 - Pairs that overlap by less than half of the smaller area. They were never loaded. Task 06 reports how many remain.
+- Rules for the 71 countries with fewer than 20 overlap links. Their 345 links stay in the review queue (19 December 2026).
 - Clipping a loose area, such as a hunting reserve, around the stricter units inside it. The user considered it on 19 December 2026 and chose to make the loose area an additional designation for now (record 25).
 - Borena National Park, Ethiopia: WDPCA maps 45,821 km², which looks like the former Borena Controlled Hunting Area. Its links stay proposed until EWCA or Oromia supplies a boundary under a licence that allows publishing.
 - A current boundary per source, beside the preferred one (record 26). Built with the first import of a new WDPCA release, so that it updates the WDPCA version without replacing a redraw.
