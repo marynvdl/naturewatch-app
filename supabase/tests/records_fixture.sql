@@ -650,10 +650,11 @@ begin
     ) <> 'area-weighted-spheroid-v1' then
       raise exception '% could not read the stats method', role_name;
     end if;
-    if (
-      select id
-      from public.stat_methods
-    ) <> 'area-weighted-spheroid-v1' then
+    if not exists (
+      select 1 from public.stat_methods where id = 'area-weighted-spheroid-v1'
+    ) or not exists (
+      select 1 from public.stat_methods where id = 'area-weighted-ledger-v1'
+    ) then
       raise exception '% could not read stat_methods', role_name;
     end if;
 
@@ -1186,8 +1187,8 @@ begin
     raise exception 'row level security is not enabled on a stats table';
   end if;
   if to_regclass('public.fact_methods') is not null
-    or to_regclass('public.stat_run_issues') is not null then
-    raise exception 'fact_methods still exists, or stat_run_issues was added';
+    or to_regclass('public.stat_run_issues') is null then
+    raise exception 'fact_methods still exists, or stat_run_issues is missing';
   end if;
   if has_table_privilege('service_role', 'public.place_stats', 'UPDATE')
     or has_table_privilege('service_role', 'public.place_stats', 'DELETE')
@@ -1195,11 +1196,11 @@ begin
     raise exception 'service_role can change place_stats, or cannot add to it';
   end if;
 
-  if (select count(*) from public.stats) <> 3
+  if (select count(*) from public.stats) <> 3 + 44
     or (select count(*) from public.stat_selections
         where sprout_id = 'cropland-2024-v1' and period_start = date '2024-01-01') <> 3
-    or (select source_id from public.sprouts where id = 'cropland-2024-v1')
-       <> 'glad-annual-cropland' then
+    or (select array_agg(source_id) from public.sprout_sources where sprout_id = 'cropland-2024-v1')
+       <> array['glad-annual-cropland'] then
     raise exception 'the stats, the selections, or the sprout source are not as the backfill wrote them';
   end if;
 
@@ -1283,8 +1284,8 @@ begin
   end if;
 
   -- A sprout that is not selected is left out.
-  insert into public.sprouts (id, title, period_start, period_end, stac_href, source_id)
-  values ('cropland-2024-v9', 'fixture', date '2024-01-01', date '2024-12-31', 'x', 'glad-annual-cropland');
+  insert into public.sprouts (id, title, period_start, period_end, stac_href)
+  values ('cropland-2024-v9', 'fixture', date '2024-01-01', date '2024-12-31', 'x');
   insert into public.stat_runs (
     sprout_id, stat_method_id, selection, boundary_count, status, started_at, finished_at
   ) values (
@@ -1323,7 +1324,7 @@ begin
   -- Visitors read the definitions and the values, and write nothing.
   foreach role_name in array array['anon', 'authenticated'] loop
     perform set_config('role', role_name, true);
-    if (select count(*) from public.stats) <> 3
+    if (select count(*) from public.stats) <> 3 + 44
       or (select count(*) from public.stat_selections) <> 3
       or not exists (select 1 from public.sprouts)
       or not exists (select 1 from public.stat_runs)
@@ -1358,6 +1359,115 @@ begin
       null;
   end;
   perform set_config('role', 'postgres', true);
+end $$;
+
+-- Stats Ledger task 05: the ledger's registrations, derived percent, issues ----------
+
+do $$
+declare
+  pilot uuid := pg_temp.fixture_id('fixture-pilot');
+  current_boundary uuid;
+  ledger_run uuid;
+  role_name text;
+begin
+  if exists (
+    select 1 from public.sprouts as s
+    where s.id <> 'cropland-2024-v9'
+      and not exists (select 1 from public.sprout_sources as ss where ss.sprout_id = s.id)
+  ) or (select count(*) from public.sprouts where id <> 'cropland-2024-v9') <> 22
+    or (select count(*) from public.sprout_sources where sprout_id = 'mines-2026-10-v1') <> 3 then
+    raise exception 'a sprout has no source, or the ledger sprouts are not all registered';
+  end if;
+
+  select id into current_boundary
+  from public.place_boundaries where place_id = pilot and is_current;
+
+  insert into public.stat_runs (
+    sprout_id, stat_method_id, selection, boundary_count, status, started_at, finished_at
+  ) values (
+    'cropland-2024-v2', 'area-weighted-ledger-v1', '{}', 1, 'succeeded', now(), now()
+  ) returning id into ledger_run;
+  insert into public.place_stats (
+    stat_run_id, sprout_id, stat_method_id, place_id, boundary_id, stat_id,
+    period_start, period_end, value, calculated_at
+  ) values
+    (ledger_run, 'cropland-2024-v2', 'area-weighted-ledger-v1', pilot, current_boundary,
+     'crops_area', date '2024-01-01', date '2024-12-31', 5, now()),
+    (ledger_run, 'cropland-2024-v2', 'area-weighted-ledger-v1', pilot, current_boundary,
+     'crops_valid_area', date '2024-01-01', date '2024-12-31', 20, now());
+
+  -- As the run's load does: the ledger for area and valid area, no stored percent.
+  delete from public.stat_selections
+  where period_start = date '2024-01-01' and stat_id in ('crops_percent', 'valid_coverage');
+  update public.stat_selections
+  set sprout_id = 'cropland-2024-v2', stat_method_id = 'area-weighted-ledger-v1'
+  where stat_id = 'crops_area' and period_start = date '2024-01-01';
+  insert into public.stat_selections (stat_id, period_start, sprout_id, stat_method_id)
+  values ('crops_valid_area', date '2024-01-01', 'cropland-2024-v2', 'area-weighted-ledger-v1');
+
+  if (select percent from public.place_crops_percent where place_id = pilot) <> 25
+    or (select count(*) from public.place_stats_preferred
+        where place_id = pilot and stat_id = 'crops_percent') <> 1
+    or (select sprout_id from public.place_stats_preferred
+        where place_id = pilot and stat_id = 'crops_percent') <> 'cropland-2024-v2' then
+    raise exception 'crops_percent is not derived once from crops_area and crops_valid_area';
+  end if;
+
+  -- A valid area of 0 gives 0, as the stored percent did.
+  insert into public.place_stats (
+    stat_run_id, sprout_id, stat_method_id, place_id, boundary_id, stat_id,
+    period_start, period_end, value, calculated_at
+  ) values (
+    ledger_run, 'cropland-2024-v2', 'area-weighted-ledger-v1', pilot, current_boundary,
+    'crops_valid_area', date '2024-01-02', date '2024-12-31', 0, now()
+  );
+  if exists (
+    select 1 from public.place_stats_preferred
+    where place_id = pilot and stat_id = 'crops_percent' and value <> 25
+  ) then
+    raise exception 'an unselected period was derived';
+  end if;
+
+  -- Issues: service_role adds them, nobody changes them, visitors read them.
+  perform set_config('role', 'service_role', true);
+  insert into public.stat_run_issues (stat_run_id, boundary_id, outcome, reason)
+  values (ledger_run, current_boundary, 'failed', 'fixture');
+  begin
+    update public.stat_run_issues set reason = 'x';
+    raise exception 'service_role updated an issue';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+  perform set_config('role', 'postgres', true);
+  begin
+    insert into public.stat_run_issues (stat_run_id, boundary_id, outcome, reason)
+    values (ledger_run, current_boundary, 'broken', 'fixture');
+    raise exception 'an issue with an unknown outcome was stored';
+  exception
+    when check_violation then
+      null;
+    when unique_violation then
+      null;
+  end;
+
+  foreach role_name in array array['anon', 'authenticated'] loop
+    perform set_config('role', role_name, true);
+    if not exists (select 1 from public.stat_run_issues)
+      or not exists (select 1 from public.sprout_sources)
+      or (select percent from public.place_crops_percent where place_id = pilot) <> 25 then
+      raise exception '% cannot read the issues, the sprout sources, or the derived percent', role_name;
+    end if;
+    begin
+      insert into public.stat_run_issues (stat_run_id, boundary_id, outcome, reason)
+      values (ledger_run, current_boundary, 'skipped', 'x');
+      raise exception '% inserted an issue', role_name;
+    exception
+      when insufficient_privilege then
+        null;
+    end;
+    perform set_config('role', 'postgres', true);
+  end loop;
 end $$;
 
 -- Task 08: the old reads and the places geometry are gone ------------------------

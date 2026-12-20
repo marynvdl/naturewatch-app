@@ -35,10 +35,10 @@ Every published, eligible place under the vertex cap has one ledger run of stats
    - The method `area-weighted-ledger-v1`: the stat is Σ (pixel spheroid area × the band's weight) over the boundary, where a cell wholly inside comes from the 0.01° float32 tally and a rim cell is counted at full resolution with the pixel's fraction inside, as `area-weighted-spheroid-v1`. Say which corrections snapshot a cropland and the mines sprout use.
    - The `stats`, all in km²: `crops_valid_area`, `built_area`, `built_valid_area`, `mines_area`, `pipelines_area`, `tree_loss_area`, and one `<theme>_<kind>_area` a kind band, such as `roads_track_area` and `oil_gas_sites_well_area`. Each description says what the band sums. Give `crops_percent` `crops_valid_area` as its denominator.
    - `stat_run_issues`, as in the design, readable as the other stats tables, inserted by `service_role` only.
-   - `place_crops_percent`: `100 × crops_area / crops_valid_area` (0 when the valid area is 0) for period 2024 from `place_stats_preferred`. The list reads keep their columns.
-   - The selections are not set here. The run sets them when it succeeds.
-2. **The profile read** (`api.ts`): read `crops_area` and `crops_valid_area` and work out the percent as the view does. Update `api.spec.ts`.
-3. **Tests**: a local `supabase db reset`, the `supabase/tests` that touch places and stats, a local check that `place_crops_percent` gives the same percent from area and valid area, `npx vitest run src/places src/catalog`, `npm run type-check` and `npm run lint`.
+   - `place_stats_preferred` adds a `crops_percent` row, `100 × crops_area / crops_valid_area` (0 when the valid area is 0), wherever both are shown for one sprout and period. The old body becomes `place_stats_selected`. `place_crops_percent` reads 2024 only. The production frontend reads the same database, so its profile and list keep their percent with no frontend change.
+   - The selections are not set here. The run sets them when it succeeds, and removes the 2024 selections of the stored `crops_percent` and `valid_coverage`.
+2. **The profile read** stays as it is: `api.ts` reads `crops_percent` from `place_stats_preferred`.
+3. **Tests**: a local `supabase db reset`, `records_fixture.sql` with checks for the derived percent, the issues and the sprout sources, the `supabase/tests` pytest, and `npx vitest run src/places src/catalog`.
 4. **Docs**: `docs/database/design.md` §4.4 (`sprout_sources`, `stat_run_issues`, the derived percent, `sprouts.source_id` dropped), the blueprint's §1 stats paragraph and §5 cropland line, and the bucket row with `covers/0.01/v1/`. Record the move of the South Africa 2024 cropland selection from `cropland-2024-v1` to the ledger. `docs/user/` waits for task 06.
 
 ### naturewatch-analysis
@@ -80,7 +80,7 @@ The pilot is under $0.25. Covers are under $0.05 and the count $1–3 (the appro
 - Covers and the reverse index are in `covers/0.01/v1/` for every selected boundary.
 - The pilot check and the full check passed, or each difference is explained in the README.
 - `place_stats` holds one row a band for every selected boundary, in 21 runs, with any issues in `stat_run_issues`. `stat_selections` names the ledger for every stat and period.
-- The list's cropland percent and the profile's 2024 cropland read the ledger, and the frontend tests, type check and lint pass.
+- The list's cropland percent and the profile's 2024 cropland read the ledger, and the frontend tests pass.
 - The cost and the database growth are in `stats/README.md`, and the docs above are updated.
 
 ## How to work
