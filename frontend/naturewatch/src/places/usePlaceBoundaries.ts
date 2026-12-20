@@ -106,8 +106,21 @@ const OUTLINE_WIDTH = [
   2.6,
 ] as mapboxgl.ExpressionSpecification;
 
-/** Ecoregion fill opacity, on both basemaps and at every zoom. */
-const ECOREGION_FILL_OPACITY = 0.35;
+/**
+ * Ecoregion fill opacity, on both basemaps: as strong as before when zoomed
+ * out, then faint closer in, so the ground shows through.
+ */
+export const ECOREGION_FILL_OPACITY = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  4,
+  0.35,
+  7,
+  0.15,
+  9,
+  0.06,
+] as mapboxgl.ExpressionSpecification;
 
 /**
  * Outline of a selected or hovered ecoregion: a lighter charcoal on the

@@ -11,7 +11,10 @@ import {
   loadPlaceExtent,
   loadPlaceRelease,
 } from '@/places/api';
-import { usePlaceBoundaries } from '@/places/usePlaceBoundaries';
+import {
+  ECOREGION_FILL_OPACITY,
+  usePlaceBoundaries,
+} from '@/places/usePlaceBoundaries';
 import useBasemapStore from '@/store/BasemapStore';
 import usePlacesStore from '@/store/PlacesStore';
 
@@ -649,12 +652,26 @@ describe('place boundaries from tiles', () => {
     ]);
   });
 
+  it('fades the ecoregion fill from 35% at zoom 4 to 6% at zoom 9', () => {
+    expect(ECOREGION_FILL_OPACITY).toEqual([
+      'interpolate',
+      ['linear'],
+      ['zoom'],
+      4,
+      0.35,
+      7,
+      0.15,
+      9,
+      0.06,
+    ]);
+  });
+
   it('fills ecoregions with no outline and marks a selection in grey', async () => {
     const { map } = await drawPlaces();
     expect(map.getLayer('ecoregions-fill')).toMatchObject({
       paint: {
         'fill-color': '#5b6b2f',
-        'fill-opacity': 0.35,
+        'fill-opacity': ECOREGION_FILL_OPACITY,
         'fill-antialias': false,
       },
     });
@@ -671,7 +688,7 @@ describe('place boundaries from tiles', () => {
     expect(map.setPaintProperty).toHaveBeenCalledWith(
       'ecoregions-fill',
       'fill-opacity',
-      0.35
+      ECOREGION_FILL_OPACITY
     );
     expect(map.setPaintProperty).toHaveBeenCalledWith(
       'ecoregions-select-line',
