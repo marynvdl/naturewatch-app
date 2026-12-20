@@ -50,7 +50,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* On the laptop, build tally cells, covers, and the rim pass for every column over a few windows with known places. Check the cropland numbers against the 22 October 2026 run, and the rest against a full-resolution count. Settle the cell size, write the expected global cost of tallies, covers, and the run, and stop for approval.
 - [x] [Task 04 — Tally COGs](../archive/tasks/task-04-tally-cogs.md) — naturewatch-analysis
   - *Goal:* After approval, write the tally COGs for every column on Batch. Check the pilot against the sprouts before the full run. Record the run cost.
-- [ ] Task 05 — Covers and the first ledger run — both repos
+- [ ] [Task 05 — Covers and the first ledger run](../tasks/task-05-ledger-run.md) — both repos
   - *Goal:* An app migration registers the stats, sprouts, and method, and adds `stat_run_issues`. The analysis job writes covers and the reverse index for every eligible boundary under the cap, then the `place_stats` rows and selections in one run. Run on the hosted database and Batch after approval, and record the cost.
 - [ ] Task 06 — Stats on the place profile — naturewatch-app
   - *Goal:* The place profile shows the new stats from `place_stats_preferred`, in the Landscape/Measure panel style. Update `docs/user/data.md` and `docs/blueprint.md`. Run the tests and a browser check.
