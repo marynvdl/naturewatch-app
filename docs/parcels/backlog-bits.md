@@ -31,7 +31,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* The map opens on the last view, or zoomed out over Africa on a first visit. Panels lie over the map and never move it, and moves to a place or a filter glide slowly, as in Google Maps and Google Earth. Run the tests and a browser check.
 - [x] [Task 02 — Basemap](../archive/tasks/task-02-basemap.md) — naturewatch-app
   - *Goal:* Labels also shows and hides country borders, on both basemaps. Satellite shows Google imagery only, keeping the labels. Run the tests and a browser check.
-- [ ] Task 03 — Paint — naturewatch-app
+- [ ] [Task 03 — Paint](../tasks/task-03-paint.md) — naturewatch-app
   - *Goal:* Mines are earth red on both basemaps. Ecoregion and recognition fills fade as the map zooms in, as protected-area fills already do. Run the catalog tests and a browser check.
 - [ ] Task 04 — Under the cursor — naturewatch-app
   - *Goal:* The strip at the bottom and the right-click list, from one lookup of the places and map features under the cursor. The hover tooltip goes. Run the tests and a browser check.
