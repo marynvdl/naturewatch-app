@@ -17,7 +17,7 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 - **Covers.** For each boundary version, the list of cells fully inside it (interior) and the cells it crosses (rim), stored as Parquet. It is computed once and serves every layer.
 - **Stat = interior sum + rim pass.** The interior comes from the tally COGs. Rim cells are counted at full resolution with `area-weighted-spheroid-v1`. The result is exact, and its cost follows the perimeter, not the area. The sample checks it against the 22 October 2026 cropland run.
 - **Reverse index.** From a cell to the boundaries whose cover touches it. A changed cell (a correction, a fix) gives the places to recount, not all places.
-- **Crop corrections.** Cropland is counted with the corrections mask and snapshot from [Crop Years](../archive/parcels/crop-years.md), so a place's figures match the map.
+- **Corrections.** Cropland is counted with the corrections mask and snapshot from [Crop Years](../archive/parcels/crop-years.md), so a place's figures match the map. Mines is counted with every approved `mines` correction from the snapshot its recipe names (task 04): an `add` is a mine, a `remove` is not.
 - **Reruns.** A new current boundary gets a cover and is counted in a sweep, started by hand, once it is `eligible`. `place_stats` stays append-only.
 - **Earth Engine** only as a seed source for data that lives only there, exported onto the grid. It is not the counting engine.
 - Carried over from Wayfinding: cut boundaries into 1° pieces first; size the job from the 941-place run (872 s on Batch).
@@ -35,7 +35,8 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 - The heavy boundaries over the vertex cap. They get a run of their own, priced and approved first.
 - A scheduled sweep. Sweeps are started by hand until the corrections queue needs more.
 - Stats on the places list and in the filter charts beyond cropland.
-- Deleting Buildings sprout v1 (`sprouts/buildings/2023/v1/`, 8.3 GB) once the tally COGs (task 04) read v2. The user chose to keep it until then.
+- Re-tallying the cells that a new cropland or mines corrections snapshot touches. The tallies of task 04 use the snapshots of 16 and 19 December 2026.
+- Applying the mines corrections to the mines tiles. The tallies apply them; the map does not yet.
 
 ## Tasks
 
@@ -47,7 +48,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Record the release, licence, and read and egress terms of the Hansen Global Forest Change tiles. Choose with the user between reading them in place and copying them once as a seed, price both, and add the recipe. Copy only after approval.
 - [x] [Task 03 — Ledger sample](../archive/tasks/task-03-ledger-sample.md) — naturewatch-analysis
   - *Goal:* On the laptop, build tally cells, covers, and the rim pass for every column over a few windows with known places. Check the cropland numbers against the 22 October 2026 run, and the rest against a full-resolution count. Settle the cell size, write the expected global cost of tallies, covers, and the run, and stop for approval.
-- [ ] Task 04 — Tally COGs — naturewatch-analysis
+- [x] [Task 04 — Tally COGs](../archive/tasks/task-04-tally-cogs.md) — naturewatch-analysis
   - *Goal:* After approval, write the tally COGs for every column on Batch. Check the pilot against the sprouts before the full run. Record the run cost.
 - [ ] Task 05 — Covers and the first ledger run — both repos
   - *Goal:* An app migration registers the stats, sprouts, and method, and adds `stat_run_issues`. The analysis job writes covers and the reverse index for every eligible boundary under the cap, then the `place_stats` rows and selections in one run. Run on the hosted database and Batch after approval, and record the cost.
