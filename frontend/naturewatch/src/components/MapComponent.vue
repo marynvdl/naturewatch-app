@@ -53,6 +53,7 @@ import { useBoundaryPreview } from '@/places/boundaryPreview';
 import { useBoundaryEdit } from '@/places/boundaryEdit';
 import { togglesWithLabels } from '@/components/mapLabels';
 import { ctrlTilt } from '@/components/mapTilt';
+import { loadStartView, saveStartView } from '@/components/startView';
 import useDrawerStore from '@/store/DrawerStore';
 import SideButtonsComponent from '@/components/SideButtonsComponent.vue';
 import CoordinatesComponent from '@/components/CoordinatesComponent.vue';
@@ -116,9 +117,7 @@ defineProps<{
 const currentBasemap = computed(() => basemapStore.currentBasemap);
 const visibleMapLayers = computed(() => mapLayerStore.getVisibleLayers());
 const map = ref<mapboxgl.Map | null>(null);
-const { zoomToSelectedPlace, followPanels, flyToBox } = usePlaceBoundaries(
-  () => map.value
-);
+const { zoomToSelectedPlace, flyToBox } = usePlaceBoundaries(() => map.value);
 useCorrectionOutlines(map as Ref<mapboxgl.Map | null>, flyToBox);
 useDamEditMarker(map as Ref<mapboxgl.Map | null>, flyToBox);
 useBoundaryPreview(map as Ref<mapboxgl.Map | null>, flyToBox);
@@ -186,7 +185,6 @@ function observeProfile() {
   profileObserver = new ResizeObserver(() => {
     measureProfile();
     measureTimelineRoom();
-    void followPanels();
   });
   const watched = document.querySelectorAll(
     '.map-frame, .map-place, .places-bar, .timeline'
@@ -197,12 +195,6 @@ function observeProfile() {
 watch(
   () => [placesStore.selectedId, placesOpen.value, timelineStore.visible],
   observeProfile,
-  { flush: 'post' }
-);
-/** Centre the map in the space the Places columns leave free. */
-watch(
-  () => [!!placesStore.selectedId, placesOpen.value],
-  () => void followPanels(),
   { flush: 'post' }
 );
 onMounted(observeProfile);
@@ -277,8 +269,8 @@ const mapOptions: mapboxgl.MapboxOptions = {
   style: currentBasemap.value.url,
   config:
     currentBasemap.value.title === 'Monochrome' ? monochromeConfig : undefined,
-  center: [20.23928, 7.35074],
-  zoom: 5,
+  // The last view kept in the browser, or Africa on a first visit.
+  ...loadStartView(),
   attributionControl: false,
   projection: 'globe' as unknown as mapboxgl.Projection,
   // Tilt only with Ctrl held: see ctrlTilt.
@@ -501,6 +493,16 @@ onMounted(() => {
       addSourceAndLayer(layer, activeYear.value, mapInstance);
     });
     setLabels(mapInstance);
+  });
+
+  mapInstance.on('moveend', () => {
+    const center = mapInstance.getCenter();
+    saveStartView({
+      center: [center.lng, center.lat],
+      zoom: mapInstance.getZoom(),
+      bearing: mapInstance.getBearing(),
+      pitch: mapInstance.getPitch(),
+    });
   });
 
   // Add right-click event listener

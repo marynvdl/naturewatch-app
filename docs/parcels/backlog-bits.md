@@ -27,8 +27,8 @@ Each backlog item below is done, or is written down under Deferred with the reas
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop`. Task files are written when a task starts.
 
-- [ ] Task 01 — Start view and motion — naturewatch-app
-  - *Goal:* The map opens on the last view, or zoomed out over Africa on a first visit. Scroll zoom, panning and easing feel smoother, closer to Google Earth. Run the tests and a browser check.
+- [x] [Task 01 — Start view and motion](../archive/tasks/task-01-start-view-and-motion.md) — naturewatch-app
+  - *Goal:* The map opens on the last view, or zoomed out over Africa on a first visit. Panels lie over the map and never move it, and moves to a place or a filter glide slowly, as in Google Maps and Google Earth. Run the tests and a browser check.
 - [ ] Task 02 — Basemap — naturewatch-app
   - *Goal:* Labels also shows and hides country borders, on both basemaps. Satellite shows Google imagery only, keeping the labels. Run the tests and a browser check.
 - [ ] Task 03 — Paint — naturewatch-app
