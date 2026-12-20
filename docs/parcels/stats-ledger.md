@@ -17,7 +17,7 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 - **Covers.** For each boundary version, the list of cells fully inside it (interior) and the cells it crosses (rim), stored as Parquet. It is computed once and serves every layer.
 - **Stat = interior sum + rim pass.** The interior comes from the tally COGs. Rim cells are counted at full resolution with `area-weighted-spheroid-v1`. The result is exact, and its cost follows the perimeter, not the area. The sample checks it against the 22 October 2026 cropland run.
 - **Reverse index.** From a cell to the boundaries whose cover touches it. A changed cell (a correction, a fix) gives the places to recount, not all places.
-- **Crop corrections.** Cropland is counted with the corrections mask and snapshot from [Crop Years](../archive/parcels/crop-years.md), so a place's figures match the map.
+- **Corrections.** Cropland is counted with the corrections mask and snapshot from [Crop Years](../archive/parcels/crop-years.md), so a place's figures match the map. Mines is counted with every approved `mines` correction from the snapshot its recipe names (task 04): an `add` is a mine, a `remove` is not.
 - **Reruns.** A new current boundary gets a cover and is counted in a sweep, started by hand, once it is `eligible`. `place_stats` stays append-only.
 - **Earth Engine** only as a seed source for data that lives only there, exported onto the grid. It is not the counting engine.
 - Carried over from Wayfinding: cut boundaries into 1° pieces first; size the job from the 941-place run (872 s on Batch).
@@ -35,7 +35,8 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 - The heavy boundaries over the vertex cap. They get a run of their own, priced and approved first.
 - A scheduled sweep. Sweeps are started by hand until the corrections queue needs more.
 - Stats on the places list and in the filter charts beyond cropland.
-- Deleting Buildings sprout v1 (`sprouts/buildings/2023/v1/`, 8.3 GB) once the tally COGs (task 04) read v2. The user chose to keep it until then.
+- Re-tallying the cells that a new cropland or mines corrections snapshot touches. The tallies of task 04 use the snapshots of 16 and 19 December 2026.
+- Applying the mines corrections to the mines tiles. The tallies apply them; the map does not yet.
 
 ## Tasks
 
