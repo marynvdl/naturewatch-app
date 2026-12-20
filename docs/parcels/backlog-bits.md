@@ -1,0 +1,49 @@
+# Parcel: Backlog Bits
+
+Small changes from the Sooty Earth backlog: how the map opens and moves, the basemap, paint, what is under the cursor, layer controls, corrections, the place profile, and photo licences.
+
+*Defined 20 December 2026. It can run beside the [Stats Ledger](stats-ledger.md). No task here needs a tile rebuild or a cloud job.*
+
+## Goal
+
+Each backlog item below is done, or is written down under Deferred with the reason.
+
+## Design
+
+- **The start view** is the last view, kept in the browser. A first visit opens zoomed out over Africa. The app does not ask for the visitor's location.
+- **Labels** also shows and hides country borders. On satellite, only Google imagery shows, with the Mapbox labels on top.
+- **What is under the cursor** is one lookup, used twice. A thin strip at the bottom names the places and map features under the cursor, with its latitude, longitude and the zoom. It replaces the hover tooltip. A right-click lists the same items: hovering one outlines it, a click opens it, and Copy coordinates stays.
+- **An additional designation** follows [decision record 25](../database/decisions.md#25-management-units-and-additional-designations): a confirmed `overlaps` link and the area's role, with no new link type. The user chose this on 20 December 2026. An admin adds one from the Related tab, which stores the link and sets the role in one step.
+- **The profile tabs in edit mode.** Related holds every link, the overlap decisions and the role. Status holds hiding, follow-up flags and the boundary review.
+- **"What it is instead"** on a Remove correction is a fixed list: overgrazing, heavy grazing, erosion, cleared land, cropland, natural vegetation, hillside, rocks.
+
+## Deferred
+
+- Sorting an ecoregion's related conservation areas by the area that lies inside the ecoregion. It needs the overlap area of each pair, stored or computed in the database.
+- A tree height filter. The Global Forest Watch tiles come already coloured, so the app cannot filter them by height reliably. It needs height tiles from naturewatch-analysis, which is billable work.
+- Updating the licences of existing photographs to the restricted licences of task 08. The user does this after task 08.
+
+## Tasks
+
+Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop`. Task files are written when a task starts.
+
+- [ ] Task 01 — Start view and motion — naturewatch-app
+  - *Goal:* The map opens on the last view, or zoomed out over Africa on a first visit. Scroll zoom, panning and easing feel smoother, closer to Google Earth. Run the tests and a browser check.
+- [ ] Task 02 — Basemap — naturewatch-app
+  - *Goal:* Labels also shows and hides country borders, on both basemaps. Satellite shows Google imagery only, keeping the labels. Run the tests and a browser check.
+- [ ] Task 03 — Paint — naturewatch-app
+  - *Goal:* Mines are earth red on both basemaps. Ecoregion and recognition fills fade as the map zooms in, as protected-area fills already do. Run the catalog tests and a browser check.
+- [ ] Task 04 — Under the cursor — naturewatch-app
+  - *Goal:* The strip at the bottom and the right-click list, from one lookup of the places and map features under the cursor. The hover tooltip goes. Run the tests and a browser check.
+- [ ] Task 05 — Layer controls — naturewatch-app
+  - *Goal:* The Landscape panel can turn every layer off in one click. The Energy settings card can turn power lines off, beside the site groups. Run the catalog tests and a browser check.
+- [ ] Task 06 — Corrections — naturewatch-app
+  - *Goal:* A click on a polygon of the corrections mask opens its correction, and in Edit mode its shape can be edited with the shared draw tool. The mining type is hidden when the action is Remove. A Remove correction can say what the ground is instead, from the fixed list. Apply the migration locally, then hosted after approval. Run the tests and a browser check.
+- [ ] Task 07 — Related tab and cards — naturewatch-app
+  - *Goal:* In the Related tab, Add a link offers "is an additional designation of". The role control moves from Status to Related. The tree and leaf marks show which place recognises which. Cards in the places list show the designation. Run the tests and a browser check.
+- [ ] Task 08 — Restricted photo licences — naturewatch-app
+  - *Goal:* A photograph from a website or an upload can carry a licence that does not allow reuse, such as one used with permission. The profile credits it, and the database design says where it may be shown. Apply the migration locally, then hosted after approval. Run the tests.
+
+## Done when
+
+Tasks 01–08 have merged into `develop`, the user docs describe the changed controls, and hosted migrations were approved first. The tests pass. No production deploy.
