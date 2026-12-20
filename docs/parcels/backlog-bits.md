@@ -12,7 +12,7 @@ Each backlog item below is done, or is written down under Deferred with the reas
 
 - **The start view** is the last view, kept in the browser. A first visit opens zoomed out over Africa. The app does not ask for the visitor's location.
 - **Labels** also shows and hides country borders. On satellite, only Google imagery shows, with the Mapbox labels on top.
-- **What is under the cursor** is one lookup, used twice. A thin strip at the bottom names the places and map features under the cursor, with its latitude, longitude and the zoom. It replaces the hover tooltip. A right-click lists the same items: hovering one outlines it, a click opens it, and Copy coordinates stays.
+- **What is under the cursor** is one lookup, used twice. A small pill at the bottom right names the top place under the cursor, with its latitude, longitude and the zoom. It replaces the hover tooltip. A right-click, or a long press on a touch screen, lists Copy coordinates and every drawn place and card feature under the cursor: hovering one outlines it, and a click opens it.
 - **An additional designation** follows [decision record 25](../database/decisions.md#25-management-units-and-additional-designations): a confirmed `overlaps` link and the area's role, with no new link type. The user chose this on 20 December 2026. An admin adds one from the Related tab, which stores the link and sets the role in one step.
 - **The profile tabs in edit mode.** Related holds every link, the overlap decisions and the role. Status holds hiding, follow-up flags and the boundary review.
 - **"What it is instead"** on a Remove correction is a fixed list: overgrazing, heavy grazing, erosion, cleared land, cropland, natural vegetation, hillside, rocks.
@@ -33,8 +33,8 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Labels also shows and hides country borders, on both basemaps. Satellite shows Google imagery only, keeping the labels. Run the tests and a browser check.
 - [x] [Task 03 — Paint](../archive/tasks/task-03-paint.md) — naturewatch-app
   - *Goal:* Mines are earth red on both basemaps. The ecoregion fill fades as the map zooms in, as protected-area fills already do. Recognitions stay outlines only. Run the catalog tests and a browser check.
-- [ ] Task 04 — Under the cursor — naturewatch-app
-  - *Goal:* The strip at the bottom and the right-click list, from one lookup of the places and map features under the cursor. The hover tooltip goes. Run the tests and a browser check.
+- [ ] [Task 04 — Under the cursor](../tasks/task-04-under-the-cursor.md) — naturewatch-app
+  - *Goal:* The pill at the bottom right and the right-click list, from one lookup of the places and map features under the cursor. The hover tooltip goes. Run the tests and a browser check.
 - [ ] Task 05 — Layer controls — naturewatch-app
   - *Goal:* The Landscape panel can turn every layer off in one click. The Energy settings card can turn power lines off, beside the site groups. Run the catalog tests and a browser check.
 - [ ] Task 06 — Corrections — naturewatch-app
