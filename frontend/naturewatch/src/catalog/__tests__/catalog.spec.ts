@@ -801,10 +801,10 @@ describe('layer catalog', () => {
       'ash',
       'landfill',
     ]);
-    // One ochre for every kind, lighter on satellite, with a toggle per kind
+    // One rust red for every kind, lighter on satellite, with a toggle per kind
     mines.groups.forEach(group => {
-      expect(group.color).toBe('#b07a12');
-      expect(group.colorSatellite).toBe('#f2c14e');
+      expect(group.color).toBe('#9c3d26');
+      expect(group.colorSatellite).toBe('#e8866a');
     });
     expect(featureFilterOptions(parts).map(option => option.label)).toEqual([
       'Mine',

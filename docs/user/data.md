@@ -153,7 +153,7 @@ The map button is Mines. Catalog layer id `mines`.
 
 **Tile address.** One vector PMTiles archive, `https://storage.googleapis.com/nature-watch-tiles/mines/2026-10/v1/mines.pmtiles`, layer `mines`, zooms 2–13. Overlapping footprints are merged into one mine, so each place is drawn once. To zoom 7 a mine is a dot of 1.5 px radius. From zoom 8 it is its outline, split into parts by first year and kind: a dump inside a mine outline is its own part. Beyond zoom 13 the map enlarges zoom 13.
 
-**Colour.** Every kind is one ochre, `#b07a12` on the monochrome basemap and `#f2c14e` on satellite, with no outline.
+**Colour.** Every kind is one rust red, `#9c3d26` on the monochrome basemap and `#e8866a` on satellite, with no outline.
 
 **Kinds.** The layer's settings card has a toggle per kind: mines, quarries, mine waste, ash dumps and landfills. A part takes the first of these that covers it, in the order mine waste, ash, mine, quarry, landfill, so a quarry inside a satellite mine outline counts as a mine. A dot takes the kind of its mine's largest part. A kind that is off is hidden. The choice lasts until the page is reloaded.
 
