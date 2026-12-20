@@ -51,7 +51,7 @@ import { usePlaceBoundaries } from '@/places/usePlaceBoundaries';
 import { useCorrectionOutlines } from '@/corrections/outlines';
 import { useBoundaryPreview } from '@/places/boundaryPreview';
 import { useBoundaryEdit } from '@/places/boundaryEdit';
-import { togglesWithLabels } from '@/components/mapLabels';
+import { isMapboxImagery, togglesWithLabels } from '@/components/mapLabels';
 import { ctrlTilt } from '@/components/mapTilt';
 import { loadStartView, saveStartView } from '@/components/startView';
 import useDrawerStore from '@/store/DrawerStore';
@@ -481,6 +481,7 @@ onMounted(() => {
 
   // Add event listener for style.load
   mapInstance.on('style.load', () => {
+    removeMapboxImagery(mapInstance);
     // Check if basemap has a Map Layer
     if (currentBasemap.value.layer) {
       addSourceAndLayer(
@@ -601,6 +602,7 @@ function setLabels(map: mapboxgl.Map | null) {
       map.setConfigProperty('basemap', 'showPointOfInterestLabels', visible);
       map.setConfigProperty('basemap', 'showRoadLabels', visible);
       map.setConfigProperty('basemap', 'showTransitLabels', visible);
+      map.setConfigProperty('basemap', 'showAdminBoundaries', visible);
     }
     if (style && style.layers) {
       const sources = (style.sources ?? {}) as Record<string, { url?: string }>;
@@ -615,6 +617,15 @@ function setLabels(map: mapboxgl.Map | null) {
         });
     }
   }
+}
+
+/** Remove the basemap's own satellite image, so satellite is Google only. */
+function removeMapboxImagery(map: mapboxgl.Map) {
+  const style = map.getStyle();
+  const sources = (style?.sources ?? {}) as Record<string, { url?: string }>;
+  (style?.layers ?? [])
+    .filter(layer => isMapboxImagery(layer, sources))
+    .forEach(layer => map.removeLayer(layer.id));
 }
 
 /** Handle basemap change */
