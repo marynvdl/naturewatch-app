@@ -1,6 +1,6 @@
 # Task 02 — Basemap
 
-Parcel: [Backlog Bits](../parcels/backlog-bits.md).
+Parcel: [Backlog Bits](../../parcels/backlog-bits.md).
 
 Repository: naturewatch-app. Branch `feat/task-02-basemap` from `develop`, and open one pull request into `develop`. Task 01 merged in #548.
 
