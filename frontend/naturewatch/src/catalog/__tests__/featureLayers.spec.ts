@@ -3,6 +3,10 @@ import { catalog } from '..';
 import {
   dotColorExpression,
   featureAt,
+  featuresAt,
+  markFeature,
+  markLayerId,
+  sameFeature,
   layerBase,
   featureCard,
   featureFilterOptions,
@@ -20,6 +24,11 @@ import {
 } from '../featureLayers';
 import type { CatalogFeatures } from '../types';
 import type * as mapboxgl from 'mapbox-gl';
+
+/** The layers that draw the parts, without the outlines of a hovered feature. */
+function partsOnly(specs: mapboxgl.LayerSpecification[]) {
+  return specs.filter(spec => !spec.id.endsWith('-mark'));
+}
 
 const features: CatalogFeatures = {
   url: 'https://example.com/sites.pmtiles',
@@ -73,7 +82,9 @@ describe('feature layers', () => {
   });
 
   it('draws dots to pointMaxZoom and shapes from the next zoom', () => {
-    const specs = featureLayerSpecs('Energy2025', [features], false, 0.5);
+    const specs = partsOnly(
+      featureLayerSpecs('Energy2025', [features], false, 0.5)
+    );
     expect(specs.map(spec => spec.id)).toEqual([
       'Energy2025-features-dots',
       'Energy2025-features-fill',
@@ -158,7 +169,9 @@ describe('feature layers', () => {
       lines: ['all', ['==', ['geometry-type'], 'LineString'], inShown],
       points: ['all', isPoint, inShown],
     });
-    const specs = featureLayerSpecs('E', [features], false, 1, ['wind']);
+    const specs = partsOnly(
+      featureLayerSpecs('E', [features], false, 1, ['wind'])
+    );
     expect(specs.map(spec => (spec as { filter?: unknown }).filter)).toEqual([
       featureFilters(features, ['wind']).dots,
       featureFilters(features, ['wind']).fills,
@@ -232,6 +245,7 @@ describe('feature layers', () => {
       base: 'Energy2025',
       sourceLayer: 'sites',
       properties: { name: 'A' },
+      layerId: 'Energy2025-features-points',
     });
     expect(asked).toEqual([
       'Energy2025-features-fill',
@@ -405,7 +419,9 @@ describe('feature layers', () => {
     });
 
     it('draws the first part on top, with lines only where a part has a width', () => {
-      const specs = featureLayerSpecs('W', parts, false, 1) as Spec[];
+      const specs = partsOnly(
+        featureLayerSpecs('W', parts, false, 1)
+      ) as Spec[];
       expect(specs.map(spec => spec.id)).toEqual([
         'W-features-works-fill',
         'W-features-works-line',
@@ -720,7 +736,9 @@ describe('feature layers', () => {
       byYear,
     ]);
     // The map layers carry the year filter too
-    const specs = featureLayerSpecs('Mines2016', [dated], false, 1, [], 2016);
+    const specs = partsOnly(
+      featureLayerSpecs('Mines2016', [dated], false, 1, [], 2016)
+    );
     specs.forEach(spec =>
       expect(JSON.stringify((spec as { filter: unknown }).filter)).toContain(
         '"<="'
@@ -933,5 +951,118 @@ describe('feature layers', () => {
         'Station',
       ]);
     });
+  });
+});
+
+describe('the outline of a hovered feature', () => {
+  const mines = (
+    catalog.layers.find(layer => layer.id === 'mines')!.tiles as {
+      features: CatalogFeatures[];
+    }
+  ).features;
+
+  it('adds one empty outline over each drawing, on top', () => {
+    const specs = featureLayerSpecs('Mines', mines, false, 1);
+    const marks = specs.filter(spec => spec.id.endsWith('-mark'));
+    expect(marks.map(spec => [spec.id, spec.type])).toEqual([
+      ['Mines-features-dots-mark', 'circle'],
+      ['Mines-features-fill-mark', 'line'],
+      ['Mines-features-points-mark', 'circle'],
+    ]);
+    expect(specs.slice(-marks.length)).toEqual(marks);
+    marks.forEach(spec =>
+      expect((spec as { filter: unknown }).filter).toEqual(['literal', false])
+    );
+    const satellite = featureLayerSpecs('Mines', mines, true, 1).find(
+      spec => spec.id === markLayerId('Mines-features-fill')
+    ) as { paint: Record<string, unknown> };
+    expect(satellite.paint['line-color']).toBe('#ffffff');
+  });
+
+  it('counts mark layers as the layer’s own, but keeps their opacity', () => {
+    const ids = featureLayerSpecs('Mines', mines, false, 1).map(
+      spec => spec.id
+    );
+    const map = {
+      getStyle: () => ({ layers: ids.map(id => ({ id })) }),
+    } as unknown as mapboxgl.Map;
+    expect(featureMapIds(map, 'Mines')).toEqual(ids);
+    expect(featureOpacityPaint('Mines-features-fill-mark', 0.5, mines)).toBe(
+      null
+    );
+  });
+
+  it('keeps the features with all of the hovered one’s properties', () => {
+    expect(sameFeature({ kind: 'mine', area: 12, nested: { a: 1 } })).toEqual([
+      'all',
+      ['==', ['get', 'kind'], 'mine'],
+      ['==', ['get', 'area'], 12],
+    ]);
+    expect(sameFeature({})).toEqual(['literal', false]);
+  });
+
+  it('outlines the hovered feature and clears the other outlines', () => {
+    const filters: Record<string, unknown> = {};
+    const map = {
+      getStyle: () => ({
+        layers: [
+          { id: 'Mines-features-fill' },
+          { id: 'Mines-features-fill-mark' },
+          { id: 'Dams-features-points-mark' },
+        ],
+      }),
+      setFilter: (id: string, filter: unknown) => (filters[id] = filter),
+    } as unknown as mapboxgl.Map;
+    markFeature(map, {
+      base: 'Mines',
+      sourceLayer: 'mines',
+      properties: { name: 'Konkola' },
+      layerId: 'Mines-features-fill',
+    });
+    expect(filters).toEqual({
+      'Mines-features-fill-mark': ['all', ['==', ['get', 'name'], 'Konkola']],
+      'Dams-features-points-mark': ['literal', false],
+    });
+    markFeature(map, null);
+    expect(filters['Mines-features-fill-mark']).toEqual(['literal', false]);
+  });
+
+  it('finds every clickable feature near a point once, top first', () => {
+    let asked: string[] = [];
+    const map = {
+      getStyle: () => ({
+        layers: [
+          'Mines-features-fill',
+          'Mines-features-fill-mark',
+          'Dams-features-points',
+          'Mines-features-dots',
+        ].map(id => ({ id })),
+      }),
+      queryRenderedFeatures: (_box: unknown, options: { layers: string[] }) => {
+        asked = options.layers;
+        return [
+          {
+            layer: { id: 'Dams-features-points' },
+            sourceLayer: 'dams',
+            properties: { dam_id: '1' },
+          },
+          {
+            layer: { id: 'Mines-features-fill' },
+            sourceLayer: 'mines',
+            properties: { name: 'A' },
+          },
+          {
+            layer: { id: 'Mines-features-fill' },
+            sourceLayer: 'mines',
+            properties: { name: 'A' },
+          },
+        ];
+      },
+    } as unknown as mapboxgl.Map;
+    expect(featuresAt(map, [10, 10]).map(hit => hit.layerId)).toEqual([
+      'Dams-features-points',
+      'Mines-features-fill',
+    ]);
+    expect(asked).toEqual(['Mines-features-fill', 'Dams-features-points']);
   });
 });
