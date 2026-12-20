@@ -30,7 +30,7 @@ The user chose these on 20 December 2026:
 
 - **The last view** is the centre, zoom, bearing and pitch, kept in `localStorage` after each move ends. A missing or unreadable value gives the Africa view. The app does not ask for the visitor's location.
 - **The Africa view** shows the whole continent on a wide screen, about centre `[20, 2]` and zoom 2.5. The browser check settles the numbers.
-- **A link to a place** still opens on that place, over the saved view.
+- **A place opened before the boundaries first draw** is still framed, over the saved view. The map has no place link: `/places/:id` is a page without the map (found while working, 20 December 2026).
 - **Panels overlay the map.** The map's own padding stays zero. Nothing moves the map when a panel opens, closes or changes width.
 - **A move leaves room for the panels.** It computes its camera with the open panels and a margin as padding, so the place lands in the free space, and the padding does not stay on the map after it.
 - **A short move glides.** If the target is near the current view, the move is an `easeTo` with ease-in-out, about 1.5–2.5 s by distance. A long move, for example to another continent, stays a `flyTo`, slower and with a lower arc than today. The browser check settles the threshold and the timings.
@@ -55,7 +55,7 @@ The user chose these on 20 December 2026:
 5. **Docs.** In `docs/user/using-the-map.md`, say where the map opens, and replace the sentences on the sliding map and the rise-and-dive flights. Change `docs/blueprint.md` only if a sentence there is now wrong.
 6. **Browser check** on `localhost:5173`, wide and narrow:
    - A first visit shows the whole of Africa. After a pan and a reload, the map opens where it was left.
-   - A `/places/:id` link opens on that place.
+   - A place opened from search, before the boundaries first draw, is framed.
    - Opening and closing Places and a profile does not move the map.
    - Filter by a country: the map glides to it, and its places sit right of the open panels.
    - A place on another continent still flies there.
@@ -71,7 +71,7 @@ The user chose these on 20 December 2026:
 
 ## Done when
 
-- The map opens on the last view, or on Africa the first time, and a place link still wins.
+- The map opens on the last view, or on Africa the first time, and a place opened before the first draw is still framed.
 - Panels never move the map, and moves to a place or a filter glide into the free space.
 - The tests pass, and the browser check shows what step 6 lists.
 - The user docs say what the map now does.
