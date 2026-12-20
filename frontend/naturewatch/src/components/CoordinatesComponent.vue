@@ -1,135 +1,153 @@
 <script setup lang="ts">
 import { ref, computed, onBeforeUnmount, watch } from 'vue';
 import { Copy } from '@lucide/vue';
+import { formatCoordinates } from '@/components/underCursor';
+import type { CursorListState, CursorRow } from '@/components/useCursor';
 
-const props = defineProps({
-  lngLat: {
-    type: Object,
-    default: () => null,
-  },
-  positionX: {
-    type: Number,
-    default: 0,
-  },
-  positionY: {
-    type: Number,
-    default: 0,
-  },
-});
+const props = defineProps<{ state: CursorListState | null }>();
 
-const show = ref(false);
+const emit = defineEmits<{
+  close: [];
+  outline: [row: CursorRow | null];
+  choose: [row: CursorRow];
+}>();
+
 const popup = ref<HTMLElement | null>(null);
-const coordinates = computed(() => {
-  if (props.lngLat) {
-    const lat = props.lngLat.lat.toFixed(5);
-    const lng = props.lngLat.lng.toFixed(5);
-    const latDir = lat >= 0 ? 'N' : 'S';
-    const lngDir = lng >= 0 ? 'E' : 'W';
-    return `${Math.abs(lat)}° ${latDir}, ${Math.abs(lng)}° ${lngDir}`;
-  }
-  return '';
-});
-const x = computed(() => props.positionX || 0);
-const y = computed(() => props.positionY || 0);
+const coordinates = computed(() =>
+  props.state ? formatCoordinates(props.state.lng, props.state.lat) : ''
+);
 
-/**
- * Method to open the popup.
- */
-function openPopup() {
-  show.value = true;
-}
-
-/** Close the popup. */
-function closePopup() {
-  show.value = false;
-}
-
-/** Close when a press lands outside the popup. */
+/** Close when a press lands outside the list. */
 function onPressOutside(event: PointerEvent) {
   if (popup.value?.contains(event.target as Node)) return;
-  closePopup();
+  emit('close');
 }
 
 /** Close on Escape. */
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') closePopup();
+  if (event.key === 'Escape') emit('close');
 }
 
-/** Listen for a dismissing press or key only while the popup is open. */
-watch(show, open => {
-  if (open) {
-    document.addEventListener('pointerdown', onPressOutside, true);
-    document.addEventListener('keydown', onKeydown);
-  } else {
-    document.removeEventListener('pointerdown', onPressOutside, true);
-    document.removeEventListener('keydown', onKeydown);
+/** Listen for a dismissing press or key only while the list is open. */
+watch(
+  () => !!props.state,
+  open => {
+    if (open) {
+      document.addEventListener('pointerdown', onPressOutside, true);
+      document.addEventListener('keydown', onKeydown);
+    } else {
+      document.removeEventListener('pointerdown', onPressOutside, true);
+      document.removeEventListener('keydown', onKeydown);
+    }
   }
-});
+);
 
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onPressOutside, true);
   document.removeEventListener('keydown', onKeydown);
 });
 
-/**
- * Copies coordinates to clipboard.
- */
+/** Copy the coordinates, and close. */
 function copyCoordinates() {
-  navigator.clipboard.writeText(coordinates.value);
+  void navigator.clipboard.writeText(coordinates.value);
+  emit('close');
 }
-
-defineExpose({
-  openPopup,
-  closePopup,
-});
 </script>
 
 <template>
   <div
-    v-if="show && coordinates"
+    v-if="state"
     ref="popup"
-    class="coordinate-pop"
-    :style="{ top: y + 'px', left: x + 'px' }"
+    class="cursor-list"
+    role="menu"
+    :style="{ top: state.y + 'px', left: state.x + 'px' }"
   >
-    <span class="coordinate-text">{{ coordinates }}</span>
     <button
       type="button"
+      role="menuitem"
+      class="cursor-row cursor-copy"
       aria-label="Copy coordinates"
       @click="copyCoordinates"
     >
       <Copy :size="14" />
+      <span>{{ coordinates }}</span>
+    </button>
+    <button
+      v-for="row in state.rows"
+      :key="row.key"
+      type="button"
+      role="menuitem"
+      class="cursor-row"
+      @mouseenter="emit('outline', row)"
+      @mouseleave="emit('outline', null)"
+      @focus="emit('outline', row)"
+      @blur="emit('outline', null)"
+      @click="emit('choose', row)"
+    >
+      <span class="cursor-name">{{ row.name ?? '…' }}</span>
+      <span v-if="row.type && row.type !== row.name" class="cursor-type">
+        {{ row.type }}
+      </span>
     </button>
   </div>
 </template>
 
 <style scoped>
-.coordinate-pop {
+.cursor-list {
   position: fixed;
   z-index: 20;
   display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 4px 4px 8px;
+  flex-direction: column;
+  min-width: 180px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 4px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #f8f9f9;
   color: #3a3935;
 }
 
-.coordinate-text {
-  font-size: 0.75rem;
-}
-
-.coordinate-pop button {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  place-items: center;
-  padding: 0;
+.cursor-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 8px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: inherit;
+  font-size: 0.75rem;
+  text-align: left;
   cursor: pointer;
+}
+
+.cursor-row:hover,
+.cursor-row:focus-visible {
+  background: #e9ebea;
+}
+
+.cursor-copy {
+  align-items: center;
+}
+
+.cursor-copy + .cursor-row {
+  margin-top: 2px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 6px 6px;
+}
+
+.cursor-name {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cursor-type {
+  flex-shrink: 0;
+  color: #77756e;
+  font-size: 0.6875rem;
 }
 </style>

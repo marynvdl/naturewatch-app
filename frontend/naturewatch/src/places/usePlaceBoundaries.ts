@@ -15,7 +15,6 @@ import {
   loadEcoregionColours,
   loadPlaceBounds,
   loadPlaceExtent,
-  loadPlaceName,
 } from './api';
 import {
   ECOREGION_COLOUR,
@@ -35,14 +34,8 @@ import {
   viewWidthKm,
 } from './mapMoves';
 
-/** A point on the map, in pixels from its top left corner. */
-interface ScreenPoint {
-  x: number;
-  y: number;
-}
-
 const PLACE_SOURCE = 'places-tiles';
-const PLACE_FILL = 'places-fill';
+export const PLACE_FILL = 'places-fill';
 const PLACE_LINE = 'places-line';
 const PLACE_SELECT_LINE = 'places-select-line';
 /** Outlines the conservation areas of the sets on the map, above the list's. */
@@ -55,12 +48,12 @@ const UNITS_FILTER: mapboxgl.FilterSpecification = [
   'additional_designation',
 ];
 const RECOGNITION_SOURCE = 'recognitions-tiles';
-const RECOGNITION_FILL = 'recognitions-fill';
+export const RECOGNITION_FILL = 'recognitions-fill';
 const RECOGNITION_LINE = 'recognitions-line';
 const RECOGNITION_SELECT_LINE = 'recognitions-select-line';
 const RECOGNITION_HOVER_LINE = 'recognitions-hover-line';
 const ECOREGION_SOURCE = 'ecoregions-tiles';
-const ECOREGION_FILL = 'ecoregions-fill';
+export const ECOREGION_FILL = 'ecoregions-fill';
 const ECOREGION_SELECT_LINE = 'ecoregions-select-line';
 const ECOREGION_HOVER_LINE = 'ecoregions-hover-line';
 
@@ -908,75 +901,6 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
     );
   }
 
-  /** The pointer rests this long, in ms, before a place's name shows. */
-  const TIP_DELAY = 600;
-  /** A move under this many pixels does not restart the wait. */
-  const TIP_SLOP = 4;
-  let tipTimer: ReturnType<typeof setTimeout> | null = null;
-  let tipPoint: ScreenPoint | null = null;
-
-  /**
-   * The drawn place under a point: a conservation area or recognition before
-   * the ecoregion under it, as for a click.
-   * @param mapInstance - The map.
-   * @param point - The point, in pixels.
-   * @returns The place id, or null.
-   */
-  function placeAt(
-    mapInstance: mapboxgl.Map,
-    point: ScreenPoint
-  ): string | null {
-    const layers = [PLACE_FILL, RECOGNITION_FILL, ECOREGION_FILL].filter(
-      layer =>
-        mapInstance.getLayer(layer) &&
-        mapInstance.getLayoutProperty(layer, 'visibility') !== 'none'
-    );
-    if (!layers.length) return null;
-    const features = mapInstance.queryRenderedFeatures([point.x, point.y], {
-      layers,
-    });
-    const top =
-      features.find(feature => feature.layer?.id !== ECOREGION_FILL) ??
-      features[0];
-    const id = top?.properties?.id;
-    return id === undefined || id === null || id === '' ? null : String(id);
-  }
-
-  /** Hide the name and stop waiting to show one. */
-  function hideTip() {
-    if (tipTimer) clearTimeout(tipTimer);
-    tipTimer = null;
-    tipPoint = null;
-    placesStore.mapTip = null;
-  }
-
-  /**
-   * Show the name of the place under the pointer once it has rested there.
-   * @param event - The pointer move.
-   */
-  function onMapMouseMove(event: mapboxgl.MapMouseEvent) {
-    const point: ScreenPoint = { x: event.point.x, y: event.point.y };
-    if (
-      tipPoint &&
-      Math.abs(point.x - tipPoint.x) < TIP_SLOP &&
-      Math.abs(point.y - tipPoint.y) < TIP_SLOP
-    )
-      return;
-    hideTip();
-    if (measureStore.busy) return;
-    tipPoint = point;
-    tipTimer = setTimeout(async () => {
-      tipTimer = null;
-      const mapInstance = readMap();
-      if (!mapInstance || tipPoint !== point) return;
-      const id = placeAt(mapInstance, point);
-      if (!id) return;
-      const name = await loadPlaceName(id);
-      if (name && tipPoint === point)
-        placesStore.mapTip = { name, x: point.x, y: point.y };
-    }, TIP_DELAY);
-  }
-
   /** Where and when a one-finger touch on a boundary began. */
   let touchStart: { x: number; y: number; time: number } | null = null;
   /** When a tap last chose a place. */
@@ -1207,10 +1131,6 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
           mapInstance.getCanvas().style.cursor = '';
         });
       });
-      mapInstance.on('mousemove', onMapMouseMove);
-      mapInstance.on('mouseout', hideTip);
-      mapInstance.on('movestart', hideTip);
-      mapInstance.on('mousedown', hideTip);
       mapInstance.on('error', onMapError);
       listening = true;
     }

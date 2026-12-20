@@ -201,11 +201,6 @@ const usePlacesStore = defineStore('places', () => {
     else if (hoveredId.value === id) hoveredId.value = null;
   }
 
-  /**
-   * The name shown beside the pointer after it rests on a place on the map,
-   * where it rests, in pixels from the map's corner. Null otherwise.
-   */
-  const mapTip = ref<{ name: string; x: number; y: number } | null>(null);
   /** Whether a recognition type or ecoregions are listed, so the tools are size only. */
   const sizeOnly = computed(() =>
     listTypes.value.some(type => isSizeOnlyType(type))
@@ -569,7 +564,6 @@ const usePlacesStore = defineStore('places', () => {
     unpinSet,
     removeSet,
     hoveredId,
-    mapTip,
     hoverPlace,
     sizeOnly,
     sizeKept,

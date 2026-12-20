@@ -950,40 +950,6 @@ describe('place boundaries from tiles', () => {
     ]);
   });
 
-  it('names the place the pointer rests on, park before ecoregion', async () => {
-    const { map, store } = await drawPlaces();
-    vi.useFakeTimers();
-    map.queryRenderedFeatures.mockReturnValue([
-      { layer: { id: 'ecoregions-fill' }, properties: { id: outsideWindow } },
-      { layer: { id: 'places-fill' }, properties: { id: parkId } },
-    ]);
-    map.fire('mousemove', undefined, { point: { x: 40, y: 50 } });
-    await vi.advanceTimersByTimeAsync(300);
-    expect(store.mapTip).toBeNull();
-    // A small move keeps waiting.
-    map.fire('mousemove', undefined, { point: { x: 42, y: 51 } });
-    await vi.advanceTimersByTimeAsync(400);
-    expect(store.mapTip).toEqual({ name: `Name of ${parkId}`, x: 40, y: 50 });
-    // The card is not highlighted.
-    expect(store.hoveredId).toBeNull();
-
-    map.fire('mousemove', undefined, { point: { x: 90, y: 90 } });
-    expect(store.mapTip).toBeNull();
-    map.queryRenderedFeatures.mockReturnValue([]);
-    await vi.advanceTimersByTimeAsync(700);
-    expect(store.mapTip).toBeNull();
-
-    map.queryRenderedFeatures.mockReturnValue([
-      { layer: { id: 'places-fill' }, properties: { id: parkId } },
-    ]);
-    map.fire('mousemove', undefined, { point: { x: 10, y: 10 } });
-    await vi.advanceTimersByTimeAsync(700);
-    expect(store.mapTip).not.toBeNull();
-    map.fire('mouseout', undefined, {});
-    expect(store.mapTip).toBeNull();
-    vi.useRealTimers();
-  });
-
   it('reports a failed tile read', async () => {
     const { map, store } = await drawPlaces();
 

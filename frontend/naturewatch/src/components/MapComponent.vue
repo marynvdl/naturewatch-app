@@ -57,6 +57,8 @@ import { loadStartView, saveStartView } from '@/components/startView';
 import useDrawerStore from '@/store/DrawerStore';
 import SideButtonsComponent from '@/components/SideButtonsComponent.vue';
 import CoordinatesComponent from '@/components/CoordinatesComponent.vue';
+import CursorStrip from '@/components/CursorStrip.vue';
+import { useCursor } from '@/components/useCursor';
 
 /** Using stores */
 const basemapStore = useBasemapStore();
@@ -252,11 +254,11 @@ const toggleLabelsTo = basemapStore.toggleLabelsTo;
 const toggleSatelliteLayerVisibility =
   basemapStore.toggleSatelliteLayerVisibility;
 
-// Add state for CoordinatesComponent
-const clickedLngLat = ref({ lng: 0, lat: 0 });
-const clickedPositionX = ref(0);
-const clickedPositionY = ref(0);
-const coordinatesComponentRef = ref();
+// What is under the cursor: the strip and the right-click list
+const cursor = useCursor(
+  () => map.value as unknown as mapboxgl.Map | null,
+  (found, point) => featureCard.open(found, point)
+);
 
 const monochromeConfig = {
   basemap: { theme: 'monochrome', lightPreset: 'day' },
@@ -506,16 +508,8 @@ onMounted(() => {
     });
   });
 
-  // Add right-click event listener
-  mapInstance.on('contextmenu', e => {
-    displayCoordinates(e.lngLat, e.originalEvent);
-  });
-  // The popup is fixed on the screen, so it must not stay behind a moving map
-  mapInstance.on('movestart', () =>
-    coordinatesComponentRef.value?.closePopup()
-  );
-
   featureCard.bind(mapInstance);
+  cursor.bind(mapInstance);
 
   timelineStore.bindTileWait(() => waitForVisibleTiles(mapInstance));
 });
@@ -572,18 +566,6 @@ async function waitForVisibleTiles(mapInstance: mapboxgl.Map): Promise<void> {
     const giveUp = window.setTimeout(finish, 8000);
     poll = window.setTimeout(look, 100);
   });
-}
-
-/**
- * Display the coordinates where the user right-clicked.
- * @param {mapboxgl.LngLat} lngLat - The longitude and latitude of the clicked location.
- */
-function displayCoordinates(lngLat: mapboxgl.LngLat, event: MouseEvent) {
-  clickedLngLat.value = lngLat;
-  clickedPositionX.value = event.clientX;
-  clickedPositionY.value = event.clientY;
-
-  coordinatesComponentRef.value?.openPopup();
 }
 
 /** Handle labels change on basemap */
@@ -886,17 +868,6 @@ function addSourceAndLayer(
     >
       <div class="map-container">
         <div id="mapDiv" />
-        <p
-          v-if="placesStore.mapTip"
-          class="map-place-tip"
-          role="tooltip"
-          :style="{
-            left: `${placesStore.mapTip.x}px`,
-            top: `${placesStore.mapTip.y}px`,
-          }"
-        >
-          {{ placesStore.mapTip.name }}
-        </p>
         <FeatureCard
           v-if="featureCard.card.value"
           :card="featureCard.card.value"
@@ -948,12 +919,15 @@ function addSourceAndLayer(
         >
           <MeasureComponent v-if="map" :map-instance="map" />
         </BlobButton>
-        <p
-          v-if="placesStore.visible && placesStore.notice"
-          class="place-notice"
-        >
-          {{ placesStore.notice }}
-        </p>
+        <div class="map-status">
+          <CursorStrip v-if="cursor.strip.value" :state="cursor.strip.value" />
+          <p
+            v-if="placesStore.visible && placesStore.notice"
+            class="place-notice"
+          >
+            {{ placesStore.notice }}
+          </p>
+        </div>
         <SideButtonsComponent />
         <!-- Places columns and the controls that sit beside them -->
         <div class="map-overlay">
@@ -1004,12 +978,12 @@ function addSourceAndLayer(
       />
     </div>
   </div>
-  <!-- Coordinates Component -->
+  <!-- The right-click list -->
   <CoordinatesComponent
-    ref="coordinatesComponentRef"
-    :lng-lat="clickedLngLat"
-    :position-x="clickedPositionX"
-    :position-y="clickedPositionY"
+    :state="cursor.list.value"
+    @close="cursor.close()"
+    @outline="row => cursor.hover(row)"
+    @choose="row => cursor.choose(row)"
   />
 </template>
 
@@ -1082,12 +1056,22 @@ function addSourceAndLayer(
   height: 100%;
 }
 
-.place-notice {
+.map-status {
   position: absolute;
   right: 4px;
   bottom: 0;
   z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
   max-width: calc(100vw - 24px);
+  pointer-events: none;
+}
+
+.place-notice {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin: 0;
   padding: 0 4px;
   font-size: 9px;
@@ -1178,22 +1162,6 @@ function addSourceAndLayer(
 }
 
 /* A place's name, above the pointer that rests on it. */
-.map-place-tip {
-  position: absolute;
-  z-index: 12;
-  max-width: 280px;
-  margin: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--map-control-radius);
-  background: var(--background);
-  color: var(--map-control-text);
-  font-size: 12px;
-  line-height: 1.3;
-  pointer-events: none;
-  transform: translate(-50%, calc(-100% - 12px));
-}
-
 /* Under the Landscape circle, or under the Landscape panel while it is open. */
 .map-sets {
   position: absolute;
