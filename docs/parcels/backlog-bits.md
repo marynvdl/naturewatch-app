@@ -33,7 +33,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Labels also shows and hides country borders, on both basemaps. Satellite shows Google imagery only, keeping the labels. Run the tests and a browser check.
 - [x] [Task 03 — Paint](../archive/tasks/task-03-paint.md) — naturewatch-app
   - *Goal:* Mines are earth red on both basemaps. The ecoregion fill fades as the map zooms in, as protected-area fills already do. Recognitions stay outlines only. Run the catalog tests and a browser check.
-- [ ] [Task 04 — Under the cursor](../tasks/task-04-under-the-cursor.md) — naturewatch-app
+- [x] [Task 04 — Under the cursor](../archive/tasks/task-04-under-the-cursor.md) — naturewatch-app
   - *Goal:* The pill at the bottom right and the right-click list, from one lookup of the places and map features under the cursor. The hover tooltip goes. Run the tests and a browser check.
 - [ ] Task 05 — Layer controls — naturewatch-app
   - *Goal:* The Landscape panel can turn every layer off in one click. The Energy settings card can turn power lines off, beside the site groups. Run the catalog tests and a browser check.
