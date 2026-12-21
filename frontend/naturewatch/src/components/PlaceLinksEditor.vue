@@ -31,6 +31,11 @@ import {
 import { formatPercent, placeTypeLabel } from '@/places/display';
 import { mainPhotoOf, requestMainPhotos } from '@/places/mainPhotos';
 import { reviewOverlap, type OverlapDecision } from '@/places/overlapReview';
+import {
+  loadPlaceStatus,
+  setAreaRole,
+  type PlaceStatus,
+} from '@/places/status';
 import usePlacesStore from '@/store/PlacesStore';
 
 const props = defineProps<{
@@ -39,6 +44,8 @@ const props = defineProps<{
   placeName: string;
   /** This place's type. An overlap's decisions need two conservation areas. */
   placeTypeId?: string | null;
+  /** The place's status, for its role. Null until read. */
+  placeStatus?: PlaceStatus | null;
 }>();
 
 const placesStore = usePlacesStore();
@@ -50,6 +57,8 @@ const emit = defineEmits<{
   open: [id: string];
   /** The pointer or focus entered or left a link's card. */
   highlight: [id: string, on: boolean];
+  /** The area's role changed. */
+  statusChanged: [placeStatus: PlaceStatus];
 }>();
 
 /** Links shown at once in each group. */
@@ -128,6 +137,76 @@ const searching = ref(false);
 const chosen = ref<PlaceSummary | null>(null);
 const adding = ref(false);
 const addError = ref('');
+/** A role change is being saved. */
+const roleBusy = ref(false);
+const roleError = ref('');
+
+/** The link types offered: an additional designation only between conservation areas. */
+const choices = computed(() =>
+  LINK_CHOICES.filter(
+    choice => !choice.designation || props.placeTypeId === CONSERVATION_AREA
+  )
+);
+/** The chosen link type. */
+const choice = computed(() => choices.value[choiceIndex.value] ?? null);
+/** Search results the chosen link type can take. */
+const offered = computed(() =>
+  choice.value?.designation
+    ? results.value.filter(item => item.place_type_id === CONSERVATION_AREA)
+    : results.value
+);
+
+/** The chosen link read out from this place's side, with the marks. */
+const readOut = computed(() =>
+  chosen.value && choice.value
+    ? { verb: choice.value.label.toLowerCase(), other: chosen.value.name }
+    : null
+);
+
+/** Whether the role button shows: a published area on another unit, or a designation already. */
+const roleButton = computed(() => {
+  const current = props.placeStatus;
+  return (
+    !!current?.areaRole &&
+    !current.withdrawn &&
+    (current.onAnotherUnit || current.areaRole === 'additional_designation')
+  );
+});
+
+/** Make the area a management unit, or an additional designation. */
+async function changeRole() {
+  const current = props.placeStatus;
+  if (!current?.areaRole || roleBusy.value) return;
+  const id = props.placeId;
+  roleBusy.value = true;
+  roleError.value = '';
+  const message = await setAreaRole(
+    id,
+    current.areaRole === 'additional_designation'
+      ? 'management_unit'
+      : 'additional_designation'
+  );
+  if (message) {
+    roleBusy.value = false;
+    roleError.value = message;
+    return;
+  }
+  const read = await loadPlaceStatus(id);
+  roleBusy.value = false;
+  roleChanged();
+  if (id !== props.placeId) return;
+  if (read.status !== 'ok') {
+    roleError.value = 'Saved, but the status could not be read again.';
+    return;
+  }
+  emit('statusChanged', read.placeStatus);
+}
+
+/** A role changed: the list and the map leave out the new designations. */
+function roleChanged() {
+  void placesStore.loadDesignations();
+  placesStore.adminListVersion += 1;
+}
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 let searchAbort: AbortController | null = null;
 
@@ -431,29 +510,47 @@ function resetForm() {
 /** Store the chosen link as confirmed, then close the dialog. */
 async function add() {
   const other = chosen.value;
-  const choice = LINK_CHOICES[choiceIndex.value];
-  if (!other || !choice) return;
+  const picked = choice.value;
+  if (!other || !picked) return;
   adding.value = true;
   addError.value = '';
-  const [subject, object] = ends(choice.outward, other.id);
+  const [subject, object] = ends(picked.outward, other.id);
   const result = await setPlaceRelationship(
     subject,
-    choice.typeId,
+    picked.typeId,
     object,
     'confirmed'
   );
-  adding.value = false;
   if (result.status !== 'ok') {
+    adding.value = false;
     addError.value =
       result.status === 'error'
         ? result.message
         : 'The place store is not configured.';
     return;
   }
-  addOpen.value = false;
+  // An additional designation is the confirmed overlap and the role, in one step.
+  const refused = picked.designation
+    ? await setAreaRole(
+        picked.designation === 'open' ? props.placeId : other.id,
+        'additional_designation'
+      )
+    : null;
+  adding.value = false;
+  if (picked.designation && !refused) roleChanged();
+  if (refused) addError.value = `The link is saved, but ${refused}`;
+  else addOpen.value = false;
   await load();
   emit('changed');
 }
+
+/** Another link type may not take the chosen place. */
+watch(choiceIndex, () => {
+  if (chosen.value && !offered.value.includes(chosen.value)) {
+    chosen.value = null;
+    query.value = '';
+  }
+});
 
 /** Closing the dialog empties the form. */
 watch(addOpen, open => {
@@ -469,6 +566,32 @@ onBeforeUnmount(() => {
 <template>
   <div class="links">
     <div class="links-bar">
+      <div v-if="placeStatus?.areaRole" class="links-role">
+        <p class="links-role-note">
+          {{
+            placeStatus.areaRole === 'additional_designation'
+              ? 'Additional designation: on its unit’s profile and in search, not on the default map.'
+              : 'Management unit.'
+          }}
+        </p>
+        <Button
+          v-if="roleButton"
+          type="button"
+          size="sm"
+          variant="outline"
+          :disabled="roleBusy"
+          @click="changeRole"
+        >
+          {{
+            placeStatus.areaRole === 'additional_designation'
+              ? 'Make it a management unit'
+              : 'Make it an additional designation'
+          }}
+        </Button>
+        <p v-if="roleError" class="links-note is-error" role="alert">
+          {{ roleError }}
+        </p>
+      </div>
       <Button
         type="button"
         size="sm"
@@ -497,11 +620,11 @@ onBeforeUnmount(() => {
             class="links-input"
           >
             <option
-              v-for="(choice, index) in LINK_CHOICES"
-              :key="`${choice.typeId}-${choice.outward}`"
+              v-for="(item, index) in choices"
+              :key="item.label"
               :value="index"
             >
-              {{ choice.label }}
+              {{ item.label }}
             </option>
           </select>
         </label>
@@ -535,7 +658,7 @@ onBeforeUnmount(() => {
                   {{ searching ? 'Searching.' : 'No place matches.' }}
                 </ComboboxEmpty>
                 <ComboboxItem
-                  v-for="item in results"
+                  v-for="item in offered"
                   :key="item.id"
                   :value="item"
                   class="suggest-item"
@@ -549,6 +672,13 @@ onBeforeUnmount(() => {
             </ComboboxContent>
           </ComboboxRoot>
         </div>
+        <p v-if="readOut" class="links-readout" data-readout>
+          <PlaceMark end="open" :name="placeName" />
+          <span>{{ placeName }}</span>
+          <span>{{ readOut.verb }}</span>
+          <PlaceMark end="related" :name="readOut.other" />
+          <span>{{ readOut.other }}</span>
+        </p>
       </EditDialog>
     </div>
 
@@ -672,7 +802,37 @@ onBeforeUnmount(() => {
 
 .links-bar {
   display: flex;
+  align-items: flex-start;
   justify-content: flex-end;
+  gap: 12px;
+}
+
+/* The area's role, left of Add. */
+.links-role {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.links-role-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+
+/* The chosen link, read out with the marks. */
+.links-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .links-open {

@@ -918,6 +918,11 @@ export interface LinkChoice {
   /** This place is the subject. */
   outward: boolean;
   label: string;
+  /**
+   * An overlap that also makes one end an additional designation: this
+   * place (`open`) or the chosen one (`other`). Both must be conservation areas.
+   */
+  designation?: 'open' | 'other';
 }
 
 /**
@@ -928,6 +933,18 @@ export const LINK_CHOICES: LinkChoice[] = [
   { typeId: 'recognises', outward: true, label: 'Recognises' },
   { typeId: 'recognises', outward: false, label: 'Recognised by' },
   { typeId: 'overlaps', outward: true, label: 'Overlaps' },
+  {
+    typeId: 'overlaps',
+    outward: true,
+    label: 'Is an additional designation of',
+    designation: 'open',
+  },
+  {
+    typeId: 'overlaps',
+    outward: true,
+    label: 'Has additional designation',
+    designation: 'other',
+  },
   { typeId: 'located_in', outward: true, label: 'Located in' },
   { typeId: 'located_in', outward: false, label: 'Contains' },
   { typeId: 'part_of', outward: true, label: 'Part of' },

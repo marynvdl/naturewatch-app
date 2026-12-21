@@ -1077,11 +1077,11 @@ describe('Places panel', () => {
 
     expect(wrapper.text()).toContain('Kruger National Park');
     expect(wrapper.text()).not.toContain('Addo Elephant National Park');
-    // Every type is searched, and each card labels its type
+    // Every type is searched, and each card shows its designation
     const cards = wrapper.findAll('button.place-result');
     expect(cards.map(card => card.get('.place-card-type').text())).toEqual([
-      'Conservation area',
-      'UNESCO-MAB',
+      'National Park',
+      'UNESCO-MAB Biosphere Reserve',
     ]);
     expect(cards.map(card => card.get('.place-card-country').text())).toEqual([
       'South Africa',
