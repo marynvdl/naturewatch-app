@@ -31,6 +31,30 @@ export const IMAGE_LICENCES = [
   'cc-by-sa-4.0',
 ] as const;
 
+/**
+ * Licences that only let Nature Watch show an upload, such as one used with
+ * permission. `licences.allows_reuse` is false for them, and the photograph
+ * stays on the places it was added to.
+ */
+export const RESTRICTED_LICENCES = [
+  'used-with-permission',
+  'all-rights-reserved',
+] as const;
+
+/** The names of the restricted licences. */
+const RESTRICTED_NAMES: Record<string, string> = {
+  'used-with-permission': 'Used with permission',
+  'all-rights-reserved': 'All rights reserved',
+};
+
+/**
+ * Whether a licence keeps a photograph to its own places.
+ * @param id - A licence id.
+ */
+export function isRestrictedLicence(id: string): boolean {
+  return (RESTRICTED_LICENCES as readonly string[]).includes(id);
+}
+
 /** A CC BY or BY-SA version, with the jurisdiction of a port, such as `cc-by-sa-3.0-de`. */
 const CC_LICENCE = /^cc-(by(?:-sa)?)-(\d\.\d)(?:-([a-z]+))?$/;
 
@@ -65,6 +89,7 @@ export type CommonsFileResult =
 export function licenceShortName(id: string): string {
   if (id === 'public-domain') return 'Public domain';
   if (id === 'cc0-1.0') return 'CC0';
+  if (RESTRICTED_NAMES[id]) return RESTRICTED_NAMES[id];
   const match = CC_LICENCE.exec(id);
   if (!match) return id;
   const port = match[3] ? ` ${match[3].toUpperCase()}` : '';

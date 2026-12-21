@@ -15,6 +15,7 @@ import {
   commonsFileTitle,
   commonsFileUrl,
   fetchCommonsFile,
+  isRestrictedLicence,
   licenceShortName,
   type CommonsFile,
 } from '@/places/commons';
@@ -78,6 +79,8 @@ const file = ref<File | null>(null);
 const filePreview = ref('');
 const creator = ref('');
 const licenceId = ref('');
+/** The page an upload was saved from. A restricted licence needs it. */
+const sourcePage = ref('');
 const licences = ref<ImageLicence[]>([]);
 const altText = ref('');
 const caption = ref('');
@@ -109,7 +112,22 @@ const gallery = computed(() =>
 const canAdd = computed(() => {
   if (adding.value || !altText.value.trim()) return false;
   if (addMode.value === 'commons') return commonsFile.value !== null;
-  return file.value !== null && !!creator.value.trim() && !!licenceId.value;
+  return (
+    file.value !== null &&
+    !!creator.value.trim() &&
+    !!licenceId.value &&
+    !sourcePageProblem.value
+  );
+});
+
+/** Whether the chosen upload licence keeps the photograph to this place. */
+const restricted = computed(() => isRestrictedLicence(licenceId.value));
+
+/** Why the source page cannot be saved, or empty when it can. */
+const sourcePageProblem = computed(() => {
+  const page = sourcePage.value.trim();
+  if (!page) return restricted.value ? 'needed' : '';
+  return /^https?:\/\/\S+$/i.test(page) ? '' : 'invalid';
 });
 
 /** The photographs the viewer steps through. A reviewed one leaves its group. */
@@ -369,6 +387,7 @@ function resetForm() {
   file.value = null;
   creator.value = '';
   licenceId.value = '';
+  sourcePage.value = '';
   altText.value = '';
   caption.value = '';
   addError.value = '';
@@ -406,6 +425,7 @@ async function add() {
             source_id: 'sooty-earth-contributors',
             creator_name: creator.value.trim(),
             licence_id: licenceId.value,
+            source_url: sourcePage.value.trim() || undefined,
             sha256: stored.sha256,
             width: stored.width,
             height: stored.height,
@@ -560,6 +580,28 @@ onBeforeUnmount(() => {
                 {{ licence.title }}
               </option>
             </select>
+          </label>
+          <label class="photos-field" for="photo-source">
+            <span class="photos-label">
+              Source page{{ restricted ? '' : ' (optional)' }}
+            </span>
+            <input
+              id="photo-source"
+              v-model="sourcePage"
+              class="photos-input"
+              type="url"
+              placeholder="https://"
+            />
+            <span
+              v-if="restricted || sourcePageProblem === 'invalid'"
+              class="photos-note"
+            >
+              {{
+                sourcePageProblem === 'invalid'
+                  ? 'Give an address that starts with https:// or http://.'
+                  : 'This licence needs the page the photograph came from. It is shown on this place only.'
+              }}
+            </span>
           </label>
         </template>
 
