@@ -35,7 +35,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* Mines are earth red on both basemaps. The ecoregion fill fades as the map zooms in, as protected-area fills already do. Recognitions stay outlines only. Run the catalog tests and a browser check.
 - [x] [Task 04 — Under the cursor](../archive/tasks/task-04-under-the-cursor.md) — naturewatch-app
   - *Goal:* The pill at the bottom right and the right-click list, from one lookup of the places and map features under the cursor. The hover tooltip goes. Run the tests and a browser check.
-- [ ] Task 05 — Layer controls — naturewatch-app
+- [ ] [Task 05 — Layer controls](../tasks/task-05-layer-controls.md) — naturewatch-app
   - *Goal:* The Landscape panel can turn every layer off in one click. The Energy settings card can turn power lines off, beside the site groups. Run the catalog tests and a browser check.
 - [ ] Task 06 — Corrections — naturewatch-app
   - *Goal:* A click on a polygon of the corrections mask opens its correction, and in Edit mode its shape can be edited with the shared draw tool. The mining type is hidden when the action is Remove. A Remove correction can say what the ground is instead, from the fixed list. Apply the migration locally, then hosted after approval. Run the tests and a browser check.
