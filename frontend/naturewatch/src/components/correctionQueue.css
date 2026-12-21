@@ -151,6 +151,11 @@ a.correction-line {
   gap: 8px;
 }
 
+.correction-actions > .correction-line {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .queue-more {
   align-self: flex-start;
   margin-bottom: 8px;

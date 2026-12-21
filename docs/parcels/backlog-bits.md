@@ -15,7 +15,7 @@ Each backlog item below is done, or is written down under Deferred with the reas
 - **What is under the cursor** is one lookup, used twice. A small pill at the bottom right names the top place under the cursor, with its latitude, longitude and the zoom. It replaces the hover tooltip. A right-click, or a long press on a touch screen, lists Copy coordinates and every drawn place and card feature under the cursor: hovering one outlines it, and a click opens it.
 - **An additional designation** follows [decision record 25](../database/decisions.md#25-management-units-and-additional-designations): a confirmed `overlaps` link and the area's role, with no new link type. The user chose this on 20 December 2026. An admin adds one from the Related tab, which stores the link and sets the role in one step.
 - **The profile tabs in edit mode.** Related holds every link, the overlap decisions and the role. Status holds hiding, follow-up flags and the boundary review.
-- **"What it is instead"** on a Remove correction is a fixed list: overgrazing, heavy grazing, erosion, cleared land, cropland, natural vegetation, hillside, rocks.
+- **"What it is instead"** on a Remove correction offers overgrazing, heavy grazing, erosion, cleared land, cropland, natural vegetation, hillside and rocks, and takes a new value typed in, which is offered from then on. The user chose this on 21 December 2026.
 
 ## Deferred
 
@@ -37,7 +37,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* The pill at the bottom right and the right-click list, from one lookup of the places and map features under the cursor. The hover tooltip goes. Run the tests and a browser check.
 - [x] [Task 05 — Layer controls](../archive/tasks/task-05-layer-controls.md) — naturewatch-app
   - *Goal:* The Landscape panel can turn every layer off in one click. The Energy settings card can turn power lines off, beside the site groups. Run the catalog tests and a browser check.
-- [ ] Task 06 — Corrections — naturewatch-app
+- [x] [Task 06 — Corrections](../archive/tasks/task-06-corrections.md) — naturewatch-app
   - *Goal:* A click on a polygon of the corrections mask opens its correction, and in Edit mode its shape can be edited with the shared draw tool. The mining type is hidden when the action is Remove. A Remove correction can say what the ground is instead, from the fixed list. Apply the migration locally, then hosted after approval. Run the tests and a browser check.
 - [ ] Task 07 — Related tab and cards — naturewatch-app
   - *Goal:* In the Related tab, Add a link offers "is an additional designation of". The role control moves from Status to Related. The tree and leaf marks show which place recognises which. Cards in the places list show the designation. Run the tests and a browser check.

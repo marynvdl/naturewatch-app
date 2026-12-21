@@ -1144,14 +1144,14 @@ describe('layer corrections', () => {
     ]);
   });
 
-  it('asks for the kind of mine on remove and add, and nothing else', () => {
+  it('asks for the kind of mine on add only, and nothing else', () => {
     const layers = (rawCatalog as unknown as Catalog).layers;
     const mines = layers.find(layer => layer.id === 'mines');
     expect(mines?.corrections?.actions).toEqual(['remove', 'add']);
     expect(mines?.corrections?.values).toHaveLength(1);
     const kind = mines?.corrections?.values?.[0];
     expect(kind?.id).toBe('kind');
-    expect(kind?.actions).toEqual(['remove', 'add']);
+    expect(kind?.actions).toEqual(['add']);
     // The kinds the archive and the sprout's seed record
     expect(kind?.options?.map(option => option.value)).toEqual([
       'mine',

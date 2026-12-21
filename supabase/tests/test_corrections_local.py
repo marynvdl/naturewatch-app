@@ -94,9 +94,10 @@ class CorrectionsLocalTest(unittest.TestCase):
         years: list[int] | None = None,
         user_id: str | None = "admin",
         layer: str = "cropland",
+        ground: str | None = None,
     ) -> str:
         return self.call(
-            "select public.submit_correction(%s, %s, %s::jsonb, %s, %s, %s::jsonb, %s)::text as id",
+            "select public.submit_correction(%s, %s, %s::jsonb, %s, %s, %s::jsonb, %s, %s)::text as id",
             (
                 layer,
                 "v3",
@@ -105,6 +106,7 @@ class CorrectionsLocalTest(unittest.TestCase):
                 action,
                 None if value is None else json.dumps(value),
                 "Pivot is fallow grassland",
+                ground,
             ),
             user_id,
         )[0]["id"]
@@ -252,6 +254,77 @@ class CorrectionsLocalTest(unittest.TestCase):
         self.raises(self.errors.InvalidParameterValue, self.listed, ["submitted"], 1001)
         self.raises(
             self.errors.InsufficientPrivilege, self.listed, ["submitted"], user_id=self.other
+        )
+
+    def test_a_remove_may_say_what_the_ground_is_instead(self):
+        correction = self.submit(ground="  rocks ")
+        listed = self.call(
+            "select ground_instead from public.admin_correction_list('{submitted}', 1000, 0) "
+            "where id = %s",
+            (correction,),
+        )
+        self.assertEqual(listed, [{"ground_instead": "rocks"}])
+        self.assertIsNotNone(self.submit(ground="   "))
+        self.raises(
+            self.errors.CheckViolation, self.submit, action="add", value={"share": 0.4}, ground="rocks"
+        )
+        self.raises(self.errors.CheckViolation, self.submit, ground="x" * 61)
+
+    def ground_values(self, user_id="admin") -> list[str]:
+        return [
+            row["v"]
+            for row in self.call("select public.correction_ground_values() as v", (), user_id)
+        ]
+
+    def test_offers_the_starting_values_then_typed_ones(self):
+        starting = [
+            "overgrazing", "heavy grazing", "erosion", "cleared land", "cropland",
+            "natural vegetation", "hillside", "rocks",
+        ]
+        self.submit(ground="zz salt pan")
+        self.submit(ground="aa termite mounds")
+        self.submit(ground="rocks")
+        values = self.ground_values()
+        self.assertEqual(values[:8], starting)
+        typed = values[8:]
+        self.assertEqual(typed, sorted(typed))
+        self.assertIn("aa termite mounds", typed)
+        self.assertIn("zz salt pan", typed)
+        self.assertEqual(values.count("rocks"), 1)
+        self.raises(self.errors.InsufficientPrivilege, self.ground_values, self.other)
+
+    def edit_shape(self, correction: str, shape: dict, user_id="admin"):
+        return self.call(
+            "select public.edit_correction_shape(%s, %s::jsonb)",
+            (correction, json.dumps(shape)),
+            user_id,
+        )
+
+    def test_a_new_shape_sends_the_correction_back_to_review(self):
+        correction = self.submit()
+        self.review(correction, "approved", "Checked on imagery")
+        self.edit_shape(correction, ring(6))
+        row = self.call(
+            "select review_status, reviewed_by, reviewed_at, review_note, "
+            "extensions.st_npoints(geom) as points, extensions.geometrytype(geom) as kind "
+            "from public.layer_corrections where id = %s",
+            (correction,),
+        )[0]
+        self.assertEqual(
+            row,
+            {
+                "review_status": "submitted",
+                "reviewed_by": None,
+                "reviewed_at": None,
+                "review_note": None,
+                "points": 7,
+                "kind": "MULTIPOLYGON",
+            },
+        )
+        self.raises(self.errors.InvalidParameterValue, self.edit_shape, correction, BOWTIE)
+        self.raises(self.errors.NoDataFound, self.edit_shape, str(uuid.uuid4()), SQUARE)
+        self.raises(
+            self.errors.InsufficientPrivilege, self.edit_shape, correction, SQUARE, self.other
         )
 
     def set_photos(self, correction: str, paths: list[str], user_id="admin"):

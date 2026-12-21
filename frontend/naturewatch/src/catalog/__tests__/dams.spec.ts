@@ -202,6 +202,8 @@ describe('a click on a dam', () => {
         if (name === 'click') onClick = handler;
       },
       getZoom: () => 5,
+      // No correction outlines are drawn.
+      getLayer: () => undefined,
       project: () => ({ x: 10, y: 10 }),
       unproject: () => ({ lng: 25.5, lat: -30.6 }),
       getStyle: () => ({ layers: featureLayerSpecs(base, parts, false, 1) }),
