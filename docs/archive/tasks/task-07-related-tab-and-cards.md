@@ -1,6 +1,6 @@
 # Task 07 — Related tab and cards
 
-Parcel: [Backlog Bits](../parcels/backlog-bits.md).
+Parcel: [Backlog Bits](../../parcels/backlog-bits.md).
 
 Repository: naturewatch-app. Branch `feat/task-07-related-tab-and-cards` from `develop`, and open one pull request into `develop`. Task 06 merged in #553.
 
@@ -15,7 +15,7 @@ Repository: naturewatch-app. Branch `feat/task-07-related-tab-and-cards` from `d
 
 From the code, on 21 December 2026:
 
-- **An additional designation** follows [decision record 25](../database/decisions.md#25-management-units-and-additional-designations). It is a confirmed `overlaps` link plus `places.area_role = 'additional_designation'`. `set_area_role(id, role)` refuses that role unless the place has a confirmed `overlaps` link to a published management unit (`has_management_unit`). `set_place_relationship(subject, type, object, status)` stores a link with a status. Neither needs a change, so this task has no migration.
+- **An additional designation** follows [decision record 25](../../database/decisions.md#25-management-units-and-additional-designations). It is a confirmed `overlaps` link plus `places.area_role = 'additional_designation'`. `set_area_role(id, role)` refuses that role unless the place has a confirmed `overlaps` link to a published management unit (`has_management_unit`). `set_place_relationship(subject, type, object, status)` stores a link with a status. Neither needs a change, so this task has no migration.
 - **The Add window** is in `src/components/PlaceLinksEditor.vue`. It reads "This place [link type] Place", with the link types from `LINK_CHOICES` in `src/places/api.ts`, and stores the link as confirmed. It shows no marks. `PlaceMark.vue` is the green tree for the open place and the blue leaf for the other place.
 - **The role control** is in `src/components/PlaceStatusEditor.vue`: a line, "Management unit." or "Additional designation: on its unit’s profile and in search, not on the default map.", and a button, "Make it a management unit" or "Make it an additional designation". The button shows when the place is not hidden and either has a confirmed overlap with another unit (`placeStatus.onAnotherUnit`) or is already a designation. It calls `setAreaRole()` in `src/places/status.ts`.
 - **The places list** in `src/components/PlacesBarComponent.vue` gives `PlaceCard` no `designation`, so its cards show the place type, such as "Conservation area". The list rows already carry `designation`. `PlaceCard` shows a designation in place of the type when one is given, as the Related cards do.
