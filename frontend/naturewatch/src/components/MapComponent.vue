@@ -371,6 +371,28 @@ watch(
   }
 );
 
+// Show or hide a layer's own raster from its settings card, keeping its features
+watch(
+  () => mapLayerStore.MapLayers.map(layer => Boolean(layer.raster_off)),
+  () => {
+    const mapInstance = map.value as mapboxgl.Map | null;
+    if (!mapInstance) return;
+    mapLayerStore.MapLayers.forEach(layer => {
+      if (!layer.raster_toggle || !layer.visible) return;
+      const base = layerBase(layer, activeYear.value);
+      [base, `${base}-solid`]
+        .filter(id => mapInstance.getLayer(id))
+        .forEach(id =>
+          mapInstance.setLayoutProperty(
+            id,
+            'visibility',
+            layer.raster_off ? 'none' : 'visible'
+          )
+        );
+    });
+  }
+);
+
 const mapLayersForWatching = computed(() => {
   return mapLayerStore.MapLayers.map(layer => {
     return { title: layer.title, opacity: layer.opacity };
@@ -777,6 +799,7 @@ function addLayerToMap(layer: MapLayer, map: mapboxgl.Map | null) {
           id: variant.id,
           type: 'raster',
           source: layerId,
+          layout: { visibility: layer.raster_off ? 'none' : 'visible' },
           paint: {
             'raster-opacity': currentOpacity,
             ...(layer.resampling && { 'raster-resampling': layer.resampling }),

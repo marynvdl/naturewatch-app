@@ -64,4 +64,8 @@ export default interface MapLayer {
   features?: CatalogFeatures[];
   /** Feature group ids turned off in the settings card. Kept for the session. */
   feature_groups_off?: string[];
+  /** Label of the Kinds toggle for the raster, when the layer also has features. */
+  raster_toggle?: string;
+  /** The raster is turned off in the settings card. Kept for the session. */
+  raster_off?: boolean;
 }

@@ -563,6 +563,7 @@
       "tiles": {
         "type": "raster",
         "url": "https://storage.googleapis.com/nature-watch-tiles/energy/2026-10/v1/power-lines.pmtiles",
+        "rasterToggle": "Power lines",
         "maxzoom": 11,
         "tileSize": 512,
         "resampling": "nearest",

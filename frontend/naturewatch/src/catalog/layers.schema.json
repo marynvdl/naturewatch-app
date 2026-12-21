@@ -118,6 +118,11 @@
               "description": "raster draws url as tiles. vector draws only the features."
             },
             "url": { "type": "string", "minLength": 1 },
+            "rasterToggle": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Raster layer with features only. Label of a Kinds toggle in the settings card that shows or hides the raster and keeps the features."
+            },
             "query": {
               "type": "string",
               "description": "Appended to url. {year} is replaced by the resolved year."
