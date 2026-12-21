@@ -1,6 +1,6 @@
 # Task 06 — Corrections
 
-Parcel: [Backlog Bits](../parcels/backlog-bits.md).
+Parcel: [Backlog Bits](../../parcels/backlog-bits.md).
 
 Repository: naturewatch-app. Branch `feat/task-06-corrections` from `develop`, and open one pull request into `develop`. Task 05 merged in #552.
 
@@ -15,7 +15,7 @@ Repository: naturewatch-app. Branch `feat/task-06-corrections` from `develop`, a
 
 From the code, on 21 December 2026:
 
-- **`layer_corrections`** is in `supabase/migrations/20261204100000_corrections.sql`, and its design in [design.md §4.7](../database/design.md#47-corrections). Admins write it through `submit_correction()`, `review_correction()` and `set_correction_photos()`. `admin_correction_list()` (`20261205100000_correction_queue.sql`) reads it with the polygon as GeoJSON. No RPC changes a correction's shape.
+- **`layer_corrections`** is in `supabase/migrations/20261204100000_corrections.sql`, and its design in [design.md §4.7](../../database/design.md#47-corrections). Admins write it through `submit_correction()`, `review_correction()` and `set_correction_photos()`. `admin_correction_list()` (`20261205100000_correction_queue.sql`) reads it with the polygon as GeoJSON. No RPC changes a correction's shape.
 - **The outlines.** `src/corrections/outlines.ts` draws the submitted (dashed) and approved (solid) corrections in blue, and the chosen one thicker, only while an admin in Edit mode has the Corrections list open on Areas. They are line layers, so a click inside one does nothing. Choosing an entry in `src/components/AdminCorrectionList.vue` sets `CorrectionsStore.chosen`, and the map flies to it. The list shows one status at a time: Submitted, Approved or Rejected.
 - **The shared draw tool** is `mapDraw()` in `src/places/mapDraw.ts`. Measuring, drawing a correction and editing a boundary share it. `src/places/boundaryEdit.ts` edits a boundary in it: it loads the shape marked `BOUNDARY_EDIT`, keeps it in point editing, puts back a shape the tool drops, and writes each change to the store.
 - **The form** is `src/components/CorrectionForm.vue`, built from each layer's `corrections` block in `layers.json` (`src/corrections/form.ts`). Mines lists its `kind` value with `"actions": ["remove", "add"]`, so the form asks for the kind on Remove here.
