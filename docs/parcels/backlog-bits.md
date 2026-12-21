@@ -37,7 +37,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* The pill at the bottom right and the right-click list, from one lookup of the places and map features under the cursor. The hover tooltip goes. Run the tests and a browser check.
 - [x] [Task 05 — Layer controls](../archive/tasks/task-05-layer-controls.md) — naturewatch-app
   - *Goal:* The Landscape panel can turn every layer off in one click. The Energy settings card can turn power lines off, beside the site groups. Run the catalog tests and a browser check.
-- [ ] Task 06 — Corrections — naturewatch-app
+- [ ] [Task 06 — Corrections](../tasks/task-06-corrections.md) — naturewatch-app
   - *Goal:* A click on a polygon of the corrections mask opens its correction, and in Edit mode its shape can be edited with the shared draw tool. The mining type is hidden when the action is Remove. A Remove correction can say what the ground is instead, from the fixed list. Apply the migration locally, then hosted after approval. Run the tests and a browser check.
 - [ ] Task 07 — Related tab and cards — naturewatch-app
   - *Goal:* In the Related tab, Add a link offers "is an additional designation of". The role control moves from Status to Related. The tree and leaf marks show which place recognises which. Cards in the places list show the designation. Run the tests and a browser check.
