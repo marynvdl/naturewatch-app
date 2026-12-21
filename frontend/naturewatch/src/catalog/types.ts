@@ -29,6 +29,8 @@ export interface CatalogLayer {
     type: MapLayerType;
     /** The raster tiles. A vector layer names its archive in each feature part. */
     url?: string;
+    /** Label of a Kinds toggle that shows or hides the raster, for a layer that also has features. */
+    rasterToggle?: string;
     query?: string;
     /** Highest zoom level the tiles exist for. Beyond it the map enlarges the last level. */
     maxzoom?: number;

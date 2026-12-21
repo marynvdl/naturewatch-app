@@ -19,6 +19,15 @@ type Part = (typeof PARTS)[number];
 /** The parts a click opens a card on. */
 const CLICKABLE: Part[] = ['fill', 'line', 'points'];
 
+/** Id suffix of the outline drawn over a hovered feature of a map layer. */
+const MARK = 'mark';
+
+/** Outline colour of a hovered feature: charcoal, or white over imagery. */
+const MARK_COLOR = { monochrome: '#1f1f1f', satellite: '#ffffff' };
+
+/** A filter that keeps nothing, so a mark layer draws nothing until a feature is hovered. */
+const NO_FEATURE: FilterSpecification = ['literal', false];
+
 /** Dot radius in px, unless a part sets its own. */
 const DOT_RADIUS = 2;
 
@@ -131,7 +140,11 @@ export function featureMapIds(map: MapboxMap, base: string): string[] {
   return (map.getStyle()?.layers ?? [])
     .map(layer => layer.id)
     .filter(
-      id => id.startsWith(start) && PARTS.some(part => id.endsWith(`-${part}`))
+      id =>
+        id.startsWith(start) &&
+        PARTS.some(
+          part => id.endsWith(`-${part}`) || id.endsWith(`-${part}-${MARK}`)
+        )
     );
 }
 
@@ -445,7 +458,7 @@ export function featureLayerSpecs(
   year?: number,
   edited: EditedYears = {}
 ): LayerSpecification[] {
-  return [...parts]
+  const specs = [...parts]
     .reverse()
     .flatMap(features =>
       partLayerSpecs(
@@ -459,6 +472,109 @@ export function featureLayerSpecs(
         edited
       )
     );
+  return [...specs, ...markLayerSpecs(specs, satellite)];
+}
+
+/**
+ * The map layer id of the outline over a hovered feature of a map layer.
+ * @param layerId - The id of a drawn fill, line, points or dots layer.
+ */
+export function markLayerId(layerId: string): string {
+  return `${layerId}-${MARK}`;
+}
+
+/**
+ * One outline layer over each clickable drawing, empty until a feature of it
+ * is hovered. A fill gets a line round it, a line a wider line, and a point a
+ * ring.
+ * @param specs - The part layers of a catalog layer.
+ * @param satellite - Whether the satellite basemap is on.
+ */
+function markLayerSpecs(
+  specs: LayerSpecification[],
+  satellite: boolean
+): LayerSpecification[] {
+  const color = satellite ? MARK_COLOR.satellite : MARK_COLOR.monochrome;
+  return specs.flatMap((spec): Record<string, unknown>[] => {
+    if (!('source' in spec)) return [];
+    const zooms = {
+      ...(spec.minzoom !== undefined ? { minzoom: spec.minzoom } : {}),
+      ...(spec.maxzoom !== undefined ? { maxzoom: spec.maxzoom } : {}),
+    };
+    const common = {
+      ...zooms,
+      id: markLayerId(spec.id),
+      source: spec.source,
+      'source-layer': spec['source-layer'],
+      filter: NO_FEATURE,
+    };
+    if (spec.type === 'fill') {
+      return [
+        {
+          ...common,
+          type: 'line',
+          paint: { 'line-color': color, 'line-width': 2 },
+        },
+      ];
+    }
+    if (spec.type === 'line') {
+      return [
+        {
+          ...common,
+          type: 'line',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': color, 'line-width': 4, 'line-opacity': 0.7 },
+        },
+      ];
+    }
+    if (spec.type === 'circle') {
+      return [
+        {
+          ...common,
+          type: 'circle',
+          paint: {
+            'circle-radius': 8,
+            'circle-color': 'rgba(0, 0, 0, 0)',
+            'circle-stroke-width': 2,
+            'circle-stroke-color': color,
+          },
+        },
+      ];
+    }
+    return [];
+  }) as unknown as LayerSpecification[];
+}
+
+/**
+ * Outline one feature of a drawn layer, or none. The tiles carry no feature
+ * ids, so the filter keeps the features with all of the hovered one's
+ * properties.
+ * @param map - The map.
+ * @param hit - The feature, or null to clear every outline.
+ */
+export function markFeature(map: MapboxMap, hit: FeatureHit | null) {
+  const marks = (map.getStyle()?.layers ?? [])
+    .map(layer => layer.id)
+    .filter(id => id.includes('-features-') && id.endsWith(`-${MARK}`));
+  const target = hit?.layerId ? markLayerId(hit.layerId) : null;
+  marks.forEach(id =>
+    map.setFilter(
+      id,
+      id === target && hit ? sameFeature(hit.properties) : NO_FEATURE
+    )
+  );
+}
+
+/** A filter that keeps the features whose properties are these. */
+export function sameFeature(
+  properties: Record<string, unknown>
+): FilterSpecification {
+  const tests = Object.entries(properties)
+    .filter(([, value]) =>
+      ['string', 'number', 'boolean'].includes(typeof value)
+    )
+    .map(([key, value]) => ['==', ['get', key], value]);
+  return tests.length ? (['all', ...tests] as FilterSpecification) : NO_FEATURE;
 }
 
 /** Line dashes of a part with proposedProperty: a proposed line is dashed. */
@@ -597,6 +713,8 @@ export interface FeatureHit {
   base: string;
   sourceLayer: string;
   properties: Record<string, unknown>;
+  /** The map layer it was drawn in. */
+  layerId?: string;
 }
 
 /**
@@ -706,11 +824,50 @@ export function featureAt(map: MapboxMap, point: PointLike): FeatureHit | null {
       HIT_SLOP
     )[0];
   if (!hit?.layer) return null;
+  return toHit(hit);
+}
+
+/** A rendered feature as a hit. */
+function toHit(feature: GeoJSONFeature): FeatureHit {
+  const layerId = feature.layer?.id ?? '';
   return {
-    base: hit.layer.id.replace(/-features-.*$/, ''),
-    sourceLayer: hit.sourceLayer ?? '',
-    properties: { ...(hit.properties ?? {}) },
+    base: layerId.replace(/-features-.*$/, ''),
+    sourceLayer: feature.sourceLayer ?? '',
+    properties: { ...(feature.properties ?? {}) },
+    layerId,
   };
+}
+
+/**
+ * Every clickable feature drawn at or a few pixels from a point, from any
+ * catalog layer, top first. A feature drawn in several tiles counts once.
+ * @param map - The map.
+ * @param point - The point, in pixels.
+ */
+export function featuresAt(map: MapboxMap, point: PointLike): FeatureHit[] {
+  const layers = (map.getStyle()?.layers ?? []).filter(
+    layer =>
+      layer.id.includes('-features-') &&
+      (CLICKABLE.some(part => layer.id.endsWith(`-${part}`)) ||
+        (layer.id.endsWith('-dots') &&
+          !!(layer.metadata as ClickMetadata | undefined)?.cardsZoomedOut))
+  );
+  if (!layers.length) return [];
+  const [x, y] = Array.isArray(point) ? point : [point.x, point.y];
+  const found = map.queryRenderedFeatures(
+    [
+      [x - HIT_SLOP, y - HIT_SLOP],
+      [x + HIT_SLOP, y + HIT_SLOP],
+    ],
+    { layers: layers.map(layer => layer.id) }
+  );
+  const seen = new Set<string>();
+  return found.map(toHit).filter(hit => {
+    const key = `${hit.base}|${hit.sourceLayer}|${JSON.stringify(hit.properties)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /**

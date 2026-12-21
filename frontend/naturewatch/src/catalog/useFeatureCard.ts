@@ -13,6 +13,7 @@ import {
   featureSourceId,
   webUrl,
   type FeatureCardContent,
+  type FeatureHit,
 } from '@/catalog/featureLayers';
 import {
   damProperties,
@@ -21,8 +22,10 @@ import {
   type DamRecord,
 } from '@/catalog/dams';
 import type { CatalogFeatures } from '@/catalog/types';
+import type MapLayer from '@/interfaces/MapLayerInterface';
 import type { DamTarget } from '@/corrections/damEdits';
 import useDamEditsStore from '@/store/DamEditsStore';
+import { correctionAt } from '@/corrections/outlines';
 
 /** An open feature card, at a point on the map in pixels. */
 export interface OpenFeatureCard extends FeatureCardContent {
@@ -37,6 +40,36 @@ export interface OpenFeatureCard extends FeatureCardContent {
   dam?: DamTarget;
   x: number;
   y: number;
+}
+
+/** A feature that opens a card, with the part it belongs to. */
+export interface CardFeature {
+  hit: FeatureHit;
+  parts: CatalogFeatures[];
+  part: CatalogFeatures;
+}
+
+/**
+ * The part of a hit whose card opens at this zoom, or null.
+ * @param layers - The catalog layers.
+ * @param year - The timeline year.
+ * @param hit - A drawn feature.
+ * @param zoom - The map zoom.
+ */
+export function cardFeature(
+  layers: MapLayer[],
+  year: number,
+  hit: FeatureHit,
+  zoom: number
+): CardFeature | null {
+  const layer = layers.find(
+    entry =>
+      entry.visible && entry.features && layerBase(entry, year) === hit.base
+  );
+  const parts = layer?.features;
+  const part = parts ? hitPart(parts, hit) : undefined;
+  if (!parts || !part || zoom < cardMinZoom(part)) return null;
+  return { hit, parts, part };
 }
 
 /** A tap moves less than this, in pixels, and lasts less than this, in ms. */
@@ -104,21 +137,38 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
     const map = readMap();
     // A click while measuring or editing places a point. It opens no card.
     if (!map || measureStore.busy) return;
-    const hit = featureAt(map, point);
-    const layer = hit
-      ? mapLayerStore.MapLayers.find(
-          entry =>
-            entry.visible &&
-            entry.features &&
-            layerBase(entry, timelineStore.activeYear) === hit.base
-        )
-      : undefined;
-    const parts = layer?.features;
-    const part = hit && parts ? hitPart(parts, hit) : undefined;
-    if (!hit || !parts || !part || map.getZoom() < cardMinZoom(part)) {
+    // Inside a correction, while the Corrections list is open, the click is the correction's.
+    if (correctionAt(map, point)) {
       close();
       return;
     }
+    const hit = featureAt(map, point);
+    const found = hit
+      ? cardFeature(
+          mapLayerStore.MapLayers,
+          timelineStore.activeYear,
+          hit,
+          map.getZoom()
+        )
+      : null;
+    if (!found) {
+      close();
+      return;
+    }
+    open(found, point);
+  }
+
+  /**
+   * Open the card of one feature at a point.
+   * @param found - The feature and its part.
+   * @param point - Where the card points, in pixels.
+   * @param point.x - From the map's left edge.
+   * @param point.y - From the map's top edge.
+   */
+  function open(found: CardFeature, point: { x: number; y: number }) {
+    const map = readMap();
+    if (!map) return;
+    const { hit, parts, part } = found;
     const at = {
       base: hit.base,
       group: featureGroup(part, hit.properties),
@@ -136,7 +186,7 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
       area_km2: damArea(map, hit.base, parts, hit.properties),
     };
     const damId = String(hit.properties.dam_id);
-    const { lng, lat } = map.unproject(point);
+    const { lng, lat } = map.unproject([point.x, point.y]);
     /** Show the dam with what is known of its row. */
     const show = (record: DamRecord) => {
       const row = record.status === 'ok' ? record.row : null;
@@ -166,7 +216,7 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
     };
     const mine = choice;
     /** Show what is known, and read the row when it is not. */
-    const open = () => {
+    const read = () => {
       const known = knownDam(properties, damEdits.ids.has(damId));
       show(known);
       if (known.status !== 'loading') return;
@@ -176,8 +226,8 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
           if (mine === choice) show(record);
         });
     };
-    refresh = open;
-    open();
+    refresh = read;
+    read();
   }
 
   let touchStart: { x: number; y: number; time: number } | null = null;
@@ -262,5 +312,5 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
     }
   );
 
-  return { card, close, bind };
+  return { card, close, bind, open };
 }

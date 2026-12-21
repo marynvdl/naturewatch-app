@@ -51,11 +51,14 @@ import { usePlaceBoundaries } from '@/places/usePlaceBoundaries';
 import { useCorrectionOutlines } from '@/corrections/outlines';
 import { useBoundaryPreview } from '@/places/boundaryPreview';
 import { useBoundaryEdit } from '@/places/boundaryEdit';
-import { togglesWithLabels } from '@/components/mapLabels';
+import { isMapboxImagery, togglesWithLabels } from '@/components/mapLabels';
 import { ctrlTilt } from '@/components/mapTilt';
+import { loadStartView, saveStartView } from '@/components/startView';
 import useDrawerStore from '@/store/DrawerStore';
 import SideButtonsComponent from '@/components/SideButtonsComponent.vue';
 import CoordinatesComponent from '@/components/CoordinatesComponent.vue';
+import CursorStrip from '@/components/CursorStrip.vue';
+import { useCursor } from '@/components/useCursor';
 
 /** Using stores */
 const basemapStore = useBasemapStore();
@@ -116,9 +119,7 @@ defineProps<{
 const currentBasemap = computed(() => basemapStore.currentBasemap);
 const visibleMapLayers = computed(() => mapLayerStore.getVisibleLayers());
 const map = ref<mapboxgl.Map | null>(null);
-const { zoomToSelectedPlace, followPanels, flyToBox } = usePlaceBoundaries(
-  () => map.value
-);
+const { zoomToSelectedPlace, flyToBox } = usePlaceBoundaries(() => map.value);
 useCorrectionOutlines(map as Ref<mapboxgl.Map | null>, flyToBox);
 useDamEditMarker(map as Ref<mapboxgl.Map | null>, flyToBox);
 useBoundaryPreview(map as Ref<mapboxgl.Map | null>, flyToBox);
@@ -186,7 +187,6 @@ function observeProfile() {
   profileObserver = new ResizeObserver(() => {
     measureProfile();
     measureTimelineRoom();
-    void followPanels();
   });
   const watched = document.querySelectorAll(
     '.map-frame, .map-place, .places-bar, .timeline'
@@ -197,12 +197,6 @@ function observeProfile() {
 watch(
   () => [placesStore.selectedId, placesOpen.value, timelineStore.visible],
   observeProfile,
-  { flush: 'post' }
-);
-/** Centre the map in the space the Places columns leave free. */
-watch(
-  () => [!!placesStore.selectedId, placesOpen.value],
-  () => void followPanels(),
   { flush: 'post' }
 );
 onMounted(observeProfile);
@@ -260,11 +254,11 @@ const toggleLabelsTo = basemapStore.toggleLabelsTo;
 const toggleSatelliteLayerVisibility =
   basemapStore.toggleSatelliteLayerVisibility;
 
-// Add state for CoordinatesComponent
-const clickedLngLat = ref({ lng: 0, lat: 0 });
-const clickedPositionX = ref(0);
-const clickedPositionY = ref(0);
-const coordinatesComponentRef = ref();
+// What is under the cursor: the strip and the right-click list
+const cursor = useCursor(
+  () => map.value as unknown as mapboxgl.Map | null,
+  (found, point) => featureCard.open(found, point)
+);
 
 const monochromeConfig = {
   basemap: { theme: 'monochrome', lightPreset: 'day' },
@@ -277,8 +271,8 @@ const mapOptions: mapboxgl.MapboxOptions = {
   style: currentBasemap.value.url,
   config:
     currentBasemap.value.title === 'Monochrome' ? monochromeConfig : undefined,
-  center: [20.23928, 7.35074],
-  zoom: 5,
+  // The last view kept in the browser, or Africa on a first visit.
+  ...loadStartView(),
   attributionControl: false,
   projection: 'globe' as unknown as mapboxgl.Projection,
   // Tilt only with Ctrl held: see ctrlTilt.
@@ -373,6 +367,28 @@ watch(
         activeYear.value,
         damEdits.years
       );
+    });
+  }
+);
+
+// Show or hide a layer's own raster from its settings card, keeping its features
+watch(
+  () => mapLayerStore.MapLayers.map(layer => Boolean(layer.raster_off)),
+  () => {
+    const mapInstance = map.value as mapboxgl.Map | null;
+    if (!mapInstance) return;
+    mapLayerStore.MapLayers.forEach(layer => {
+      if (!layer.raster_toggle || !layer.visible) return;
+      const base = layerBase(layer, activeYear.value);
+      [base, `${base}-solid`]
+        .filter(id => mapInstance.getLayer(id))
+        .forEach(id =>
+          mapInstance.setLayoutProperty(
+            id,
+            'visibility',
+            layer.raster_off ? 'none' : 'visible'
+          )
+        );
     });
   }
 );
@@ -489,6 +505,7 @@ onMounted(() => {
 
   // Add event listener for style.load
   mapInstance.on('style.load', () => {
+    removeMapboxImagery(mapInstance);
     // Check if basemap has a Map Layer
     if (currentBasemap.value.layer) {
       addSourceAndLayer(
@@ -503,16 +520,18 @@ onMounted(() => {
     setLabels(mapInstance);
   });
 
-  // Add right-click event listener
-  mapInstance.on('contextmenu', e => {
-    displayCoordinates(e.lngLat, e.originalEvent);
+  mapInstance.on('moveend', () => {
+    const center = mapInstance.getCenter();
+    saveStartView({
+      center: [center.lng, center.lat],
+      zoom: mapInstance.getZoom(),
+      bearing: mapInstance.getBearing(),
+      pitch: mapInstance.getPitch(),
+    });
   });
-  // The popup is fixed on the screen, so it must not stay behind a moving map
-  mapInstance.on('movestart', () =>
-    coordinatesComponentRef.value?.closePopup()
-  );
 
   featureCard.bind(mapInstance);
+  cursor.bind(mapInstance);
 
   timelineStore.bindTileWait(() => waitForVisibleTiles(mapInstance));
 });
@@ -571,18 +590,6 @@ async function waitForVisibleTiles(mapInstance: mapboxgl.Map): Promise<void> {
   });
 }
 
-/**
- * Display the coordinates where the user right-clicked.
- * @param {mapboxgl.LngLat} lngLat - The longitude and latitude of the clicked location.
- */
-function displayCoordinates(lngLat: mapboxgl.LngLat, event: MouseEvent) {
-  clickedLngLat.value = lngLat;
-  clickedPositionX.value = event.clientX;
-  clickedPositionY.value = event.clientY;
-
-  coordinatesComponentRef.value?.openPopup();
-}
-
 /** Handle labels change on basemap */
 function handleLabelsChanged(map: mapboxgl.Map | null) {
   toggleLabelsTo(!areLabelsVisible.value);
@@ -599,6 +606,7 @@ function setLabels(map: mapboxgl.Map | null) {
       map.setConfigProperty('basemap', 'showPointOfInterestLabels', visible);
       map.setConfigProperty('basemap', 'showRoadLabels', visible);
       map.setConfigProperty('basemap', 'showTransitLabels', visible);
+      map.setConfigProperty('basemap', 'showAdminBoundaries', visible);
     }
     if (style && style.layers) {
       const sources = (style.sources ?? {}) as Record<string, { url?: string }>;
@@ -613,6 +621,15 @@ function setLabels(map: mapboxgl.Map | null) {
         });
     }
   }
+}
+
+/** Remove the basemap's own satellite image, so satellite is Google only. */
+function removeMapboxImagery(map: mapboxgl.Map) {
+  const style = map.getStyle();
+  const sources = (style?.sources ?? {}) as Record<string, { url?: string }>;
+  (style?.layers ?? [])
+    .filter(layer => isMapboxImagery(layer, sources))
+    .forEach(layer => map.removeLayer(layer.id));
 }
 
 /** Handle basemap change */
@@ -782,6 +799,7 @@ function addLayerToMap(layer: MapLayer, map: mapboxgl.Map | null) {
           id: variant.id,
           type: 'raster',
           source: layerId,
+          layout: { visibility: layer.raster_off ? 'none' : 'visible' },
           paint: {
             'raster-opacity': currentOpacity,
             ...(layer.resampling && { 'raster-resampling': layer.resampling }),
@@ -873,17 +891,6 @@ function addSourceAndLayer(
     >
       <div class="map-container">
         <div id="mapDiv" />
-        <p
-          v-if="placesStore.mapTip"
-          class="map-place-tip"
-          role="tooltip"
-          :style="{
-            left: `${placesStore.mapTip.x}px`,
-            top: `${placesStore.mapTip.y}px`,
-          }"
-        >
-          {{ placesStore.mapTip.name }}
-        </p>
         <FeatureCard
           v-if="featureCard.card.value"
           :card="featureCard.card.value"
@@ -935,12 +942,15 @@ function addSourceAndLayer(
         >
           <MeasureComponent v-if="map" :map-instance="map" />
         </BlobButton>
-        <p
-          v-if="placesStore.visible && placesStore.notice"
-          class="place-notice"
-        >
-          {{ placesStore.notice }}
-        </p>
+        <div class="map-status">
+          <CursorStrip v-if="cursor.strip.value" :state="cursor.strip.value" />
+          <p
+            v-if="placesStore.visible && placesStore.notice"
+            class="place-notice"
+          >
+            {{ placesStore.notice }}
+          </p>
+        </div>
         <SideButtonsComponent />
         <!-- Places columns and the controls that sit beside them -->
         <div class="map-overlay">
@@ -991,12 +1001,12 @@ function addSourceAndLayer(
       />
     </div>
   </div>
-  <!-- Coordinates Component -->
+  <!-- The right-click list -->
   <CoordinatesComponent
-    ref="coordinatesComponentRef"
-    :lng-lat="clickedLngLat"
-    :position-x="clickedPositionX"
-    :position-y="clickedPositionY"
+    :state="cursor.list.value"
+    @close="cursor.close()"
+    @outline="row => cursor.hover(row)"
+    @choose="row => cursor.choose(row)"
   />
 </template>
 
@@ -1069,12 +1079,22 @@ function addSourceAndLayer(
   height: 100%;
 }
 
-.place-notice {
+.map-status {
   position: absolute;
   right: 4px;
   bottom: 0;
   z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
   max-width: calc(100vw - 24px);
+  pointer-events: none;
+}
+
+.place-notice {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin: 0;
   padding: 0 4px;
   font-size: 9px;
@@ -1165,22 +1185,6 @@ function addSourceAndLayer(
 }
 
 /* A place's name, above the pointer that rests on it. */
-.map-place-tip {
-  position: absolute;
-  z-index: 12;
-  max-width: 280px;
-  margin: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--map-control-radius);
-  background: var(--background);
-  color: var(--map-control-text);
-  font-size: 12px;
-  line-height: 1.3;
-  pointer-events: none;
-  transform: translate(-50%, calc(-100% - 12px));
-}
-
 /* Under the Landscape circle, or under the Landscape panel while it is open. */
 .map-sets {
   position: absolute;

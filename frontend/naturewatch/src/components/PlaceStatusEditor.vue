@@ -11,7 +11,6 @@ import {
   WITHDRAWAL_PRESETS,
   loadPlaceStatus,
   loadStatusReasons,
-  setAreaRole,
   setPlaceAttention,
   setPlaceWithdrawn,
   type PlaceStatus,
@@ -119,7 +118,7 @@ function openForm(kind: Kind) {
  * @returns An error message, or null.
  */
 async function run(
-  kind: Kind | 'role',
+  kind: Kind,
   save: () => Promise<string | null>
 ): Promise<string | null> {
   busy.value = true;
@@ -164,16 +163,6 @@ async function restore() {
     '';
 }
 
-/** Make the area a management unit, or an additional designation. */
-async function changeRole() {
-  const next =
-    props.placeStatus.areaRole === 'additional_designation'
-      ? 'management_unit'
-      : 'additional_designation';
-  error.value =
-    (await run('role', () => setAreaRole(props.placeId, next))) ?? '';
-}
-
 /** Clear the flag. */
 async function clearFlag() {
   error.value =
@@ -188,13 +177,6 @@ async function clearFlag() {
 
     <section class="status-place" aria-labelledby="status-place">
       <p id="status-place" class="map-section status-heading">Place</p>
-      <p v-if="placeStatus.areaRole" class="status-note status-role">
-        {{
-          placeStatus.areaRole === 'additional_designation'
-            ? 'Additional designation: on its unit’s profile and in search, not on the default map.'
-            : 'Management unit.'
-        }}
-      </p>
       <!-- The reasons are tagged under the place's name; only the notes show here. -->
       <p
         v-if="placeStatus.withdrawn && placeStatus.withdrawalNote"
@@ -230,24 +212,6 @@ async function clearFlag() {
           @click="openForm('withdrawal')"
         >
           Hide from map
-        </Button>
-        <Button
-          v-if="
-            !placeStatus.withdrawn &&
-            (placeStatus.onAnotherUnit ||
-              placeStatus.areaRole === 'additional_designation')
-          "
-          type="button"
-          size="sm"
-          variant="outline"
-          :disabled="busy"
-          @click="changeRole"
-        >
-          {{
-            placeStatus.areaRole === 'additional_designation'
-              ? 'Make it a management unit'
-              : 'Make it an additional designation'
-          }}
         </Button>
         <template v-if="placeStatus.attentionReason">
           <Button

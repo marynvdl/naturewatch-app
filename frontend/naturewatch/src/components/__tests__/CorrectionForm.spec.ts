@@ -10,6 +10,7 @@ import CorrectionForm from '@/components/CorrectionForm.vue';
 import { catalog } from '@/catalog';
 import { correctableLayers, type CorrectableLayer } from '@/corrections/form';
 import {
+  loadGroundValues,
   setCorrectionPhotos,
   submitCorrection,
   uploadCorrectionPhoto,
@@ -20,6 +21,7 @@ vi.mock('@/corrections/api', async importOriginal => {
   return {
     ...actual,
     submitCorrection: vi.fn(),
+    loadGroundValues: vi.fn(),
     setCorrectionPhotos: vi.fn(),
     uploadCorrectionPhoto: vi.fn(),
   };
@@ -108,6 +110,9 @@ describe('CorrectionForm', () => {
     vi.mocked(submitCorrection).mockReset();
     vi.mocked(setCorrectionPhotos).mockReset().mockResolvedValue(null);
     vi.mocked(uploadCorrectionPhoto).mockReset();
+    vi.mocked(loadGroundValues)
+      .mockReset()
+      .mockResolvedValue(['overgrazing', 'rocks', 'salt pan']);
     URL.createObjectURL = vi.fn(() => 'blob:photo');
     URL.revokeObjectURL = vi.fn();
   });
@@ -180,6 +185,7 @@ describe('CorrectionForm', () => {
       action: 'remove',
       value: null,
       note: 'Burnt scar is a dam',
+      groundInstead: null,
     });
     expect(form.emitted('saved')).toEqual([['new-id', 0]]);
     expect(uploadCorrectionPhoto).not.toHaveBeenCalled();
@@ -196,7 +202,9 @@ describe('CorrectionForm', () => {
     await flushPromises();
     const sent = vi.mocked(submitCorrection).mock.calls[0][0];
     expect(sent.value).toEqual({ share: 0.4 });
-    expect(sent.layerVersion).toBe('v3');
+    expect(sent.layerVersion).toBe(
+      catalog.layers.find(layer => layer.id === 'cropland')!.source!.version
+    );
     expect(sent.years).toHaveLength(22);
     expect(sent.years[0]).toBe(2003);
     expect(sent.note).toBeNull();
@@ -215,6 +223,29 @@ describe('CorrectionForm', () => {
     expect(sent.layerId).toBe('water');
     expect(sent.action).toBe('remove');
     expect(sent.value).toEqual({ kind: 'reservoir' });
+  });
+
+  it('asks mines for no kind on remove, and offers what it is instead', async () => {
+    vi.mocked(submitCorrection).mockResolvedValue({ id: 'new-id' });
+    await mountForm(on('mines'), 2024);
+    await act('Add here');
+    expect(body().find('select[name="value-kind"]').exists()).toBe(true);
+    expect(body().find('input[name="ground-instead"]').exists()).toBe(false);
+    await act('Remove here');
+    expect(body().find('select[name="value-kind"]').exists()).toBe(false);
+    const ground = body().get('input[name="ground-instead"]');
+    const offered = body()
+      .get(`datalist#${ground.attributes('list')}`)
+      .findAll('option')
+      .map(option => option.attributes('value'));
+    expect(offered).toEqual(['overgrazing', 'rocks', 'salt pan']);
+    await ground.setValue('  termite mounds ');
+    await save().trigger('click');
+    await flushPromises();
+    const sent = vi.mocked(submitCorrection).mock.calls[0][0];
+    expect(sent.action).toBe('remove');
+    expect(sent.value).toBeNull();
+    expect(sent.groundInstead).toBe('termite mounds');
   });
 
   it('asks cropland for nothing on remove', async () => {

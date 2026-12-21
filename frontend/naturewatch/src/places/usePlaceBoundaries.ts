@@ -4,6 +4,7 @@ import useBasemapStore from '@/store/BasemapStore';
 import usePlacesStore from '@/store/PlacesStore';
 import { useMeasureStore } from '@/store/MeasureStore';
 import { featureAt } from '@/catalog/featureLayers';
+import { correctionAt } from '@/corrections/outlines';
 import {
   PLACE_TYPE,
   PLACE_TILES_URL,
@@ -15,7 +16,6 @@ import {
   loadEcoregionColours,
   loadPlaceBounds,
   loadPlaceExtent,
-  loadPlaceName,
 } from './api';
 import {
   ECOREGION_COLOUR,
@@ -27,15 +27,16 @@ import {
   CONSERVATION_AREA_COLOUR,
   type LngLatBounds,
 } from './display';
-
-/** A point on the map, in pixels from its top left corner. */
-interface ScreenPoint {
-  x: number;
-  y: number;
-}
+import {
+  FLIGHT,
+  distanceKm,
+  easeInOut,
+  moveKind,
+  viewWidthKm,
+} from './mapMoves';
 
 const PLACE_SOURCE = 'places-tiles';
-const PLACE_FILL = 'places-fill';
+export const PLACE_FILL = 'places-fill';
 const PLACE_LINE = 'places-line';
 const PLACE_SELECT_LINE = 'places-select-line';
 /** Outlines the conservation areas of the sets on the map, above the list's. */
@@ -48,28 +49,19 @@ const UNITS_FILTER: mapboxgl.FilterSpecification = [
   'additional_designation',
 ];
 const RECOGNITION_SOURCE = 'recognitions-tiles';
-const RECOGNITION_FILL = 'recognitions-fill';
+export const RECOGNITION_FILL = 'recognitions-fill';
 const RECOGNITION_LINE = 'recognitions-line';
 const RECOGNITION_SELECT_LINE = 'recognitions-select-line';
 const RECOGNITION_HOVER_LINE = 'recognitions-hover-line';
 const ECOREGION_SOURCE = 'ecoregions-tiles';
-const ECOREGION_FILL = 'ecoregions-fill';
+export const ECOREGION_FILL = 'ecoregions-fill';
 const ECOREGION_SELECT_LINE = 'ecoregions-select-line';
 const ECOREGION_HOVER_LINE = 'ecoregions-hover-line';
 
-/** Below this width the Places columns stack over the map, which then has no padding. */
+/** Below this width the Places columns stack over the map, so a move leaves no room for them. */
 const NARROW = '(max-width: 720px)';
-/** The least free map, in pixels, that the padding centres the map in. */
+/** The least free map, in pixels, that a move leaves room for the panels in. */
 const MIN_FREE = 80;
-/** How long the map slides to new padding, in ms. */
-const PADDING_EASE_MS = 900;
-
-/**
- * How the map flies to a place: one slow `flyTo` that rises into an arc and
- * dives down to the place, as a tour would. Without `essential`, a
- * reduced-motion setting still skips the flight.
- */
-const FLIGHT = { speed: 0.35, curve: 1.42 } as const;
 
 /**
  * The latitude halfway between two others on the Mercator map, so a box's
@@ -83,15 +75,6 @@ function mercatorMiddle(south: number, north: number): number {
     Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
   const y = (toY(south) + toY(north)) / 2;
   return ((2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180) / Math.PI;
-}
-
-/**
- * Slow at both ends, for a slide that starts and stops gently.
- * @param t - Progress, 0 to 1.
- * @returns Eased progress, 0 to 1.
- */
-function easeInOut(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 }
 
 /** Padding on every side of the map, in pixels. */
@@ -117,8 +100,21 @@ const OUTLINE_WIDTH = [
   2.6,
 ] as mapboxgl.ExpressionSpecification;
 
-/** Ecoregion fill opacity, on both basemaps and at every zoom. */
-const ECOREGION_FILL_OPACITY = 0.35;
+/**
+ * Ecoregion fill opacity, on both basemaps: as strong as before when zoomed
+ * out, then faint closer in, so the ground shows through.
+ */
+export const ECOREGION_FILL_OPACITY = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  4,
+  0.35,
+  7,
+  0.15,
+  9,
+  0.06,
+] as mapboxgl.ExpressionSpecification;
 
 /**
  * Outline of a selected or hovered ecoregion: a lighter charcoal on the
@@ -309,12 +305,11 @@ interface PlaceMap {
  * Draw the conservation-area boundaries, highlight a selection, and frame it.
  * A boundary click does not open the places list.
  * @param getMap - The Mapbox map, once MapComponent has created it.
- * @returns A control that fits the map to the selected place, one that
- *   sets the map's padding to the open panels, and one that flies to a box.
+ * @returns A control that fits the map to the selected place, and one that
+ *   moves to a box.
  */
 export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
   zoomToSelectedPlace: () => void;
-  followPanels: () => Promise<void>;
   flyToBox: (bounds: LngLatBounds, maxZoom?: number) => void;
 } {
   const placesStore = usePlacesStore();
@@ -524,8 +519,10 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
   }
 
   /**
-   * The map's own padding: the Places columns on the left, so the map centres
-   * in the space they leave free. Landscape is small and closes easily, so it
+   * The part of the map the panels cover: the Places columns on the left. A
+   * move leaves room for it, so it lands in the space they leave free. The
+   * panels lie over the map, which keeps no padding of its own, so opening or
+   * closing one does not move it. Landscape is small and closes easily, so it
    * adds none. None on a narrow screen, where the columns stack over the map.
    * @param mapInstance - The map.
    * @returns The padding, in pixels.
@@ -554,87 +551,55 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
     };
   }
 
-  /**
-   * Whether two paddings are the same to the pixel.
-   * @param a - One padding.
-   * @param b - The other.
-   * @returns True when every side matches.
-   */
-  function samePadding(
-    a: mapboxgl.PaddingOptions,
-    b: mapboxgl.PaddingOptions
-  ): boolean {
-    return (['top', 'right', 'bottom', 'left'] as const).every(
-      side => Math.abs((a[side] ?? 0) - (b[side] ?? 0)) < 1
-    );
-  }
+  /** Where the last move the app started was going, to skip a repeat of it. */
+  let movingTo: { center: [number, number]; zoom: number } | null = null;
 
   /**
-   * Set the map's padding to the open panels. Eased, the map slides so its
-   * centre stays in the middle of the free space. Held, the view stays where it
-   * is, for after a fit that already placed it. Waits while the map moves: the
-   * end of the move sets it.
+   * Move the map to a centre and zoom, placing the centre in the middle of the
+   * space the panels leave free. A short move glides, eased at both ends; a
+   * long one flies. The panels' padding shapes this move only: the map keeps
+   * none, so a panel that opens or closes later does not move it. A move to
+   * where the map is already going is skipped: started again, it would set
+   * off afresh from mid-move. Opening a place can ask twice, once for the
+   * selection and once for the first draw, and a fit worked out mid-move
+   * lands on a zoom a hair different.
    * @param mapInstance - The map.
-   * @param ease - Slide the map to the new padding.
+   * @param center - Longitude and latitude, in degrees.
+   * @param zoom - The zoom to end at.
    */
-  function applyPanelsPadding(mapInstance: mapboxgl.Map, ease: boolean) {
-    if (mapInstance.isMoving()) return;
-    const next = panelsPadding(mapInstance);
-    if (samePadding(mapInstance.getPadding(), next)) return;
-    if (ease) {
+  function moveCamera(
+    mapInstance: mapboxgl.Map,
+    center: [number, number],
+    zoom: number
+  ) {
+    if (
+      mapInstance.isMoving() &&
+      movingTo &&
+      Math.abs(movingTo.center[0] - center[0]) < 1e-6 &&
+      Math.abs(movingTo.center[1] - center[1]) < 1e-6 &&
+      Math.abs(movingTo.zoom - zoom) < 0.05
+    )
+      return;
+    movingTo = { center, zoom };
+    const from = mapInstance.getCenter();
+    const width = mapInstance.getCanvas().getBoundingClientRect().width;
+    const span = viewWidthKm(width, mapInstance.getZoom(), from.lat);
+    const screens =
+      span > 0 ? distanceKm([from.lng, from.lat], center) / span : Infinity;
+    const move = moveKind(screens, zoom - mapInstance.getZoom());
+    const camera = {
+      center,
+      zoom,
+      padding: panelsPadding(mapInstance),
+      retainPadding: false,
+    };
+    if (move.kind === 'glide')
       mapInstance.easeTo({
-        padding: next,
-        duration: PADDING_EASE_MS,
+        ...camera,
+        duration: move.duration,
         easing: easeInOut,
       });
-      return;
-    }
-    const canvas = mapInstance.getCanvas().getBoundingClientRect();
-    const x = next.left + (canvas.width - next.left - next.right) / 2;
-    const y = canvas.height / 2;
-    mapInstance.jumpTo({
-      center: mapInstance.unproject([x, y]),
-      padding: next,
-    });
-  }
-
-  let paddingRun = 0;
-  /**
-   * Flights being prepared. A flight carries the panels' padding itself, so
-   * the padding does not slide on its own meanwhile.
-   */
-  let flightsPending = 0;
-
-  /** Follow the panels once they stop changing width. */
-  async function followPanels() {
-    const mapInstance = readMap();
-    if (!mapInstance) return;
-    const run = ++paddingRun;
-    await panelsSettled(mapInstance);
-    if (run !== paddingRun || flightsPending > 0) return;
-    applyPanelsPadding(mapInstance, true);
-  }
-
-  /**
-   * Prepare a flight: wait for the panels to settle, so it starts once, from
-   * where they end. Without a flight, the padding slides as usual.
-   * @param mapInstance - The map.
-   * @param prepare - Reads what the flight needs, then flies or not.
-   * @returns Whether the map flew.
-   */
-  async function withFlight(
-    mapInstance: mapboxgl.Map,
-    prepare: () => Promise<boolean>
-  ): Promise<boolean> {
-    flightsPending += 1;
-    let flew: boolean;
-    try {
-      flew = await prepare();
-    } finally {
-      flightsPending -= 1;
-    }
-    if (!flew && flightsPending === 0) applyPanelsPadding(mapInstance, true);
-    return flew;
+    else mapInstance.flyTo({ ...camera, ...FLIGHT, duration: move.duration });
   }
 
   /** Highlight the selected boundary, from whichever archive holds it. */
@@ -736,37 +701,39 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
   }
 
   /**
-   * Pan a place chosen on the map into the middle of the map beside the
+   * Move a place chosen on the map into the middle of the map beside the
    * panels, when the panels now hide part of it. The zoom stays.
    * @param mapInstance - The map.
    */
   async function centreCoveredPlace(mapInstance: mapboxgl.Map) {
-    await withFlight(mapInstance, async () => {
-      const id = placesStore.selectedId;
-      const [place] = await Promise.all([
-        selectedBounds(),
-        panelsSettled(mapInstance),
-      ]);
-      if (placesStore.selectedId !== id || !place) return false;
-      return centreIfCovered(mapInstance, place);
-    });
+    const id = placesStore.selectedId;
+    const [place] = await Promise.all([
+      selectedBounds(),
+      panelsSettled(mapInstance),
+    ]);
+    if (placesStore.selectedId !== id || !place) return;
+    if (inFreeMap(mapInstance, place) !== false) return;
+    moveCamera(
+      mapInstance,
+      [(place[0] + place[2]) / 2, mercatorMiddle(place[1], place[3])],
+      mapInstance.getZoom()
+    );
   }
 
   /**
-   * Fly a place the panels hide into the middle of the free map, keeping the
-   * zoom.
+   * Whether a place is drawn wholly in the part of the map the panels leave
+   * free.
    * @param mapInstance - The map.
    * @param place - West, south, east, north.
-   * @returns Whether the map flew.
+   * @returns Whether it is, or null when the free part is too narrow to tell.
    */
-  function centreIfCovered(
+  function inFreeMap(
     mapInstance: mapboxgl.Map,
     place: LngLatBounds
-  ): boolean {
+  ): boolean | null {
     const canvas = mapInstance.getCanvas().getBoundingClientRect();
-    const panels = panelsPadding(mapInstance);
-    const { left, right } = panels;
-    if (canvas.width - left - right < MIN_FREE) return false;
+    const { left, right } = panelsPadding(mapInstance);
+    if (canvas.width - left - right < MIN_FREE) return null;
     const northWest = mapInstance.project([place[0], place[3]]);
     const southEast = mapInstance.project([place[2], place[1]]);
     const shown: LngLatBounds = [left, 0, canvas.width - right, canvas.height];
@@ -776,57 +743,53 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
       southEast.x,
       southEast.y,
     ];
-    if (boundsInsideFrame(shown, drawn)) return false;
-    mapInstance.flyTo({
-      center: [(place[0] + place[2]) / 2, mercatorMiddle(place[1], place[3])],
-      padding: panels,
-      ...FLIGHT,
-    });
-    return true;
+    return boundsInsideFrame(shown, drawn);
   }
 
   /**
    * Highlight the selected boundary.
-   * Move the map when the place is outside the view, or whenever zoom is requested.
+   * Move the map when the place is outside the view or behind the panels, or
+   * whenever zoom is requested.
    * @param mapInstance - The map.
    * @param force - Fit even when the place is already in view.
    */
   async function frameSelectedPlace(mapInstance: mapboxgl.Map, force = false) {
     highlightSelection(mapInstance);
-    await withFlight(mapInstance, async () => {
-      const id = placesStore.selectedId;
-      const [place] = await Promise.all([
-        selectedBounds(),
-        panelsSettled(mapInstance),
-      ]);
-      if (!place || placesStore.selectedId !== id) return false;
-      const view = mapInstance.getBounds();
-      if (!view) return false;
-      const frame: LngLatBounds = [
-        view.getWest(),
-        view.getSouth(),
-        view.getEast(),
-        view.getNorth(),
-      ];
-      if (!force && boundsInsideFrame(frame, place)) return false;
-      return flyToBounds(mapInstance, place);
-    });
+    const id = placesStore.selectedId;
+    const [place] = await Promise.all([
+      selectedBounds(),
+      panelsSettled(mapInstance),
+    ]);
+    if (!place || placesStore.selectedId !== id) return;
+    const view = mapInstance.getBounds();
+    if (!view) return;
+    const frame: LngLatBounds = [
+      view.getWest(),
+      view.getSouth(),
+      view.getEast(),
+      view.getNorth(),
+    ];
+    if (
+      !force &&
+      boundsInsideFrame(frame, place) &&
+      inFreeMap(mapInstance, place) !== false
+    )
+      return;
+    moveToBounds(mapInstance, place);
   }
 
   /**
-   * Fly to a box in one `flyTo`, with room for the open panels and a margin.
-   * The flight takes the panels' padding as the map's own, so nothing moves
-   * the map again when it lands.
+   * Move to a box, with room for the open panels and a margin: a glide when it
+   * is near, a flight when it is far.
    * @param mapInstance - The map.
    * @param bounds - West, south, east, north.
-   * @param maxZoom - Fly no closer than this.
-   * @returns Whether the map flew.
+   * @param maxZoom - Go no closer than this.
    */
-  function flyToBounds(
+  function moveToBounds(
     mapInstance: mapboxgl.Map,
     bounds: LngLatBounds,
     maxZoom = 10
-  ): boolean {
+  ) {
     const south = Math.max(bounds[1], -85);
     const north = Math.min(bounds[3], 85);
     const camera = mapInstance.cameraForBounds(
@@ -836,19 +799,17 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
       ],
       { padding: panelPadding(mapInstance), maxZoom }
     );
-    if (camera?.zoom === undefined) return false;
-    mapInstance.flyTo({
-      center: [(bounds[0] + bounds[2]) / 2, mercatorMiddle(south, north)],
-      zoom: camera.zoom,
-      padding: panelsPadding(mapInstance),
-      ...FLIGHT,
-    });
-    return true;
+    if (camera?.zoom === undefined) return;
+    moveCamera(
+      mapInstance,
+      [(bounds[0] + bounds[2]) / 2, mercatorMiddle(south, north)],
+      camera.zoom
+    );
   }
 
   let fitRun = 0;
 
-  /** Fly to the places the applied filter keeps, of the listed types. */
+  /** Move to the places the applied filter keeps, of the listed types. */
   async function fitKeptPlaces() {
     const mapInstance = readMap();
     const types = [...placesStore.listTypes];
@@ -866,10 +827,8 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
       overlapReview: placesStore.overlapReview,
     });
     if (run !== fitRun || result.status !== 'ok') return;
-    await withFlight(mapInstance, async () => {
-      await panelsSettled(mapInstance);
-      return run === fitRun && flyToBounds(mapInstance, result.bounds);
-    });
+    await panelsSettled(mapInstance);
+    if (run === fitRun) moveToBounds(mapInstance, result.bounds);
   }
 
   /** Fit the map to the selected place, even when it is already in view. */
@@ -913,6 +872,8 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
     // A power site, or another clickable layer feature, opens its own card instead.
     const mapInstance = readMap();
     if (mapInstance && featureAt(mapInstance, event.point)) return;
+    // Inside a correction, while the Corrections list is open, the click is the correction's.
+    if (mapInstance && correctionAt(mapInstance, event.point)) return;
     // An ecoregion lies under the parks drawn inside it. A click on a park opens the park.
     if (event.features?.[0]?.layer?.id === ECOREGION_FILL && drawnAbove(event))
       return;
@@ -941,75 +902,6 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
     return (
       mapInstance.queryRenderedFeatures(event.point, { layers }).length > 0
     );
-  }
-
-  /** The pointer rests this long, in ms, before a place's name shows. */
-  const TIP_DELAY = 600;
-  /** A move under this many pixels does not restart the wait. */
-  const TIP_SLOP = 4;
-  let tipTimer: ReturnType<typeof setTimeout> | null = null;
-  let tipPoint: ScreenPoint | null = null;
-
-  /**
-   * The drawn place under a point: a conservation area or recognition before
-   * the ecoregion under it, as for a click.
-   * @param mapInstance - The map.
-   * @param point - The point, in pixels.
-   * @returns The place id, or null.
-   */
-  function placeAt(
-    mapInstance: mapboxgl.Map,
-    point: ScreenPoint
-  ): string | null {
-    const layers = [PLACE_FILL, RECOGNITION_FILL, ECOREGION_FILL].filter(
-      layer =>
-        mapInstance.getLayer(layer) &&
-        mapInstance.getLayoutProperty(layer, 'visibility') !== 'none'
-    );
-    if (!layers.length) return null;
-    const features = mapInstance.queryRenderedFeatures([point.x, point.y], {
-      layers,
-    });
-    const top =
-      features.find(feature => feature.layer?.id !== ECOREGION_FILL) ??
-      features[0];
-    const id = top?.properties?.id;
-    return id === undefined || id === null || id === '' ? null : String(id);
-  }
-
-  /** Hide the name and stop waiting to show one. */
-  function hideTip() {
-    if (tipTimer) clearTimeout(tipTimer);
-    tipTimer = null;
-    tipPoint = null;
-    placesStore.mapTip = null;
-  }
-
-  /**
-   * Show the name of the place under the pointer once it has rested there.
-   * @param event - The pointer move.
-   */
-  function onMapMouseMove(event: mapboxgl.MapMouseEvent) {
-    const point: ScreenPoint = { x: event.point.x, y: event.point.y };
-    if (
-      tipPoint &&
-      Math.abs(point.x - tipPoint.x) < TIP_SLOP &&
-      Math.abs(point.y - tipPoint.y) < TIP_SLOP
-    )
-      return;
-    hideTip();
-    if (measureStore.busy) return;
-    tipPoint = point;
-    tipTimer = setTimeout(async () => {
-      tipTimer = null;
-      const mapInstance = readMap();
-      if (!mapInstance || tipPoint !== point) return;
-      const id = placeAt(mapInstance, point);
-      if (!id) return;
-      const name = await loadPlaceName(id);
-      if (name && tipPoint === point)
-        placesStore.mapTip = { name, x: point.x, y: point.y };
-    }, TIP_DELAY);
   }
 
   /** Where and when a one-finger touch on a boundary began. */
@@ -1242,10 +1134,6 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
           mapInstance.getCanvas().style.cursor = '';
         });
       });
-      mapInstance.on('mousemove', onMapMouseMove);
-      mapInstance.on('mouseout', hideTip);
-      mapInstance.on('movestart', hideTip);
-      mapInstance.on('mousedown', hideTip);
       mapInstance.on('error', onMapError);
       listening = true;
     }
@@ -1287,16 +1175,10 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
       const instance = mapInstance as mapboxgl.Map;
       instance.on('style.load', () => syncPlaceOverlay(instance));
       if (!boundsListening) {
-        instance.on('moveend', () => {
-          publishViewBounds(instance);
-          // A fit or a drag ended while the panels changed: take their padding
-          // now, keeping the view where the move left it.
-          requestAnimationFrame(() => applyPanelsPadding(instance, false));
-        });
+        instance.on('moveend', () => publishViewBounds(instance));
         boundsListening = true;
       }
       publishViewBounds(instance);
-      void followPanels();
       drawWhenReady(instance);
     },
     { flush: 'sync' }
@@ -1368,14 +1250,14 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
   );
 
   /**
-   * Fly to a box, with room for the open panels.
+   * Move to a box, with room for the open panels.
    * @param bounds - West, south, east, north.
-   * @param maxZoom - Fly no closer than this.
+   * @param maxZoom - Go no closer than this.
    */
   function flyToBox(bounds: LngLatBounds, maxZoom?: number) {
     const mapInstance = readMap();
-    if (mapInstance) flyToBounds(mapInstance, bounds, maxZoom);
+    if (mapInstance) moveToBounds(mapInstance, bounds, maxZoom);
   }
 
-  return { zoomToSelectedPlace, followPanels, flyToBox };
+  return { zoomToSelectedPlace, flyToBox };
 }

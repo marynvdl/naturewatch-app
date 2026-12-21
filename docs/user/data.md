@@ -113,7 +113,7 @@ The map button is Energy. Catalog layer id `energy`.
 
 **Groups.** A site's group comes from its `plant:source` or `generator:source` tag. A site with several sources takes the first in this order, so the dirtiest wins. The map colours them coal `#111111`, oil and gas `#404040`, nuclear `#707070`, bioenergy and waste `#9a9a9a`, hydro `#1f4e79`, wind `#4a86c5`, solar `#d19a00`, and other, storage and substations `#c4c4c4`. A wind farm shows by its turbines and by its outline.
 
-**Kinds.** The layer's settings card has a toggle per colour: coal, oil and gas, nuclear, bioenergy and waste, hydro, wind, solar, and other, storage and substations together. A kind that is off is hidden. A merged dot stays while it holds a kind that is on, in the colour of the first such kind in the order above. The power lines are not filtered. The choice lasts until the page is reloaded.
+**Kinds.** The layer's settings card has a Power lines toggle first, which hides the brown shade and keeps the sites, then a toggle per colour: coal, oil and gas, nuclear, bioenergy and waste, hydro, wind, solar, and other, storage and substations together. A kind that is off is hidden. A merged dot stays while it holds a kind that is on, in the colour of the first such kind in the order above. The choice lasts until the page is reloaded.
 
 **Site card.** From zoom 10, where a site mapped as a point grows from 4 to 7 px radius at zoom 14, a click on or within a few pixels of a site shows its name, group, operator, source, method, output, voltage, start date and area, where OpenStreetMap records them, with a link to the OpenStreetMap feature.
 
@@ -153,7 +153,7 @@ The map button is Mines. Catalog layer id `mines`.
 
 **Tile address.** One vector PMTiles archive, `https://storage.googleapis.com/nature-watch-tiles/mines/2026-10/v1/mines.pmtiles`, layer `mines`, zooms 2–13. Overlapping footprints are merged into one mine, so each place is drawn once. To zoom 7 a mine is a dot of 1.5 px radius. From zoom 8 it is its outline, split into parts by first year and kind: a dump inside a mine outline is its own part. Beyond zoom 13 the map enlarges zoom 13.
 
-**Colour.** Every kind is one ochre, `#b07a12` on the monochrome basemap and `#f2c14e` on satellite, with no outline.
+**Colour.** Every kind is one rust red, `#9c3d26` on the monochrome basemap and `#e8866a` on satellite, with no outline.
 
 **Kinds.** The layer's settings card has a toggle per kind: mines, quarries, mine waste, ash dumps and landfills. A part takes the first of these that covers it, in the order mine waste, ash, mine, quarry, landfill, so a quarry inside a satellite mine outline counts as a mine. A dot takes the kind of its mine's largest part. A kind that is off is hidden. The choice lasts until the page is reloaded.
 
@@ -161,7 +161,7 @@ The map button is Mines. Catalog layer id `mines`.
 
 **Card.** From zoom 10, a click on or within a few pixels of a footprint shows its kind, first year (or "Not dated"), the names, operators and resources its footprints record, the mine's merged area in km², and its sources.
 
-**Corrections.** A correction on Mines names the kind it is about, mine, quarry, mine waste, ash dump or landfill, on Remove here and on Add here. The years of an added mine say when it was there.
+**Corrections.** A correction on Mines names the kind it adds, mine, quarry, mine waste, ash dump or landfill, on Add here. Remove here names no kind. The years of an added mine say when it was there.
 
 ## Oil and gas
 

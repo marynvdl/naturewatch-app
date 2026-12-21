@@ -11,7 +11,10 @@ import {
   loadPlaceExtent,
   loadPlaceRelease,
 } from '@/places/api';
-import { usePlaceBoundaries } from '@/places/usePlaceBoundaries';
+import {
+  ECOREGION_FILL_OPACITY,
+  usePlaceBoundaries,
+} from '@/places/usePlaceBoundaries';
 import useBasemapStore from '@/store/BasemapStore';
 import usePlacesStore from '@/store/PlacesStore';
 
@@ -47,28 +50,37 @@ class FakeMap {
   fitBounds = vi.fn();
   /** The camera a fit would take: a zoom only. */
   cameraForBounds = vi.fn(() => ({ zoom: 6 }));
-  /** The map's own padding, which an ease or a jump sets. */
+  /** The map's own padding, which a move keeps unless told not to. */
   padding = { top: 0, right: 0, bottom: 0, left: 0 };
-  easeTo = vi.fn((options: { padding?: FakeMap['padding'] }) => {
-    if (
-      options.padding &&
-      (options as { retainPadding?: boolean }).retainPadding !== false
-    )
+  /** Keep a move's padding as the map's own, as Mapbox does by default. */
+  private keep(options: {
+    padding?: FakeMap['padding'];
+    retainPadding?: boolean;
+  }) {
+    if (options.padding && options.retainPadding !== false)
       this.padding = options.padding;
-  });
-  flyTo = vi.fn((options: { padding?: FakeMap['padding'] }) => {
-    if (options.padding) this.padding = options.padding;
-  });
-  jumpTo = vi.fn((options: { padding?: FakeMap['padding'] }) => {
-    if (options.padding) this.padding = options.padding;
-  });
+  }
+  easeTo = vi.fn((options: { padding?: FakeMap['padding'] }) =>
+    this.keep(options)
+  );
+  flyTo = vi.fn((options: { padding?: FakeMap['padding'] }) =>
+    this.keep(options)
+  );
+  jumpTo = vi.fn((options: { padding?: FakeMap['padding'] }) =>
+    this.keep(options)
+  );
   /** Whether a camera move is under way. */
   moving = false;
   isMoving() {
     return this.moving;
   }
-  getPadding() {
-    return this.padding;
+  /** The view: the middle of the bounds below, at a country's zoom. */
+  zoom = 5;
+  getZoom() {
+    return this.zoom;
+  }
+  getCenter() {
+    return { lng: 24.5, lat: -28.5 };
   }
   unproject([x, y]: [number, number]) {
     return { lng: x, lat: y };
@@ -164,7 +176,7 @@ const units = ['!=', ['get', 'area_role'], 'additional_designation'];
 async function drawPlaces() {
   const map = new FakeMap();
   const ref = shallowRef<FakeMap | null>(null);
-  const { followPanels } = usePlaceBoundaries(() => ref.value);
+  usePlaceBoundaries(() => ref.value);
   ref.value = map;
   const store = usePlacesStore();
   store.toggle();
@@ -173,7 +185,7 @@ async function drawPlaces() {
   for (let frame = 0; frame < 10; frame += 1)
     await new Promise(resolve => requestAnimationFrame(resolve));
   await flushPromises();
-  return { map, store, followPanels };
+  return { map, store };
 }
 
 /**
@@ -260,11 +272,12 @@ describe('place boundaries from tiles', () => {
     });
     expect(store.selectedId).toBe(outsideWindow);
     expect(store.selectedFrom).toBe('map');
+    // A near place glides, keeping the zoom
     await vi.waitFor(() =>
-      expect(map.flyTo).toHaveBeenCalledWith(
+      expect(map.easeTo).toHaveBeenCalledWith(
         expect.objectContaining({
           center: [40.5, expect.closeTo(-9.5, 2)],
-          speed: 0.35,
+          zoom: 5,
         })
       )
     );
@@ -316,7 +329,7 @@ describe('place boundaries from tiles', () => {
     const { map, store } = await drawPlaces();
 
     store.selectPlace(outsideWindow);
-    await vi.waitFor(() => expect(map.flyTo).toHaveBeenCalled());
+    await vi.waitFor(() => expect(map.easeTo).toHaveBeenCalled());
 
     expect(map.cameraForBounds).toHaveBeenCalledWith(
       [
@@ -325,18 +338,25 @@ describe('place boundaries from tiles', () => {
       ],
       expect.objectContaining({ maxZoom: 10 })
     );
-    expect(map.flyTo).toHaveBeenCalledWith(
-      expect.objectContaining({ zoom: 6, speed: 0.35, curve: 1.42 })
-    );
-    // One flight: the padding does not slide on its own as well
-    expect(map.easeTo).not.toHaveBeenCalled();
+    // About one view away: one eased glide, not a flight
+    expect(map.easeTo).toHaveBeenCalledTimes(1);
+    const glide = map.easeTo.mock.calls[0][0] as {
+      zoom: number;
+      duration: number;
+      easing: (t: number) => number;
+    };
+    expect(glide.zoom).toBe(6);
+    expect(glide.duration).toBeGreaterThanOrEqual(1500);
+    expect(glide.duration).toBeLessThanOrEqual(2500);
+    expect(glide.easing(0.5)).toBeCloseTo(0.5);
+    expect(map.flyTo).not.toHaveBeenCalled();
   });
 
   it('holds the view when a new basemap redraws the boundaries', async () => {
     const { map, store } = await drawPlaces();
     store.selectPlace(outsideWindow);
-    await vi.waitFor(() => expect(map.flyTo).toHaveBeenCalled());
-    map.flyTo.mockClear();
+    await vi.waitFor(() => expect(map.easeTo).toHaveBeenCalled());
+    map.easeTo.mockClear();
 
     // A new style drops the overlay; the place is still out of view.
     map.sources.clear();
@@ -347,6 +367,7 @@ describe('place boundaries from tiles', () => {
     await flushPromises();
 
     expect(map.layers.has('places-select-line')).toBe(true);
+    expect(map.easeTo).not.toHaveBeenCalled();
     expect(map.flyTo).not.toHaveBeenCalled();
   });
 
@@ -631,12 +652,26 @@ describe('place boundaries from tiles', () => {
     ]);
   });
 
+  it('fades the ecoregion fill from 35% at zoom 4 to 6% at zoom 9', () => {
+    expect(ECOREGION_FILL_OPACITY).toEqual([
+      'interpolate',
+      ['linear'],
+      ['zoom'],
+      4,
+      0.35,
+      7,
+      0.15,
+      9,
+      0.06,
+    ]);
+  });
+
   it('fills ecoregions with no outline and marks a selection in grey', async () => {
     const { map } = await drawPlaces();
     expect(map.getLayer('ecoregions-fill')).toMatchObject({
       paint: {
         'fill-color': '#5b6b2f',
-        'fill-opacity': 0.35,
+        'fill-opacity': ECOREGION_FILL_OPACITY,
         'fill-antialias': false,
       },
     });
@@ -653,7 +688,7 @@ describe('place boundaries from tiles', () => {
     expect(map.setPaintProperty).toHaveBeenCalledWith(
       'ecoregions-fill',
       'fill-opacity',
-      0.35
+      ECOREGION_FILL_OPACITY
     );
     expect(map.setPaintProperty).toHaveBeenCalledWith(
       'ecoregions-select-line',
@@ -915,40 +950,6 @@ describe('place boundaries from tiles', () => {
     ]);
   });
 
-  it('names the place the pointer rests on, park before ecoregion', async () => {
-    const { map, store } = await drawPlaces();
-    vi.useFakeTimers();
-    map.queryRenderedFeatures.mockReturnValue([
-      { layer: { id: 'ecoregions-fill' }, properties: { id: outsideWindow } },
-      { layer: { id: 'places-fill' }, properties: { id: parkId } },
-    ]);
-    map.fire('mousemove', undefined, { point: { x: 40, y: 50 } });
-    await vi.advanceTimersByTimeAsync(300);
-    expect(store.mapTip).toBeNull();
-    // A small move keeps waiting.
-    map.fire('mousemove', undefined, { point: { x: 42, y: 51 } });
-    await vi.advanceTimersByTimeAsync(400);
-    expect(store.mapTip).toEqual({ name: `Name of ${parkId}`, x: 40, y: 50 });
-    // The card is not highlighted.
-    expect(store.hoveredId).toBeNull();
-
-    map.fire('mousemove', undefined, { point: { x: 90, y: 90 } });
-    expect(store.mapTip).toBeNull();
-    map.queryRenderedFeatures.mockReturnValue([]);
-    await vi.advanceTimersByTimeAsync(700);
-    expect(store.mapTip).toBeNull();
-
-    map.queryRenderedFeatures.mockReturnValue([
-      { layer: { id: 'places-fill' }, properties: { id: parkId } },
-    ]);
-    map.fire('mousemove', undefined, { point: { x: 10, y: 10 } });
-    await vi.advanceTimersByTimeAsync(700);
-    expect(store.mapTip).not.toBeNull();
-    map.fire('mouseout', undefined, {});
-    expect(store.mapTip).toBeNull();
-    vi.useRealTimers();
-  });
-
   it('reports a failed tile read', async () => {
     const { map, store } = await drawPlaces();
 
@@ -960,7 +961,7 @@ describe('place boundaries from tiles', () => {
   });
 });
 
-describe('map padding from the open panels', () => {
+describe('moves beside the open panels', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
@@ -971,68 +972,31 @@ describe('map padding from the open panels', () => {
     });
   });
 
-  it('eases to the Places columns on the left, and leaves Landscape out', async () => {
-    const { map, followPanels } = await drawPlaces();
-    addPanel({ className: 'places-frame' }, { left: 0, right: 360 });
-    addPanel({ id: 'layers-panel' }, { left: 960, right: 1200 });
-
-    await followPanels();
-
-    expect(map.easeTo).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        padding: { top: 0, right: 0, bottom: 0, left: 360 },
-        duration: 900,
-      })
-    );
-  });
-
-  it('leaves out a hidden column, and returns to no padding when they close', async () => {
-    const { map, followPanels } = await drawPlaces();
+  it('leaves the map where it is when a panel opens or closes', async () => {
+    const { map } = await drawPlaces();
     const list = addPanel(
       { className: 'places-frame' },
       { left: 0, right: 360 }
     );
-    const profile = addPanel(
-      { className: 'place-profile' },
-      { left: 360, right: 740 }
-    );
-    profile.style.visibility = 'hidden';
-
-    await followPanels();
-    expect(map.padding).toEqual({ top: 0, right: 0, bottom: 0, left: 360 });
-
+    map.fire('moveend', undefined, {});
     list.remove();
-    await followPanels();
+    map.fire('moveend', undefined, {});
+    for (let frame = 0; frame < 10; frame += 1)
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+    expect(map.easeTo).not.toHaveBeenCalled();
+    expect(map.flyTo).not.toHaveBeenCalled();
+    expect(map.jumpTo).not.toHaveBeenCalled();
     expect(map.padding).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
   });
 
-  it('takes the padding after a move ends, keeping the view where it is', async () => {
-    const { map, followPanels } = await drawPlaces();
-    addPanel({ className: 'places-frame' }, { left: 0, right: 400 });
-    map.moving = true;
-
-    await followPanels();
-    expect(map.easeTo).not.toHaveBeenCalledWith(
-      expect.objectContaining({ padding: expect.anything() })
-    );
-
-    map.moving = false;
-    map.fire('moveend', undefined, {});
-    await vi.waitFor(() =>
-      expect(map.jumpTo).toHaveBeenCalledWith({
-        center: { lng: 800, lat: 400 },
-        padding: { top: 0, right: 0, bottom: 0, left: 400 },
-      })
-    );
-  });
-
-  it('flies to a place in the free map, taking the panels as its padding', async () => {
+  it('glides to a place in the free map, keeping no padding after', async () => {
     const { map, store } = await drawPlaces();
     addPanel({ className: 'places-frame' }, { left: 0, right: 360 });
     addPanel({ id: 'layers-panel' }, { left: 960, right: 1200 });
 
     store.selectPlace(outsideWindow);
-    await vi.waitFor(() => expect(map.flyTo).toHaveBeenCalled());
+    await vi.waitFor(() => expect(map.easeTo).toHaveBeenCalled());
 
     // The zoom leaves a margin beside the panels; Landscape takes no room
     expect(map.cameraForBounds).toHaveBeenCalledWith(
@@ -1041,20 +1005,77 @@ describe('map padding from the open panels', () => {
         padding: { top: 72, right: 72, bottom: 72, left: 384 },
       })
     );
-    const flight = map.flyTo.mock.calls[0][0] as {
-      center: [number, number];
-      retainPadding?: boolean;
-    };
-    expect(flight).toMatchObject({
+    const glide = map.easeTo.mock.calls[0][0] as { center: [number, number] };
+    expect(glide).toMatchObject({
       padding: { top: 0, right: 0, bottom: 0, left: 360 },
-      speed: 0.35,
-      curve: 1.42,
+      retainPadding: false,
     });
-    expect(flight.retainPadding).toBeUndefined();
-    expect(flight.center[0]).toBe(40.5);
+    expect(glide.center[0]).toBe(40.5);
+    expect(map.padding).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
   });
 
-  it('flies to the places the filter keeps once it is applied', async () => {
+  it('flies, slowly and low, to a place far from the view', async () => {
+    const { map, store } = await drawPlaces();
+    map.zoom = 9;
+    addPanel({ className: 'places-frame' }, { left: 0, right: 360 });
+
+    store.selectPlace(outsideWindow);
+    await vi.waitFor(() => expect(map.flyTo).toHaveBeenCalled());
+
+    expect(map.flyTo).toHaveBeenCalledWith(
+      expect.objectContaining({
+        zoom: 6,
+        curve: 1.2,
+        duration: expect.any(Number),
+        padding: { top: 0, right: 0, bottom: 0, left: 360 },
+        retainPadding: false,
+      })
+    );
+    expect(map.easeTo).not.toHaveBeenCalled();
+    expect(map.padding).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+  });
+
+  it('does not start a move again to where the map is already going', async () => {
+    const { map, store } = await drawPlaces();
+
+    store.selectPlace(outsideWindow);
+    await vi.waitFor(() => expect(map.easeTo).toHaveBeenCalledTimes(1));
+    map.moving = true;
+    // Chosen again while the map is on its way there
+    store.selectPlace(outsideWindow);
+    await flushPromises();
+    store.selectPlace(outsideWindow);
+    for (let frame = 0; frame < 10; frame += 1)
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    await flushPromises();
+    expect(map.easeTo).toHaveBeenCalledTimes(1);
+
+    // Once the map has stopped, the same move may run again
+    map.moving = false;
+    store.selectPlace(outsideWindow);
+    await flushPromises();
+    store.selectPlace(outsideWindow);
+    await vi.waitFor(() => expect(map.easeTo).toHaveBeenCalledTimes(2));
+  });
+
+  it('moves to a place in view that the panels cover', async () => {
+    vi.mocked(loadPlaceBounds).mockResolvedValue({
+      status: 'ok',
+      bounds: [20, -30, 22, -28],
+    });
+    const { map, store } = await drawPlaces();
+    addPanel({ className: 'places-frame' }, { left: 0, right: 360 });
+
+    // In the view's degrees, but drawn under the list
+    map.project = ([lng, lat]: [number, number]) => ({
+      x: lng * 10,
+      y: 400 - lat,
+    });
+    store.selectPlace(parkId);
+    await vi.waitFor(() => expect(map.easeTo).toHaveBeenCalled());
+  });
+
+  it('moves to the places the filter keeps once it is applied', async () => {
     vi.mocked(loadPlaceExtent).mockResolvedValue({
       status: 'ok',
       bounds: [10, -95, 50, 20],
@@ -1069,7 +1090,7 @@ describe('map padding from the open panels', () => {
     store.listTypes = ['conservation_area'];
     store.applyFilter({ size: [2000, null] });
     store.fitToKept();
-    await vi.waitFor(() => expect(map.flyTo).toHaveBeenCalled());
+    await vi.waitFor(() => expect(map.easeTo).toHaveBeenCalled());
     expect(loadPlaceExtent).toHaveBeenCalledWith({
       placeTypes: ['conservation_area'],
       sizeMin: 2000,
@@ -1088,8 +1109,8 @@ describe('map padding from the open panels', () => {
       ],
       expect.anything()
     );
-    expect(map.flyTo).toHaveBeenLastCalledWith(
-      expect.objectContaining({ zoom: 6, speed: 0.35 })
+    expect(map.easeTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ zoom: 6, retainPadding: false })
     );
   });
 });

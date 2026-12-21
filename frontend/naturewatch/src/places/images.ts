@@ -5,10 +5,15 @@ import {
   COMMONS_THUMB_WIDTH,
   IMAGE_LICENCES,
   IMAGE_TYPES,
+  RESTRICTED_LICENCES,
+  isRestrictedLicence,
   commonsFileUrl,
   licenceShortName,
 } from '@/places/commons';
 import type { PlacePhoto } from '@/places/photos';
+
+/** The licences an upload can carry: the open ones, then the restricted ones. */
+const UPLOAD_LICENCES: string[] = [...IMAGE_LICENCES, ...RESTRICTED_LICENCES];
 
 /** The Storage bucket uploads go to. */
 export const IMAGE_BUCKET = 'place-images';
@@ -60,7 +65,8 @@ export interface PlaceImage {
   sourceUrl: string | null;
   licenceId: string;
   licenceTitle: string;
-  licenceUrl: string;
+  /** Null for a licence without a public text, such as Used with permission. */
+  licenceUrl: string | null;
 }
 
 /** Photographs of one related place. */
@@ -160,7 +166,7 @@ interface LinkRow {
     source_url: string | null;
     creator_name: string;
     image_status: string;
-    licence: { id: string; title: string; url: string } | null;
+    licence: { id: string; title: string; url: string | null } | null;
     source: { title: string } | null;
   } | null;
 }
@@ -194,7 +200,7 @@ export function toPlacePhoto(image: PlaceImage): PlacePhoto {
     },
     licence: {
       name: licenceShortName(image.licenceId),
-      url: image.licenceUrl,
+      url: image.licenceUrl ?? undefined,
     },
   };
 }
@@ -209,6 +215,36 @@ export function approvedPhotos(images: PlaceImage[]): PlacePhoto[] {
     .filter(image => image.status === 'approved')
     .sort(byGallery)
     .map(toPlacePhoto);
+}
+
+/**
+ * The website an upload was saved from, named by its host, such as
+ * `example.org`, or null when it is not an upload with a source page.
+ * @param image - The stored image.
+ * @param image.source_id - Its source.
+ * @param image.source_url - Its source page.
+ */
+export function uploadSite(image: {
+  source_id: string;
+  source_url: string | null;
+}): string | null {
+  if (image.source_id !== 'sooty-earth-contributors' || !image.source_url)
+    return null;
+  try {
+    return new URL(image.source_url).hostname.replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether another place may be offered the photograph: not when its licence
+ * keeps it to the places it was added to.
+ * @param image - The photograph.
+ * @param image.licenceId - Its licence.
+ */
+export function offeredElsewhere(image: { licenceId: string }): boolean {
+  return !isRestrictedLicence(image.licenceId);
 }
 
 /** Turn a row into a photograph, or null when its image is hidden or removed. */
@@ -246,7 +282,7 @@ function fromRow(row: LinkRow): PlaceImage | null {
     thumbnail,
     creator: image.creator_name,
     sourceId: image.source_id,
-    sourceTitle: image.source?.title ?? image.source_id,
+    sourceTitle: uploadSite(image) ?? image.source?.title ?? image.source_id,
     sourceUrl: image.source_url,
     licenceId: image.licence.id,
     licenceTitle: image.licence.title,
@@ -409,8 +445,12 @@ export async function loadBorrowedImages(
   ]);
   if (!recognitionImages || !areaImages) return { status: 'error' };
   const seen = new Set(own.map(image => image.imageId));
-  /** Drop photographs already linked here, or listed once already. */
+  /**
+   * Drop photographs already linked here, or listed once already, and those
+   * whose licence keeps them to their own place.
+   */
   const fresh = (image: PlaceImage) => {
+    if (!offeredElsewhere(image)) return false;
     if (seen.has(image.imageId)) return false;
     seen.add(image.imageId);
     return true;
@@ -432,7 +472,8 @@ export async function loadBorrowedImages(
 
 /**
  * The licences a photograph can be stored under, with their titles.
- * @returns The licences, in the order of `IMAGE_LICENCES`.
+ * @returns The open licences in the order of `IMAGE_LICENCES`, then the
+ *   restricted ones, which an upload can carry.
  */
 export async function loadImageLicences(): Promise<ImageLicencesResult> {
   const supabase = placesClient();
@@ -440,10 +481,9 @@ export async function loadImageLicences(): Promise<ImageLicencesResult> {
   const { data, error } = await supabase
     .from('licences')
     .select('id, title')
-    .in('id', [...IMAGE_LICENCES]);
+    .in('id', UPLOAD_LICENCES);
   if (error) return { status: 'error' };
-  const rank = (id: string) =>
-    (IMAGE_LICENCES as readonly string[]).indexOf(id);
+  const rank = (id: string) => UPLOAD_LICENCES.indexOf(id);
   return {
     status: 'ok',
     licences: ((data as ImageLicence[] | null) ?? []).sort(

@@ -42,6 +42,19 @@ describe('layer catalog', () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
 
+  it('sets a raster toggle only on a raster layer that also has features', () => {
+    catalog.layers
+      .filter(layer => layer.tiles.rasterToggle)
+      .forEach(layer => {
+        expect(layer.tiles.type, layer.id).toBe('raster');
+        expect(layer.tiles.url, layer.id).toBeTruthy();
+        expect(layer.tiles.features?.length, layer.id).toBeGreaterThan(0);
+      });
+    expect(
+      catalog.layers.filter(layer => layer.tiles.rasterToggle).map(l => l.id)
+    ).toEqual(['energy']);
+  });
+
   it('lists years in ascending order', () => {
     catalog.layers.forEach(layer => {
       const sorted = [...layer.years.available].sort((a, b) => a - b);
@@ -801,10 +814,10 @@ describe('layer catalog', () => {
       'ash',
       'landfill',
     ]);
-    // One ochre for every kind, lighter on satellite, with a toggle per kind
+    // One rust red for every kind, lighter on satellite, with a toggle per kind
     mines.groups.forEach(group => {
-      expect(group.color).toBe('#b07a12');
-      expect(group.colorSatellite).toBe('#f2c14e');
+      expect(group.color).toBe('#9c3d26');
+      expect(group.colorSatellite).toBe('#e8866a');
     });
     expect(featureFilterOptions(parts).map(option => option.label)).toEqual([
       'Mine',
@@ -1131,14 +1144,14 @@ describe('layer corrections', () => {
     ]);
   });
 
-  it('asks for the kind of mine on remove and add, and nothing else', () => {
+  it('asks for the kind of mine on add only, and nothing else', () => {
     const layers = (rawCatalog as unknown as Catalog).layers;
     const mines = layers.find(layer => layer.id === 'mines');
     expect(mines?.corrections?.actions).toEqual(['remove', 'add']);
     expect(mines?.corrections?.values).toHaveLength(1);
     const kind = mines?.corrections?.values?.[0];
     expect(kind?.id).toBe('kind');
-    expect(kind?.actions).toEqual(['remove', 'add']);
+    expect(kind?.actions).toEqual(['add']);
     // The kinds the archive and the sprout's seed record
     expect(kind?.options?.map(option => option.value)).toEqual([
       'mine',

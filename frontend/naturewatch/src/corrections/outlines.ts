@@ -1,16 +1,22 @@
 import { computed, watch, type Ref } from 'vue';
 import type * as mapboxgl from 'mapbox-gl';
 import type { Feature, FeatureCollection, MultiPolygon } from 'geojson';
+import turfArea from '@turf/area';
 import turfBbox from '@turf/bbox';
 import useAuthStore from '@/store/AuthStore';
 import useCorrectionsStore from '@/store/CorrectionsStore';
 import usePlacesStore from '@/store/PlacesStore';
+import { useMeasureStore } from '@/store/MeasureStore';
 import { loadCorrections, type StoredCorrection } from '@/corrections/api';
 import type { LngLatBounds } from '@/places/display';
+import { useShapeEdit } from '@/places/boundaryEdit';
 
 const SOURCE = 'correction-outlines';
+/** The clear fill that takes clicks inside a correction. */
+export const OUTLINE_FILL = 'correction-outlines-fill';
 /** The outline layers, bottom to top. */
 export const OUTLINE_LAYERS = [
+  OUTLINE_FILL,
   'correction-outlines-casing',
   'correction-outlines-chosen',
   'correction-outlines-approved',
@@ -27,6 +33,30 @@ interface OutlineProps {
   id: string;
   status: string;
   chosen: boolean;
+  /** Square metres, so a click can choose the smallest of overlapping ones. */
+  area: number;
+}
+
+/**
+ * The correction drawn under a point, the smallest where several overlap.
+ * @param map - The map.
+ * @param point - A screen point.
+ * @returns Its id, or null when the outlines are not drawn or none is there.
+ */
+export function correctionAt(
+  map: mapboxgl.Map,
+  point: mapboxgl.PointLike
+): string | null {
+  if (!map.getLayer(OUTLINE_FILL)) return null;
+  const hits = map.queryRenderedFeatures(point, { layers: [OUTLINE_FILL] });
+  let best: { id: string; area: number } | null = null;
+  for (const hit of hits) {
+    const id = hit.properties?.id;
+    const area = Number(hit.properties?.area);
+    if (typeof id !== 'string') continue;
+    if (!best || area < best.area) best = { id, area };
+  }
+  return best?.id ?? null;
 }
 
 /**
@@ -52,6 +82,7 @@ export function outlineFeatures(
         id: item.id,
         status: item.status,
         chosen: item.id === chosen?.id,
+        area: turfArea(item.geometry),
       },
     })),
   };
@@ -71,6 +102,7 @@ export function useCorrectionOutlines(
   const auth = useAuthStore();
   const corrections = useCorrectionsStore();
   const placesStore = usePlacesStore();
+  const measureStore = useMeasureStore();
   const shown = computed(
     () =>
       auth.isAdmin &&
@@ -113,6 +145,12 @@ export function useCorrectionOutlines(
       return;
     }
     instance.addSource(SOURCE, { type: 'geojson', data });
+    instance.addLayer({
+      id: OUTLINE_FILL,
+      type: 'fill',
+      source: SOURCE,
+      paint: { 'fill-color': COLOUR, 'fill-opacity': 0 },
+    });
     instance.addLayer({
       id: 'correction-outlines-casing',
       type: 'line',
@@ -163,12 +201,26 @@ export function useCorrectionOutlines(
     if (map.value) draw(map.value);
   }
 
+  /**
+   * A click inside a correction chooses it, unless measuring or a shape edit
+   * is using the click.
+   * @param event - The click.
+   */
+  function onClick(event: mapboxgl.MapMouseEvent) {
+    const instance = map.value;
+    if (!instance || !shown.value || measureStore.busy) return;
+    const id = correctionAt(instance, event.point);
+    const item = id ? stored.find(entry => entry.id === id) : null;
+    if (item && item.id !== corrections.chosen?.id) corrections.chosen = item;
+  }
+
   watch(
     map,
     instance => {
       if (!instance || listening === instance) return;
       listening = instance;
       instance.on('style.load', () => draw(instance));
+      instance.on('click', onClick);
       void reload();
     },
     { immediate: true }
@@ -189,4 +241,20 @@ export function useCorrectionOutlines(
   watch(shown, on => {
     if (!on) corrections.chosen = null;
   });
+
+  // Edit shape: the chosen correction's shape in the map's draw tool.
+  useShapeEdit(map, flyToBox, {
+    shape: () => corrections.shapeEdit,
+    write: shape => {
+      corrections.shapeEdited = shape;
+    },
+  });
+
+  /** Choosing another correction, or none, ends Edit shape without saving. */
+  watch(
+    () => corrections.chosen?.id,
+    () => {
+      corrections.shapeEdit = null;
+    }
+  );
 }

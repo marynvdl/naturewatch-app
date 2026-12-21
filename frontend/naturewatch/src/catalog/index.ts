@@ -104,6 +104,7 @@ export function buildMapLayers(source: Catalog): MapLayer[] {
     if (tiles.sourceLayer) mapLayer.sourceLayer = tiles.sourceLayer;
     if (tiles.overlays) mapLayer.overlays = tiles.overlays;
     if (tiles.features) mapLayer.features = tiles.features;
+    if (tiles.rasterToggle) mapLayer.raster_toggle = tiles.rasterToggle;
     return mapLayer;
   });
 }

@@ -724,7 +724,9 @@ function onTabKey(event: KeyboardEvent, index: number) {
               :place-id="place.id"
               :place-name="title"
               :place-type-id="place.placeTypeId"
+              :place-status="placeStatus"
               @changed="onLinksChanged"
+              @status-changed="onStatusChanged"
               @open="id => $emit('open', id)"
               @highlight="(id, on) => $emit('highlight', id, on)"
             />
