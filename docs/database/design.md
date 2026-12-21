@@ -541,13 +541,14 @@ Approving copies the text, as the reviewer edited it, into `place_curations.tagl
 | `action` | text | CHECK in `remove`, `add`, `reclassify` |
 | `value` | jsonb, null | An object of the values the catalog asks for on the action, such as `{"share": 0.5}`, `{"level": 3, "surface": 1}`, or `{"kind": "reservoir"}` on a Water remove. Null when the action asks for none. |
 | `note` | text, null | At most 1,000 characters |
+| `ground_instead` | text, null | On a `remove` only: what the ground is instead, trimmed, 1–60 characters. Free text; `correction_ground_values()` offers the starting list, then the stored values. |
 | `photo_paths` | text[] | Object paths in the private Storage bucket `correction-photos` |
 | `review_status` | text | CHECK in `submitted`, `approved`, `rejected`. Default `submitted`. Index with `layer_id`. |
 | `submitted_by`, `reviewed_by` | uuid FK → `profiles`, null | `on delete set null` |
 | `reviewed_at`, `review_note` | | Review note at most 500 characters |
 | `created_at`, `updated_at` | timestamptz | |
 
-Admins write it only through `submit_correction(layer_id, layer_version, geojson, years, action, value, note)`, which reads a GeoJSON Polygon or MultiPolygon and returns the new id, and `review_correction(id, status, note)`, which approves or rejects a correction, or sets it back to `submitted`, and `set_correction_photos(id, paths)`, which replaces `photo_paths` with at most 6 paths, each `<id>/<file>` (since task 03, `20261205100000_correction_queue.sql`). Only admins read it, directly or through `admin_correction_list(statuses, limit, offset)`, which returns the corrections with any of the statuses, newest first, with each polygon as GeoJSON and the total. The bucket `correction-photos` is private: JPEG, PNG, or WebP, at most 10 MB, and only admins read and write it. `audit_row()` is on the table.
+Admins write it only through `submit_correction(layer_id, layer_version, geojson, years, action, value, note, ground_instead)`, which reads a GeoJSON Polygon or MultiPolygon and returns the new id, and `review_correction(id, status, note)`, which approves or rejects a correction, or sets it back to `submitted`, and `set_correction_photos(id, paths)`, which replaces `photo_paths` with at most 6 paths, each `<id>/<file>` (since task 03, `20261205100000_correction_queue.sql`). `edit_correction_shape(id, geojson)` replaces the shape, checked as on submit, and sets the correction back to `submitted`, clearing its review (since Backlog Bits task 06, `20261221100000_correction_shape_and_ground.sql`). Only admins read it, directly or through `admin_correction_list(statuses, limit, offset)`, which returns the corrections with any of the statuses, newest first, with `ground_instead`, each polygon as GeoJSON and the total, and `correction_ground_values()`, the values offered for `ground_instead`. The bucket `correction-photos` is private: JPEG, PNG, or WebP, at most 10 MB, and only admins read and write it. `audit_row()` is on the table.
 
 ### 4.8 Dams
 

@@ -20,6 +20,8 @@ import {
   type ValueInputs,
 } from '@/corrections/form';
 import {
+  GROUND_VALUES,
+  loadGroundValues,
   setCorrectionPhotos,
   submitCorrection,
   uploadCorrectionPhoto,
@@ -49,6 +51,10 @@ const fromYear = ref(0);
 const toYear = ref(0);
 const unchecked = ref<Set<number>>(new Set());
 const note = ref('');
+/** On a remove: what the ground is instead, chosen or typed. */
+const ground = ref('');
+/** The values offered for it. */
+const groundValues = ref<string[]>(GROUND_VALUES);
 const busy = ref(false);
 const error = ref('');
 /** Photos waiting to upload when the correction saves. */
@@ -101,7 +107,11 @@ watch(
     if (!isOpen) return;
     error.value = '';
     note.value = '';
+    ground.value = '';
     clearFiles();
+    void loadGroundValues().then(values => {
+      groundValues.value = values;
+    });
     const only = props.layers.length === 1 ? props.layers[0].id : '';
     if (layerId.value === only) resetForLayer();
     else layerId.value = only;
@@ -235,6 +245,8 @@ async function save() {
     action: action.value,
     value: value.value ?? null,
     note: note.value.trim() || null,
+    groundInstead:
+      action.value === 'remove' ? ground.value.trim() || null : null,
   });
   if ('error' in result) {
     busy.value = false;
@@ -353,6 +365,28 @@ async function save() {
         </label>
       </div>
 
+      <label
+        v-if="action === 'remove'"
+        class="correction-field"
+        :for="`${uid}-ground`"
+      >
+        <span class="correction-label">What it is instead</span>
+        <input
+          :id="`${uid}-ground`"
+          v-model="ground"
+          class="correction-input"
+          type="text"
+          name="ground-instead"
+          :list="`${uid}-ground-values`"
+          maxlength="60"
+          autocomplete="off"
+          placeholder="Choose or type, such as rocks"
+        />
+        <datalist :id="`${uid}-ground-values`">
+          <option v-for="item in groundValues" :key="item" :value="item" />
+        </datalist>
+      </label>
+
       <div class="correction-field">
         <span class="correction-label">Years</span>
         <div class="correction-range">
@@ -417,7 +451,7 @@ async function save() {
           class="correction-input correction-note"
           name="note"
           rows="3"
-          placeholder="What is there instead, and how you know"
+          placeholder="How you know"
           :maxlength="CORRECTION_NOTE_MAX"
         />
       </label>

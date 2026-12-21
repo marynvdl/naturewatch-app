@@ -22,11 +22,19 @@ function asMulti(geometry: Polygon | MultiPolygon): MultiPolygon {
     : geometry;
 }
 
+/** Where a shape edit reads its shape and writes each change. */
+export interface ShapeEditTarget {
+  /** The shape to edit, or null when no edit is open. */
+  shape: () => MultiPolygon | null;
+  /** Takes each edited shape, and null when the edit ends. */
+  write: (shape: MultiPolygon | null) => void;
+  /** Changes when the selected points should be deleted. */
+  trash?: () => unknown;
+}
+
 /**
- * Edit `PlacesStore.boundaryEdit` on the map in the map's draw tool, which
- * measuring shares. The boundary is marked with `BOUNDARY_EDIT`, so measuring
- * leaves it alone. It stays in point editing, and each change is written to
- * `PlacesStore.boundaryEdited`. It is taken out of the tool when the edit ends.
+ * Edit `PlacesStore.boundaryEdit` on the map in the map's draw tool, writing
+ * each change to `PlacesStore.boundaryEdited`.
  * @param map - The Mapbox map, once MapComponent has made it.
  * @param flyToBox - Flies to a box with room for the open panels.
  */
@@ -35,6 +43,29 @@ export function useBoundaryEdit(
   flyToBox: (bounds: LngLatBounds, maxZoom?: number) => void
 ) {
   const placesStore = usePlacesStore();
+  useShapeEdit(map, flyToBox, {
+    shape: () => placesStore.boundaryEdit,
+    write: shape => {
+      placesStore.boundaryEdited = shape;
+    },
+    trash: () => placesStore.boundaryEditTrash,
+  });
+}
+
+/**
+ * Edit a shape on the map in the map's draw tool, which measuring and
+ * corrections share. The shape is marked with `BOUNDARY_EDIT`, so measuring
+ * leaves it alone. It stays in point editing, and each change is written to
+ * the target. It is taken out of the tool when the edit ends.
+ * @param map - The Mapbox map, once MapComponent has made it.
+ * @param flyToBox - Flies to a box with room for the open panels.
+ * @param target - Where the shape comes from and goes.
+ */
+export function useShapeEdit(
+  map: Ref<mapboxgl.Map | null>,
+  flyToBox: (bounds: LngLatBounds, maxZoom?: number) => void,
+  target: ShapeEditTarget
+) {
   const measureStore = useMeasureStore();
   let draw: MapboxDraw | null = null;
   let onMap: mapboxgl.Map | null = null;
@@ -61,7 +92,7 @@ export function useBoundaryEdit(
     const shape = asMulti(feature.geometry as Polygon | MultiPolygon);
     if (!checkEditedShape(shape).ok) return;
     last = shape;
-    placesStore.boundaryEdited = shape;
+    target.write(shape);
   }
 
   /**
@@ -101,7 +132,7 @@ export function useBoundaryEdit(
     onMap = null;
     featureId = null;
     last = null;
-    placesStore.boundaryEdited = null;
+    target.write(null);
     measureStore.setEditingBoundary(false);
   }
 
@@ -118,22 +149,21 @@ export function useBoundaryEdit(
     instance.on('draw.delete', onDelete);
     instance.on('draw.modechange', onModeChange);
     last = shape;
-    placesStore.boundaryEdited = shape;
+    target.write(shape);
     measureStore.setEditingBoundary(true);
     load();
     flyToBox(turfBbox(shape) as LngLatBounds, EDIT_MAX_ZOOM);
   }
 
   watch(
-    () => [map.value, placesStore.boundaryEdit] as const,
+    () => [map.value, target.shape()] as const,
     ([instance, shape]) => {
       if (instance && shape) start(instance, shape);
       else stop();
     }
   );
 
-  watch(
-    () => placesStore.boundaryEditTrash,
-    () => draw?.trash()
-  );
+  if (target.trash) {
+    watch(target.trash, () => draw?.trash());
+  }
 }

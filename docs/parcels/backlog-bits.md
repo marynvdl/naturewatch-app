@@ -15,7 +15,7 @@ Each backlog item below is done, or is written down under Deferred with the reas
 - **What is under the cursor** is one lookup, used twice. A small pill at the bottom right names the top place under the cursor, with its latitude, longitude and the zoom. It replaces the hover tooltip. A right-click, or a long press on a touch screen, lists Copy coordinates and every drawn place and card feature under the cursor: hovering one outlines it, and a click opens it.
 - **An additional designation** follows [decision record 25](../database/decisions.md#25-management-units-and-additional-designations): a confirmed `overlaps` link and the area's role, with no new link type. The user chose this on 20 December 2026. An admin adds one from the Related tab, which stores the link and sets the role in one step.
 - **The profile tabs in edit mode.** Related holds every link, the overlap decisions and the role. Status holds hiding, follow-up flags and the boundary review.
-- **"What it is instead"** on a Remove correction is a fixed list: overgrazing, heavy grazing, erosion, cleared land, cropland, natural vegetation, hillside, rocks.
+- **"What it is instead"** on a Remove correction offers overgrazing, heavy grazing, erosion, cleared land, cropland, natural vegetation, hillside and rocks, and takes a new value typed in, which is offered from then on. The user chose this on 21 December 2026.
 
 ## Deferred
 

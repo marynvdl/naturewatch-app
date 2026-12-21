@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import AdminCorrectionList from '@/components/AdminCorrectionList.vue';
 import {
+  editCorrectionShape,
   loadCorrections,
   photoUrls,
   removeCorrectionPhotoObjects,
@@ -18,6 +19,7 @@ vi.mock('@/corrections/api', async importOriginal => {
   return {
     ...actual,
     loadCorrections: vi.fn(),
+    editCorrectionShape: vi.fn(),
     reviewCorrection: vi.fn(),
     setCorrectionPhotos: vi.fn(),
     uploadCorrectionPhoto: vi.fn(),
@@ -43,6 +45,7 @@ function stored(
     action: 'add',
     value: { share: 0.4 },
     note: 'Centre pivot',
+    groundInstead: null,
     photoPaths: [],
     status: 'submitted',
     reviewNote: null,
@@ -93,6 +96,97 @@ describe('Admin correction list', () => {
     vi.mocked(uploadCorrectionPhoto).mockReset();
     vi.mocked(removeCorrectionPhotoObjects).mockReset();
     vi.mocked(photoUrls).mockReset().mockResolvedValue({});
+    vi.mocked(editCorrectionShape).mockReset().mockResolvedValue(null);
+  });
+
+  it('says what the ground is instead', async () => {
+    vi.mocked(loadCorrections).mockResolvedValue({
+      status: 'ok',
+      corrections: [
+        stored('a', {
+          layerId: 'mines',
+          action: 'remove',
+          value: null,
+          groundInstead: 'rocks',
+        }),
+      ],
+      total: 1,
+    });
+    const wrapper = await mountList();
+    expect(wrapper.get('[data-correction-id="a"]').text()).toContain(
+      'Remove here · Instead: rocks'
+    );
+  });
+
+  it('follows a correction chosen on the map to its status', async () => {
+    const store = useCorrectionsStore();
+    const approved = stored('z', { status: 'approved' });
+    const wrapper = await mountList();
+    vi.mocked(loadCorrections).mockResolvedValue({
+      status: 'ok',
+      corrections: [approved],
+      total: 1,
+    });
+    store.chosen = approved;
+    await flushPromises();
+    expect(loadCorrections).toHaveBeenLastCalledWith(['approved'], 25, 0);
+    expect(wrapper.get('[data-correction-id="z"]').classes('is-chosen')).toBe(
+      true
+    );
+  });
+
+  it('edits the shape and sends the correction back to submitted', async () => {
+    const store = useCorrectionsStore();
+    const approved = stored('a', { status: 'approved' });
+    vi.mocked(loadCorrections).mockResolvedValue({
+      status: 'ok',
+      corrections: [approved],
+      total: 1,
+    });
+    const wrapper = await mountList();
+    await button(wrapper, 'Approved').trigger('click');
+    await flushPromises();
+    await wrapper.get('[data-correction-id="a"] button').trigger('click');
+    await button(wrapper, 'Edit shape').trigger('click');
+    expect(store.shapeEdit).toEqual(approved.geometry);
+    expect(button(wrapper, 'Approve')).toBeUndefined();
+    const moved = {
+      type: 'MultiPolygon' as const,
+      coordinates: [
+        [
+          [
+            [31, -24],
+            [31.2, -24],
+            [31.1, -24.1],
+            [31, -24],
+          ],
+        ],
+      ],
+    };
+    store.shapeEdited = moved;
+    vi.mocked(loadCorrections).mockResolvedValue({
+      status: 'ok',
+      corrections: [stored('a', { geometry: moved })],
+      total: 1,
+    });
+    await button(wrapper, 'Save shape').trigger('click');
+    await flushPromises();
+    expect(editCorrectionShape).toHaveBeenCalledWith('a', moved);
+    expect(store.shapeEdit).toBeNull();
+    expect(store.chosen?.status).toBe('submitted');
+    expect(store.chosen?.geometry).toEqual(moved);
+    expect(loadCorrections).toHaveBeenCalledWith(['submitted'], 25, 0);
+  });
+
+  it('cancels Edit shape without saving', async () => {
+    const store = useCorrectionsStore();
+    const wrapper = await mountList();
+    await wrapper.get('[data-correction-id="a"] button').trigger('click');
+    await button(wrapper, 'Edit shape').trigger('click');
+    await button(wrapper, 'Cancel').trigger('click');
+    expect(store.shapeEdit).toBeNull();
+    expect(editCorrectionShape).not.toHaveBeenCalled();
+    expect(button(wrapper, 'Edit shape')).toBeDefined();
   });
 
   it('lists submitted corrections in words', async () => {

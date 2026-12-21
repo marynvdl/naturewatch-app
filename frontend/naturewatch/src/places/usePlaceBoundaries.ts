@@ -4,6 +4,7 @@ import useBasemapStore from '@/store/BasemapStore';
 import usePlacesStore from '@/store/PlacesStore';
 import { useMeasureStore } from '@/store/MeasureStore';
 import { featureAt } from '@/catalog/featureLayers';
+import { correctionAt } from '@/corrections/outlines';
 import {
   PLACE_TYPE,
   PLACE_TILES_URL,
@@ -871,6 +872,8 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
     // A power site, or another clickable layer feature, opens its own card instead.
     const mapInstance = readMap();
     if (mapInstance && featureAt(mapInstance, event.point)) return;
+    // Inside a correction, while the Corrections list is open, the click is the correction's.
+    if (mapInstance && correctionAt(mapInstance, event.point)) return;
     // An ecoregion lies under the parks drawn inside it. A click on a park opens the park.
     if (event.features?.[0]?.layer?.id === ECOREGION_FILL && drawnAbove(event))
       return;

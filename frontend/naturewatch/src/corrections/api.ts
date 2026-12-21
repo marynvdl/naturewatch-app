@@ -13,6 +13,8 @@ export interface CorrectionInput {
   action: CatalogCorrectionAction;
   value: CorrectionValue | null;
   note: string | null;
+  /** On a remove: what the ground is instead, or null. */
+  groundInstead: string | null;
 }
 
 /**
@@ -33,6 +35,7 @@ export async function submitCorrection(
     p_action: input.action,
     p_value: input.value,
     p_note: input.note,
+    p_ground_instead: input.groundInstead,
   });
   if (error) return { error: error.message };
   return { id: data as string };
@@ -56,6 +59,7 @@ export interface StoredCorrection {
   action: CatalogCorrectionAction;
   value: CorrectionValue | null;
   note: string | null;
+  groundInstead: string | null;
   photoPaths: string[];
   status: CorrectionStatus;
   reviewNote: string | null;
@@ -77,6 +81,7 @@ interface CorrectionRow {
   action: CatalogCorrectionAction;
   value: CorrectionValue | null;
   note: string | null;
+  ground_instead: string | null;
   photo_paths: string[] | null;
   review_status: CorrectionStatus;
   review_note: string | null;
@@ -118,6 +123,7 @@ export async function loadCorrections(
       action: row.action,
       value: row.value,
       note: row.note,
+      groundInstead: row.ground_instead,
       photoPaths: row.photo_paths ?? [],
       status: row.review_status,
       reviewNote: row.review_note,
@@ -148,6 +154,49 @@ export async function reviewCorrection(
     p_note: note,
   });
   return error ? error.message : null;
+}
+
+/**
+ * Replace a correction's shape. The correction goes back to submitted.
+ * @param id - The correction.
+ * @param shape - The new shape.
+ * @returns Null when saved, or the error message.
+ */
+export async function editCorrectionShape(
+  id: string,
+  shape: Polygon | MultiPolygon
+): Promise<string | null> {
+  const supabase = placesClient();
+  if (!supabase) return 'The place store is not configured.';
+  const { error } = await supabase.rpc('edit_correction_shape', {
+    p_id: id,
+    p_geojson: shape,
+  });
+  return error ? error.message : null;
+}
+
+/** The values offered for what the ground is instead, when they cannot be read. */
+export const GROUND_VALUES = [
+  'overgrazing',
+  'heavy grazing',
+  'erosion',
+  'cleared land',
+  'cropland',
+  'natural vegetation',
+  'hillside',
+  'rocks',
+];
+
+/**
+ * The values offered for what the ground is instead: the starting list, then
+ * the values typed before.
+ */
+export async function loadGroundValues(): Promise<string[]> {
+  const supabase = placesClient();
+  if (!supabase) return GROUND_VALUES;
+  const { data, error } = await supabase.rpc('correction_ground_values');
+  if (error || !Array.isArray(data)) return GROUND_VALUES;
+  return data as string[];
 }
 
 /**

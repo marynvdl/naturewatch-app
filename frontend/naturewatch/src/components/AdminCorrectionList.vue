@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useId,
+  watch,
+} from 'vue';
 import CorrectionPhotosField from '@/components/CorrectionPhotosField.vue';
 import {
   SegmentedControl,
@@ -8,6 +16,7 @@ import {
 import { catalog } from '@/catalog';
 import {
   CORRECTION_PHOTO_MAX,
+  editCorrectionShape,
   loadCorrections,
   photoUrls,
   removeCorrectionPhotoObjects,
@@ -80,10 +89,13 @@ function actionText(item: StoredCorrection): string {
   const block = catalog.layers.find(
     layer => layer.id === item.layerId
   )?.corrections;
-  const value = valueText(block, item.value);
-  return value
-    ? `${ACTION_LABELS[item.action]} · ${value}`
-    : ACTION_LABELS[item.action];
+  return [
+    ACTION_LABELS[item.action],
+    valueText(block, item.value),
+    item.groundInstead ? `Instead: ${item.groundInstead}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /**
@@ -113,6 +125,31 @@ async function reload() {
   state.value = 'ok';
   const fresh = items.value.find(item => item.id === chosenId.value);
   if (fresh) corrections.chosen = fresh;
+  else if (corrections.chosen?.status === status.value) {
+    // Chosen on the map, but further down the list than is read.
+    items.value = [corrections.chosen, ...items.value];
+  }
+}
+
+/**
+ * Show a correction chosen on the map: switch to its status, and scroll to it.
+ * @param id - The chosen correction.
+ */
+async function follow(id: string | null) {
+  const chosen = corrections.chosen;
+  if (!id || !chosen) return;
+  if (chosen.status !== status.value) {
+    status.value = chosen.status;
+    items.value = [];
+    state.value = 'loading';
+    await reload();
+  } else if (!items.value.some(item => item.id === id)) {
+    items.value = [chosen, ...items.value];
+  }
+  await nextTick();
+  document
+    .querySelector(`[data-correction-id="${id}"]`)
+    ?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
 }
 
 /** Add the next page. */
@@ -171,10 +208,52 @@ watch(
   { immediate: true }
 );
 
-/** The review note follows the chosen correction. */
-watch(chosenId, () => {
+/** The review note follows the chosen correction, and the list follows the map. */
+watch(chosenId, id => {
   reviewNote.value = corrections.chosen?.reviewNote ?? '';
+  void follow(id);
 });
+
+/** Whether Edit shape is open on the chosen correction. */
+const editingShape = computed(() => corrections.shapeEdit !== null);
+
+/** Open the chosen correction's shape in the map's draw tool. */
+function editShape() {
+  const chosen = corrections.chosen;
+  if (!chosen || busy.value) return;
+  error.value = '';
+  corrections.shapeEdit = chosen.geometry;
+}
+
+/** Close Edit shape, leaving the shape as it was. */
+function cancelShape() {
+  corrections.shapeEdit = null;
+}
+
+/** Store the edited shape. The correction goes back to submitted. */
+async function saveShape() {
+  const chosen = corrections.chosen;
+  const shape = corrections.shapeEdited;
+  if (!chosen || !shape || busy.value) return;
+  busy.value = true;
+  error.value = '';
+  const failed = await editCorrectionShape(chosen.id, shape);
+  busy.value = false;
+  if (failed) {
+    error.value = failed;
+    return;
+  }
+  corrections.shapeEdit = null;
+  corrections.chosen = {
+    ...chosen,
+    geometry: shape,
+    status: 'submitted',
+    reviewNote: null,
+    reviewedAt: null,
+  };
+  void follow(chosen.id);
+  corrections.changed();
+}
 
 /**
  * Approve or reject the chosen correction, or set it back to submitted.
@@ -255,6 +334,7 @@ watch(
   () => void reload()
 );
 onBeforeUnmount(() => {
+  corrections.shapeEdit = null;
   corrections.chosen = null;
 });
 </script>
@@ -348,7 +428,37 @@ onBeforeUnmount(() => {
             <p v-if="error" class="correction-error" role="alert">
               {{ error }}
             </p>
-            <div class="correction-actions">
+            <div v-if="editingShape" class="correction-actions">
+              <p class="correction-line">
+                Drag the corners on the map. A saved shape goes back to
+                Submitted.
+              </p>
+              <button
+                type="button"
+                class="map-control"
+                :disabled="busy"
+                @click="saveShape"
+              >
+                Save shape
+              </button>
+              <button
+                type="button"
+                class="map-control"
+                :disabled="busy"
+                @click="cancelShape"
+              >
+                Cancel
+              </button>
+            </div>
+            <div v-else class="correction-actions">
+              <button
+                type="button"
+                class="map-control"
+                :disabled="busy"
+                @click="editShape"
+              >
+                Edit shape
+              </button>
               <template v-if="item.status === 'submitted'">
                 <button
                   type="button"

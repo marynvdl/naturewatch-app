@@ -161,7 +161,7 @@ The map button is Mines. Catalog layer id `mines`.
 
 **Card.** From zoom 10, a click on or within a few pixels of a footprint shows its kind, first year (or "Not dated"), the names, operators and resources its footprints record, the mine's merged area in km², and its sources.
 
-**Corrections.** A correction on Mines names the kind it is about, mine, quarry, mine waste, ash dump or landfill, on Remove here and on Add here. The years of an added mine say when it was there.
+**Corrections.** A correction on Mines names the kind it adds, mine, quarry, mine waste, ash dump or landfill, on Add here. Remove here names no kind. The years of an added mine say when it was there.
 
 ## Oil and gas
 

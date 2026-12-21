@@ -25,6 +25,7 @@ import type { CatalogFeatures } from '@/catalog/types';
 import type MapLayer from '@/interfaces/MapLayerInterface';
 import type { DamTarget } from '@/corrections/damEdits';
 import useDamEditsStore from '@/store/DamEditsStore';
+import { correctionAt } from '@/corrections/outlines';
 
 /** An open feature card, at a point on the map in pixels. */
 export interface OpenFeatureCard extends FeatureCardContent {
@@ -136,6 +137,11 @@ export function useFeatureCard(readMap: () => mapboxgl.Map | null) {
     const map = readMap();
     // A click while measuring or editing places a point. It opens no card.
     if (!map || measureStore.busy) return;
+    // Inside a correction, while the Corrections list is open, the click is the correction's.
+    if (correctionAt(map, point)) {
+      close();
+      return;
+    }
     const hit = featureAt(map, point);
     const found = hit
       ? cardFeature(
