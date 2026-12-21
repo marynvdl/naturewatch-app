@@ -42,6 +42,19 @@ describe('layer catalog', () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
 
+  it('sets a raster toggle only on a raster layer that also has features', () => {
+    catalog.layers
+      .filter(layer => layer.tiles.rasterToggle)
+      .forEach(layer => {
+        expect(layer.tiles.type, layer.id).toBe('raster');
+        expect(layer.tiles.url, layer.id).toBeTruthy();
+        expect(layer.tiles.features?.length, layer.id).toBeGreaterThan(0);
+      });
+    expect(
+      catalog.layers.filter(layer => layer.tiles.rasterToggle).map(l => l.id)
+    ).toEqual(['energy']);
+  });
+
   it('lists years in ascending order', () => {
     catalog.layers.forEach(layer => {
       const sorted = [...layer.years.available].sort((a, b) => a - b);

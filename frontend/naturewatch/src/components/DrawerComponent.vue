@@ -42,6 +42,16 @@ const filterOptions = new Map(
     .map(layer => [layer.title, featureFilterOptions(layer.tiles.features!)])
 );
 
+/** Dot colour of a raster toggle: the raster's own colour on the monochrome basemap. */
+const rasterColor = new Map(
+  catalog.layers
+    .filter(layer => layer.tiles.rasterToggle)
+    .map(layer => [
+      layer.title,
+      layer.tiles.sharePaint?.color ?? layer.display.color ?? '#3a3935',
+    ])
+);
+
 /** Whether a toggle's groups are on. */
 function filterOn(item: MapLayer, ids: string[]): boolean {
   return !ids.some(id => item.feature_groups_off?.includes(id));
@@ -166,6 +176,12 @@ function handleButtonClick(title: string) {
   toggleTimelineVisibility(visibleMapLayers.value.length > 0);
 }
 
+/** Turn every layer off, and the timeline with them. */
+function hideAll() {
+  mapLayerStore.hideAllLayers();
+  toggleTimelineVisibility(false);
+}
+
 /**
  * Years the catalog lists for a layer.
  * A continuous run is written as a span.
@@ -278,6 +294,26 @@ function onOpacity(title: string, value: unknown) {
                     <p class="nw:text-xs nw:text-muted-foreground">Kinds</p>
                     <div class="kind-filter">
                       <button
+                        v-if="item.raster_toggle"
+                        type="button"
+                        class="kind-toggle map-control"
+                        :class="{ 'is-on': !item.raster_off }"
+                        :aria-pressed="!item.raster_off"
+                        @click="
+                          mapLayerStore.setRasterShown(
+                            item.title,
+                            Boolean(item.raster_off)
+                          )
+                        "
+                      >
+                        <span
+                          class="kind-dot"
+                          :style="{ background: rasterColor.get(item.title) }"
+                          aria-hidden="true"
+                        />
+                        {{ item.raster_toggle }}
+                      </button>
+                      <button
                         v-for="option in filterOptions.get(item.title)"
                         :key="option.color"
                         type="button"
@@ -332,6 +368,14 @@ function onOpacity(title: string, value: unknown) {
           </template>
         </template>
       </div>
+      <button
+        v-if="visibleMapLayers.length > 0"
+        type="button"
+        class="hide-all map-control"
+        @click="hideAll"
+      >
+        Turn all off
+      </button>
     </div>
   </div>
 </template>
@@ -341,6 +385,14 @@ function onOpacity(title: string, value: unknown) {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.hide-all {
+  align-self: flex-start;
+  height: 28px;
+  margin-top: 8px;
+  padding: 0 10px;
+  font-size: 12px;
 }
 
 .kind-toggle {

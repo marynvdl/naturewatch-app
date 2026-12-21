@@ -63,9 +63,28 @@ const useMapLayerStore = defineStore('mapLayer', () => {
     layer.feature_groups_off = on ? off : [...off, ...ids];
   }
 
+  /**
+   * Show or hide a layer's raster, keeping its features.
+   * @param title - The title of the layer
+   * @param on - Whether to show it
+   */
+  function setRasterShown(title: string, on: boolean): void {
+    const layer = MapLayers.value.find(entry => entry.title === title);
+    if (layer) layer.raster_off = !on;
+  }
+
+  /** Turn every layer off. Opacity and Kinds stay as they are. */
+  function hideAllLayers(): void {
+    MapLayers.value.forEach(layer => {
+      layer.visible = false;
+    });
+  }
+
   return {
     MapLayers,
+    hideAllLayers,
     setFeatureGroups,
+    setRasterShown,
     getVisibleLayers,
     getLayerOpacity,
     toggleLayerVisibility,
