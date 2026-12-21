@@ -14,7 +14,7 @@ Repository: naturewatch-app. Branch `feat/task-08-restricted-photo-licences` fro
 
 From the code, on 21 December 2026:
 
-- **Licences** are rows of `licences` (`id`, `title`, `url`, `requires_attribution`, `share_alike`, `allows_commercial`), in [design.md §4.3](../database/design.md#43-sources-and-licences). Photographs may use CC0, public domain, CC BY and CC BY-SA (`IMAGE_LICENCES` in `src/places/commons.ts`). The Upload choice in the Photos tab lists them with `loadImageLicences()`.
+- **Licences** are rows of `licences` (`id`, `title`, `url`, `requires_attribution`, `share_alike`, `allows_commercial`), in [design.md §4.3](../../database/design.md#43-sources-and-licences). Photographs may use CC0, public domain, CC BY and CC BY-SA (`IMAGE_LICENCES` in `src/places/commons.ts`). The Upload choice in the Photos tab lists them with `loadImageLicences()`.
 - **An upload** is stored by `add_place_image(place_id, image)` (`20261124100000_place_images.sql`) with source `sooty-earth-contributors`, a creator and a licence, and no `source_url`. A Commons file is stored with source `wikimedia-commons` and its file page as `source_url`. `add_place_image` checks that the source and the licence exist.
 - **Credits.** The profile's photograph and the full-screen gallery (`PlacePhotos.vue`, `PlacePhotoGallery.vue`) read "Photo: creator · source · licence", with the source and licence linked when they have a URL. The source of an upload reads "Sooty Earth contributors".
 - **Borrowing.** A place's Photos tab offers the photographs of its recognitions (**From recognitions**), and a recognition those of its conservation areas (**From conservation areas**), through `loadBorrowedImages()`. **Use here** links one with `link_place_image()`.
