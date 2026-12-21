@@ -1092,6 +1092,7 @@ watch(
                 :name="place.name"
                 :iso3="place.iso3"
                 :area-km2="place.area_km2"
+                :designation="place.designation"
                 :place-type-id="
                   place.place_type_id ?? listedTypes[0] ?? PLACE_TYPE
                 "
