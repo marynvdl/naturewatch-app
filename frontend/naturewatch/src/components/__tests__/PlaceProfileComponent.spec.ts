@@ -1651,6 +1651,64 @@ describe('Place profile', () => {
       wrapper.unmount();
     });
 
+    it('asks a restricted upload for its source page', async () => {
+      vi.mocked(loadImageLicences).mockResolvedValue({
+        status: 'ok',
+        licences: [
+          { id: 'cc-by-4.0', title: 'Creative Commons Attribution 4.0' },
+          { id: 'used-with-permission', title: 'Used with permission' },
+        ],
+      });
+      vi.mocked(uploadPlaceImage).mockResolvedValue({
+        status: 'ok',
+        storagePath: `uploads/${'cd'.repeat(32)}.jpg`,
+        sha256: 'cd'.repeat(32),
+        width: 1600,
+        height: 1200,
+      });
+      URL.createObjectURL = vi.fn(() => 'blob:preview');
+      URL.revokeObjectURL = vi.fn();
+      const wrapper = await openPhotos(true);
+      await wrapper.get('.photos-open').trigger('click');
+      await flushPromises();
+      const body = new DOMWrapper(document.body);
+      [...document.body.querySelectorAll('button')]
+        .find(button => button.textContent?.trim() === 'Upload')!
+        .click();
+      await flushPromises();
+      const input = body.get<HTMLInputElement>('#photo-file');
+      const file = new File(['x'], 'lodge.jpg', { type: 'image/jpeg' });
+      Object.defineProperty(input.element, 'files', { value: [file] });
+      await input.trigger('change');
+      await body.get('#photo-creator').setValue('A. Lodge');
+      await body.get('#photo-alt').setValue('A lion at the lodge');
+      const addButton = () => body.get('.edit-form button[type="submit"]');
+      expect(
+        body
+          .get('#photo-licence')
+          .findAll('option')
+          .map(option => option.text())
+      ).toContain('Used with permission');
+      await body.get('#photo-licence').setValue('used-with-permission');
+      expect(body.text()).toContain('This licence needs the page');
+      expect(addButton().attributes('disabled')).toBeDefined();
+      await body.get('#photo-source').setValue('example.org/lion');
+      expect(addButton().attributes('disabled')).toBeDefined();
+      await body.get('#photo-source').setValue(' https://example.org/lion ');
+      expect(addButton().attributes('disabled')).toBeUndefined();
+      await body.get('.edit-form').trigger('submit');
+      await flushPromises();
+      expect(addPlaceImage).toHaveBeenCalledWith(
+        placeId,
+        expect.objectContaining({
+          source_id: 'sooty-earth-contributors',
+          licence_id: 'used-with-permission',
+          source_url: 'https://example.org/lion',
+        })
+      );
+      wrapper.unmount();
+    });
+
     it('refuses a file that is not a photograph', async () => {
       URL.createObjectURL = vi.fn(() => 'blob:preview');
       const wrapper = await openPhotos(true);

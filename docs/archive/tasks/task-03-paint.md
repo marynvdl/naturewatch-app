@@ -1,6 +1,6 @@
 # Task 03 — Paint
 
-Parcel: [Backlog Bits](../../parcels/backlog-bits.md).
+Parcel: [Backlog Bits](../parcels/backlog-bits.md).
 
 Repository: naturewatch-app. Branch `feat/task-03-paint` from `develop`, and open one pull request into `develop`. Task 02 merged in #549.
 

@@ -1,6 +1,6 @@
 # Task 07 — Related tab and cards
 
-Parcel: [Backlog Bits](../../parcels/backlog-bits.md).
+Parcel: [Backlog Bits](../parcels/backlog-bits.md).
 
 Repository: naturewatch-app. Branch `feat/task-07-related-tab-and-cards` from `develop`, and open one pull request into `develop`. Task 06 merged in #553.
 

@@ -1,6 +1,6 @@
 # Task 06 — Corrections
 
-Parcel: [Backlog Bits](../../parcels/backlog-bits.md).
+Parcel: [Backlog Bits](../parcels/backlog-bits.md).
 
 Repository: naturewatch-app. Branch `feat/task-06-corrections` from `develop`, and open one pull request into `develop`. Task 05 merged in #552.
 

@@ -243,7 +243,9 @@ where b.is_current
 
 *In place* for `licences`, `sources`, and `source_releases` since task 03 (`20261111100000_sources.sql`). The provenance columns come with the tables that carry them, in later tasks. Molding Places task 04 (`20261124100000_place_images.sql`) added the photograph licences, `cc0-1.0`, `public-domain`, and `cc-by` and `cc-by-sa` in versions 2.0, 2.5, 3.0, and 4.0, and the sources `wikimedia-commons` (`platform`) and `sooty-earth-contributors` (`contributors`). Ecoregions task 01 added the source `resolve-ecoregions` (`dataset`, licence `cc-by-4.0`) and its release `2017`.
 
-**`licences`**: `id` text PK (e.g. `cc-by-4.0`), `title`, `url`, `requires_attribution`, `share_alike`, `allows_commercial`.
+**`licences`**: `id` text PK (e.g. `cc-by-4.0`), `title`, `url` (null when the licence has no public text), `requires_attribution`, `share_alike`, `allows_commercial`, `allows_reuse` (default true).
+
+Since Backlog Bits task 08 (`20261222100000_restricted_photo_licences.sql`), two photograph licences have `allows_reuse` false and no URL: `used-with-permission`, where the rights holder allowed Nature Watch to show the photograph, and `all-rights-reserved`, shown with credit and no permission beyond that. Only an upload (`sooty-earth-contributors`) with an `http` or `https` `source_url`, its source page, can carry one: `add_place_image()` refuses anything else.
 
 **`sources`** — anything a record can come from.
 
@@ -483,6 +485,8 @@ Supabase Auth does all sign-in. There are no password, session, or identity tabl
 | `caption`, `alt_text` | text | |
 | `is_primary` | boolean | Unique per place where true. CHECK: only when `approved`. |
 | `gallery_position` | integer, null | |
+
+**Where a restricted photograph is shown.** A photograph whose licence has `allows_reuse` false is shown only on the profiles of the places it was added to, in the Nature Watch app, with its creator, its source page and the licence title. The trigger `place_images_restricted` refuses to link it to a second place, whoever adds the link: an admin, **Use here**, or a suggestion pipeline. The app does not offer it in **From recognitions** or **From conservation areas**. It is never put in an export, a download or an API meant for reuse. A future export of photographs must leave these out.
 
 `species_images` will have the same shape.
 

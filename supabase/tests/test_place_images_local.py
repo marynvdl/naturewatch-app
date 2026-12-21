@@ -292,6 +292,70 @@ class PlaceImagesLocalTest(unittest.TestCase):
                   "status": "approved"}
         )
 
+    def test_restricted_licences_do_not_allow_reuse(self):
+        rows = self.call(
+            "select id, title, url, allows_reuse, requires_attribution from public.licences "
+            "where id in ('used-with-permission', 'all-rights-reserved') order by id",
+            (),
+            None,
+        )
+        self.assertEqual(
+            rows,
+            [
+                {"id": "all-rights-reserved", "title": "All rights reserved", "url": None,
+                 "allows_reuse": False, "requires_attribution": True},
+                {"id": "used-with-permission", "title": "Used with permission", "url": None,
+                 "allows_reuse": False, "requires_attribution": True},
+            ],
+        )
+
+    def test_a_restricted_upload_needs_its_source_page(self):
+        restricted = {"licence_id": "used-with-permission"}
+        self.raises(self.errors.InvalidParameterValue, self.add, self.park, upload(**restricted))
+        self.raises(
+            self.errors.InvalidParameterValue,
+            self.add,
+            self.park,
+            upload(source_url="example.org/photo", **restricted),
+        )
+        self.raises(
+            self.errors.InvalidParameterValue,
+            self.add,
+            self.park,
+            commons(licence_id="all-rights-reserved"),
+        )
+        row = self.add(
+            self.park, upload(source_url="https://example.org/gallery/1", **restricted)
+        )
+        self.assertEqual(row["status"], "approved")
+
+    def test_a_restricted_photograph_stays_on_its_place(self):
+        image = self.add(
+            self.park,
+            upload(licence_id="all-rights-reserved", source_url="https://example.org/a"),
+        )["image_id"]
+        self.raises(
+            self.errors.InvalidParameterValue,
+            self.call,
+            "select status from public.link_place_image(%s, %s)",
+            (self.other, image),
+        )
+        # A suggestion, inserted by a pipeline as the owner, is refused too
+        self.raises(
+            self.errors.InvalidParameterValue,
+            self.conn.execute,
+            "insert into public.place_images (place_id, image_id, status) "
+            "values (%s, %s, 'suggested')",
+            (self.other, image),
+        )
+        # The same file uploaded again for another place is refused too
+        self.raises(
+            self.errors.InvalidParameterValue,
+            self.add,
+            self.other,
+            upload(licence_id="cc-by-4.0"),
+        )
+
     def test_adding_over_a_hidden_link_approves_it(self):
         stored = [self.add(self.other, commons(name))["image_id"]
                   for name in ("Zqx a.jpg", "Zqx b.jpg", "Zqx c.jpg")]

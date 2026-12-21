@@ -1,6 +1,6 @@
 # Task 01 — Start view and motion
 
-Parcel: [Backlog Bits](../../parcels/backlog-bits.md).
+Parcel: [Backlog Bits](../parcels/backlog-bits.md).
 
 Repository: naturewatch-app. Branch `feat/task-01-start-view-and-motion` from `develop`, and open one pull request into `develop`. The parcel merged in #547.
 

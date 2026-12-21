@@ -1,6 +1,6 @@
 # Task 05 — Layer controls
 
-Parcel: [Backlog Bits](../../parcels/backlog-bits.md).
+Parcel: [Backlog Bits](../parcels/backlog-bits.md).
 
 Repository: naturewatch-app. Branch `feat/task-05-layer-controls` from `develop`, and open one pull request into `develop`. Task 04 merged in #551.
 
