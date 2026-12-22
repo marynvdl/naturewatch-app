@@ -1,6 +1,6 @@
 # Task 06 — Stats on the place profile
 
-Parcel: [Stats Ledger](../parcels/stats-ledger.md).
+Parcel: [Stats Ledger](../../parcels/stats-ledger.md).
 
 Repository: naturewatch-app. Branch `feat/task-06-stats-on-place-profile` from `develop`, and open one pull request into `develop`. Task 05 merged in #561.
 

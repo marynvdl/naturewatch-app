@@ -51,7 +51,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* After approval, write the tally COGs for every column on Batch. Check the pilot against the sprouts before the full run. Record the run cost.
 - [x] [Task 05 — Covers and the first ledger run](../archive/tasks/task-05-ledger-run.md) — both repos
   - *Goal:* An app migration registers the stats, sprouts, and method, and adds `stat_run_issues`. The analysis job writes covers and the reverse index for every eligible boundary under the cap, then the `place_stats` rows and selections in one run. Run on the hosted database and Batch after approval, and record the cost.
-- [ ] [Task 06 — Stats on the place profile](../tasks/task-06-stats-on-place-profile.md) — naturewatch-app
+- [x] [Task 06 — Stats on the place profile](../archive/tasks/task-06-stats-on-place-profile.md) — naturewatch-app
   - *Goal:* The Landscape tab of the place profile shows every ledger stat from `place_stats_preferred`: area and share for each pressure with its kinds, a chart for each type with years, sparklines, and one list of sources. Update `docs/user/` and `docs/blueprint.md`. Run the tests and a browser check.
 - [ ] Task 07 — Dominant pressure — naturewatch-analysis, with an app migration
   - *Goal:* On sample windows, build the dominant-pressure sprout for 2015–2025 in the order of the Design, and check it against the sprouts. Write the expected cost and stop for approval. Then build it, tally it and count it as a ledger column on Batch, register its stats, load it, and record the cost.
