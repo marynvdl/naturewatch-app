@@ -33,7 +33,7 @@
     "type-check": "vue-tsc --noEmit -p tsconfig.vitest.json --composite false"
   },
   "dependencies": {
-    "@lucide/vue": "^1.87.0",
+    "@lucide/vue": "^1.94.0",
     "@mapbox/mapbox-gl-draw": "^1.5.2",
     "@supabase/supabase-js": "^2.120.0",
     "@turf/turf": "^7.5.1",
