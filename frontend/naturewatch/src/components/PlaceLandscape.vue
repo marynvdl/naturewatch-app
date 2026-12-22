@@ -1,0 +1,268 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import PlaceSparkline from '@/components/PlaceSparkline.vue';
+import PlaceStatsChart from '@/components/PlaceStatsChart.vue';
+import { timelineRange } from '@/catalog';
+import useTimelineStore from '@/store/TimelineStore';
+import { STATS_NOT_CALCULATED } from '@/places/display';
+import {
+  buildPlaceStats,
+  formatShare,
+  formatStatKm2,
+  isNothing,
+  loadPlaceStats,
+  statCredits,
+  statMethods,
+  type PlaceStatRow,
+  type StatSprout,
+} from '@/places/stats';
+
+const props = defineProps<{
+  placeId: string;
+  /** The place's area, the share's whole where a layer has no valid area. */
+  areaKm2: number | null;
+}>();
+
+const timeline = useTimelineStore();
+
+const status = ref<'loading' | 'ok' | 'unconfigured' | 'error'>('loading');
+const rows = ref<PlaceStatRow[]>([]);
+const sprouts = ref<StatSprout[]>([]);
+
+/** Read the place's stats. A later place's read wins. */
+async function load(id: string) {
+  status.value = 'loading';
+  rows.value = [];
+  sprouts.value = [];
+  const result = await loadPlaceStats(id);
+  if (id !== props.placeId) return;
+  status.value = result.status;
+  if (result.status !== 'ok') return;
+  rows.value = result.rows;
+  sprouts.value = result.sprouts;
+}
+
+watch(() => props.placeId, load, { immediate: true });
+
+const stats = computed(() =>
+  buildPlaceStats(
+    rows.value,
+    props.areaKm2,
+    timeline.activeYear,
+    timelineRange.max
+  )
+);
+const credits = computed(() => statCredits(sprouts.value));
+const methods = computed(() => statMethods(rows.value));
+/** Tree loss carries its publisher's caveat in the sources. */
+const hasTreeLoss = computed(() =>
+  rows.value.some(row => row.statId === 'tree_loss_area')
+);
+/** The map's colour for a theme with a sparkline. */
+const colourOf = (themeId: string) =>
+  stats.value?.charts.find(chart => chart.id === themeId)?.colour ??
+  'var(--foreground)';
+</script>
+
+<template>
+  <div class="landscape">
+    <p v-if="status === 'loading'" class="landscape-note">Loading the stats.</p>
+    <p v-else-if="status === 'unconfigured'" class="landscape-note">
+      The place store is not configured.
+    </p>
+    <p v-else-if="status === 'error'" class="landscape-note">
+      The stats could not be loaded.
+    </p>
+    <p v-else-if="!stats" class="landscape-note">{{ STATS_NOT_CALCULATED }}</p>
+
+    <template v-else>
+      <PlaceStatsChart
+        v-if="stats.charts.length"
+        :charts="stats.charts"
+        :mark-year="timeline.activeYear"
+      />
+
+      <section
+        v-for="section in stats.sections"
+        :key="section.id"
+        class="landscape-section"
+        :aria-label="section.label"
+      >
+        <p class="map-section">{{ section.label }}</p>
+        <dl class="landscape-rows">
+          <div
+            v-for="theme in section.themes"
+            :key="theme.id"
+            class="landscape-theme"
+          >
+            <div class="landscape-row">
+              <dt>{{ theme.label }}</dt>
+              <PlaceSparkline
+                v-if="
+                  theme.series && theme.series.length > 1 && !isNothing(theme)
+                "
+                :years="theme.series"
+                :mark-year="theme.year"
+                :colour="colourOf(theme.id)"
+              />
+              <dd v-if="isNothing(theme)" class="landscape-none">
+                None mapped
+              </dd>
+              <dd v-else>
+                {{ formatStatKm2(theme.km2) }} km²
+                <span v-if="theme.share !== null" class="landscape-share">
+                  {{ formatShare(theme.share) }}%
+                </span>
+              </dd>
+            </div>
+            <div
+              v-for="kind in theme.kinds"
+              :key="kind.id"
+              class="landscape-row landscape-kind"
+            >
+              <dt>{{ kind.label }}</dt>
+              <dd>{{ formatStatKm2(kind.km2) }} km²</dd>
+            </div>
+          </div>
+        </dl>
+      </section>
+
+      <p class="landscape-note">
+        Lines and points are counted as the ground of the map’s 28 m pixels they
+        cross, not as a length or a number of sites. A share is of the place’s
+        area, or of the ground the layer covers for cropland and built.
+      </p>
+
+      <section class="landscape-sources" aria-label="Sources">
+        <p class="map-section">Sources</p>
+        <ul>
+          <li v-for="credit in credits" :key="credit.title">
+            {{ credit.title }}
+            <template v-if="credit.sources.length">
+              —
+              <template
+                v-for="(source, index) in credit.sources"
+                :key="source.title"
+              >
+                {{ index ? ', ' : '' }}
+                <a
+                  v-if="source.url"
+                  :href="source.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {{ source.title }}
+                </a>
+                <template v-else>{{ source.title }}</template>
+              </template>
+            </template>
+          </li>
+          <li v-if="hasTreeLoss">
+            Tree loss is the loss Hansen et al. map, not an area estimate.
+          </li>
+          <li v-for="method in methods" :key="method.id">
+            Method {{ method.id }}. {{ method.text }}
+          </li>
+        </ul>
+      </section>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.landscape {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.landscape-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.landscape-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.landscape-section > .map-section,
+.landscape-sources > .map-section {
+  margin: 0;
+}
+
+.landscape-rows {
+  margin: 0;
+}
+
+.landscape-theme + .landscape-theme {
+  border-top: 1px solid var(--border);
+}
+
+.landscape-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+.landscape-row dt {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--foreground);
+}
+
+.landscape-row dd {
+  margin: 0;
+  text-align: right;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.landscape-share {
+  display: inline-block;
+  min-width: 52px;
+  color: var(--muted-foreground);
+}
+
+.landscape-kind {
+  padding: 2px 0 2px 12px;
+  font-size: 12px;
+}
+
+.landscape-kind dt,
+.landscape-kind dd,
+.landscape-none {
+  color: var(--muted-foreground) !important;
+}
+
+.landscape-kind dd {
+  padding-right: 56px;
+}
+
+.landscape-kind:last-child {
+  padding-bottom: 6px;
+}
+
+.landscape-sources ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.landscape-sources a {
+  color: inherit;
+  text-decoration: underline;
+}
+</style>

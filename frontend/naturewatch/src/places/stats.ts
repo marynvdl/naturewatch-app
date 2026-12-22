@@ -1,0 +1,569 @@
+import { placesClient } from '@/places/api';
+
+/** One stored stat of a place, from `place_stats_preferred`. */
+export interface PlaceStatRow {
+  statId: string;
+  /** The year of `period_start`. */
+  year: number;
+  /** km², or percent for `crops_percent`. */
+  value: number;
+  sproutId: string;
+  methodId: string;
+}
+
+/** A sprout the place's stats were counted from, with its sources. */
+export interface StatSprout {
+  id: string;
+  title: string;
+  sources: { title: string; publisher: string | null; url: string | null }[];
+}
+
+export type PlaceStatsResult =
+  | { status: 'ok'; rows: PlaceStatRow[]; sprouts: StatSprout[] }
+  | { status: 'unconfigured' | 'error' };
+
+/**
+ * Every selected stat of a place, and the sprouts they were counted from.
+ * @param placeId - `places.id`.
+ * @returns The rows and the sprouts, or why they could not be read.
+ */
+export async function loadPlaceStats(
+  placeId: string
+): Promise<PlaceStatsResult> {
+  const supabase = placesClient();
+  if (!supabase) return { status: 'unconfigured' };
+  const { data, error } = await supabase
+    .from('place_stats_preferred')
+    .select('stat_id, period_start, value, sprout_id, stat_method_id')
+    .eq('place_id', placeId);
+  if (error) return { status: 'error' };
+  const rows = (
+    (data ?? []) as {
+      stat_id: string;
+      period_start: string;
+      value: number;
+      sprout_id: string;
+      stat_method_id: string;
+    }[]
+  ).map(row => ({
+    statId: row.stat_id,
+    year: Number(row.period_start.slice(0, 4)),
+    value: Number(row.value),
+    sproutId: row.sprout_id,
+    methodId: row.stat_method_id,
+  }));
+  const ids = [...new Set(rows.map(row => row.sproutId))];
+  if (!ids.length) return { status: 'ok', rows, sprouts: [] };
+  const { data: sproutData, error: sproutError } = await supabase
+    .from('sprouts')
+    .select('id, title, sprout_sources(sources(title, publisher, url))')
+    .in('id', ids);
+  if (sproutError) return { status: 'error' };
+  const sprouts = (
+    (sproutData ?? []) as unknown as {
+      id: string;
+      title: string;
+      sprout_sources: {
+        sources: {
+          title: string;
+          publisher: string | null;
+          url: string | null;
+        } | null;
+      }[];
+    }[]
+  ).map(sprout => ({
+    id: sprout.id,
+    title: sprout.title,
+    sources: (sprout.sprout_sources ?? [])
+      .map(link => link.sources)
+      .filter((source): source is NonNullable<typeof source> => !!source),
+  }));
+  return { status: 'ok', rows, sprouts };
+}
+
+/** A kind of a theme, such as tracks of roads. */
+export interface StatKind {
+  id: string;
+  label: string;
+  km2: number;
+}
+
+/** One year of a series. A year with no value takes the year before it. */
+export interface StatYear {
+  year: number;
+  km2: number;
+  /** Percent of the place, when known. */
+  share: number | null;
+  /** The year the value comes from, when it is not this year. */
+  carriedFrom: number | null;
+}
+
+/** One row of the Landscape tab: a theme's total, share, kinds and years. */
+export interface StatTheme {
+  id: string;
+  label: string;
+  km2: number;
+  /** Percent of the place, when known. */
+  share: number | null;
+  /** The kinds that are not 0, in a fixed order. */
+  kinds: StatKind[];
+  /** km² by year, for a sparkline, when the theme has more than one year. */
+  series: StatYear[] | null;
+  /** The year the row's figure is for, marked on the sparkline. */
+  year: number | null;
+}
+
+/** The themes under one of the map's Pressures buttons. */
+export interface StatSection {
+  /** The catalog layer id. */
+  id: string;
+  label: string;
+  themes: StatTheme[];
+}
+
+/** A type with years, for the chart's buttons. */
+export interface StatChart {
+  id: string;
+  label: string;
+  /** The map's colour for the layer. */
+  colour: string;
+  years: StatYear[];
+}
+
+/** The Landscape tab of one place. */
+export interface PlaceStats {
+  sections: StatSection[];
+  charts: StatChart[];
+}
+
+/** A value below this, in km², counts as 0: a pixel is about 0.0008 km². */
+const NOTHING_KM2 = 1e-6;
+
+/** The years tree loss is stored for. */
+const TREE_LOSS_YEARS = { first: 2001, last: 2025 };
+
+interface ThemeSpec {
+  id: string;
+  label: string;
+  /** A theme with one stat. */
+  stat?: string;
+  /** A theme summed from its kinds, `<id>_<kind>_area`. */
+  kinds?: [string, string][];
+}
+
+/** The map's Pressures buttons, in order, and the ledger themes under each. */
+const SECTIONS: { id: string; label: string; themes: ThemeSpec[] }[] = [
+  {
+    id: 'built',
+    label: 'Built',
+    themes: [{ id: 'built', label: 'Built', stat: 'built_area' }],
+  },
+  {
+    id: 'treeloss',
+    label: 'Treeloss',
+    themes: [{ id: 'tree_loss', label: 'Tree loss', stat: 'tree_loss_area' }],
+  },
+  {
+    id: 'mines',
+    label: 'Mines',
+    themes: [{ id: 'mines', label: 'Mines', stat: 'mines_area' }],
+  },
+  {
+    id: 'cropland',
+    label: 'Crops',
+    themes: [{ id: 'crops', label: 'Cropland', stat: 'crops_area' }],
+  },
+  {
+    id: 'roads',
+    label: 'Transport',
+    themes: [
+      {
+        id: 'roads',
+        label: 'Roads',
+        kinds: [
+          ['major', 'Major roads'],
+          ['main', 'Main roads'],
+          ['minor', 'Minor roads'],
+          ['track', 'Tracks'],
+        ],
+      },
+      {
+        id: 'railways',
+        label: 'Railways',
+        kinds: [
+          ['working', 'Working'],
+          ['disused', 'Disused'],
+          ['abandoned', 'Abandoned'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'energy',
+    label: 'Energy',
+    themes: [
+      {
+        id: 'power_lines',
+        label: 'Power lines',
+        kinds: [
+          ['extra_high', 'Extra-high voltage'],
+          ['transmission', 'Transmission'],
+          ['sub_transmission', 'Sub-transmission'],
+          ['distribution', 'Distribution'],
+        ],
+      },
+      {
+        id: 'power_sites',
+        label: 'Power sites',
+        kinds: [
+          ['coal', 'Coal'],
+          ['fossil', 'Oil and gas'],
+          ['nuclear', 'Nuclear'],
+          ['bio_waste', 'Bioenergy and waste'],
+          ['hydro', 'Hydro'],
+          ['wind', 'Wind'],
+          ['solar', 'Solar'],
+          ['storage', 'Storage'],
+          ['substation', 'Substations'],
+          ['other', 'Other'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'oil-and-gas',
+    label: 'Oil and gas',
+    themes: [
+      { id: 'pipelines', label: 'Pipelines', stat: 'pipelines_area' },
+      {
+        id: 'oil_gas_sites',
+        label: 'Oil and gas sites',
+        kinds: [
+          ['well', 'Wells'],
+          ['platform', 'Offshore platforms'],
+          ['refinery', 'Refineries'],
+          ['lng', 'LNG terminals'],
+          ['terminal', 'Oil terminals'],
+          ['processing', 'Processing plants'],
+          ['compressor', 'Compressor stations'],
+          ['station', 'Other stations'],
+          ['injection', 'Injection or disposal'],
+          ['tank_battery', 'Tank batteries'],
+          ['flare', 'Flares'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'water',
+    label: 'Dams',
+    themes: [
+      {
+        id: 'dams',
+        label: 'Dams and reservoirs',
+        kinds: [
+          ['reservoir', 'Reservoirs'],
+          ['dam', 'Dams'],
+        ],
+      },
+      {
+        id: 'water_works',
+        label: 'Water works',
+        kinds: [
+          ['canal', 'Canals'],
+          ['weir', 'Weirs'],
+          ['pipeline', 'Water pipelines'],
+          ['wastewater', 'Wastewater ponds'],
+        ],
+      },
+    ],
+  },
+];
+
+/** The map's colours on the monochrome basemap (catalog `cropland` and `treeloss`). */
+const CROPS_COLOUR = '#e59139';
+const TREE_LOSS_COLOUR = '#d487a4';
+
+/**
+ * The values of one stat by year.
+ * @param rows - The place's rows.
+ * @param statId - `stats.id`.
+ * @returns Value by year.
+ */
+function byYear(rows: PlaceStatRow[], statId: string): Map<number, number> {
+  return new Map(
+    rows.filter(row => row.statId === statId).map(row => [row.year, row.value])
+  );
+}
+
+/**
+ * One value a year from `first` to `last`. A year with no value takes the
+ * latest year before it. Years before the first value are left out.
+ */
+export function fillYears(
+  values: Map<number, number>,
+  first: number,
+  last: number,
+  share: (year: number, km2: number) => number | null
+): StatYear[] {
+  const years: StatYear[] = [];
+  let from: number | null = null;
+  for (let year = first; year <= last; year++) {
+    if (values.has(year)) from = year;
+    if (from === null) continue;
+    const km2 = values.get(from) as number;
+    years.push({
+      year,
+      km2,
+      share: share(from, km2),
+      carriedFrom: from === year ? null : from,
+    });
+  }
+  return years;
+}
+
+/**
+ * The Landscape tab of one place.
+ * @param rows - Its rows from `loadPlaceStats()`.
+ * @param areaKm2 - The place's area, the share's whole where a sprout has no valid area.
+ * @param timelineYear - The timeline's year. Cropland shows it, or its last year before it.
+ * @param lastYear - The timeline's last year. Cropland's chart runs to it.
+ * @returns Nothing when the place has no stats.
+ */
+export function buildPlaceStats(
+  rows: PlaceStatRow[],
+  areaKm2: number | null,
+  timelineYear: number,
+  lastYear: number
+): PlaceStats | null {
+  if (!rows.length) return null;
+  const single = (statId: string): number | null =>
+    rows.find(row => row.statId === statId)?.value ?? null;
+  const ofPlace = (km2: number): number | null =>
+    areaKm2 ? (100 * km2) / areaKm2 : null;
+
+  const crops = byYear(rows, 'crops_area');
+  const cropsPercent = byYear(rows, 'crops_percent');
+  const cropYears = [...crops.keys()].sort((a, b) => a - b);
+  const cropSeries = cropYears.length
+    ? fillYears(
+        crops,
+        cropYears[0],
+        Math.max(lastYear, cropYears[cropYears.length - 1]),
+        year => cropsPercent.get(year) ?? null
+      )
+    : [];
+  const loss = byYear(rows, 'tree_loss_area');
+  const lossSeries = loss.size
+    ? fillYears(loss, TREE_LOSS_YEARS.first, TREE_LOSS_YEARS.last, (_, km2) =>
+        ofPlace(km2)
+      )
+    : [];
+
+  const theme = (spec: ThemeSpec): StatTheme | null => {
+    if (spec.id === 'crops') {
+      if (!cropSeries.length) return null;
+      const shown =
+        cropSeries.find(item => item.year === timelineYear) ??
+        cropSeries[cropSeries.length - 1];
+      const from = shown.carriedFrom ?? shown.year;
+      return {
+        id: spec.id,
+        label: `${spec.label}, ${from}`,
+        km2: shown.km2,
+        share: shown.share,
+        kinds: [],
+        series: cropSeries.filter(item => item.carriedFrom === null),
+        year: from,
+      };
+    }
+    if (spec.id === 'tree_loss') {
+      if (!loss.size) return null;
+      const km2 = [...loss.values()].reduce((sum, value) => sum + value, 0);
+      return {
+        id: spec.id,
+        label: `${spec.label}, ${TREE_LOSS_YEARS.first}–${TREE_LOSS_YEARS.last}`,
+        km2,
+        share: ofPlace(km2),
+        kinds: [],
+        series: lossSeries,
+        year: null,
+      };
+    }
+    if (spec.stat) {
+      const km2 = single(spec.stat);
+      if (km2 === null) return null;
+      const valid = spec.id === 'built' ? single('built_valid_area') : null;
+      return {
+        id: spec.id,
+        label: spec.label,
+        km2,
+        share:
+          valid !== null ? (valid > 0 ? (100 * km2) / valid : 0) : ofPlace(km2),
+        kinds: [],
+        series: null,
+        year: null,
+      };
+    }
+    const kinds = (spec.kinds ?? [])
+      .map(([kind, label]) => ({
+        id: kind,
+        label,
+        km2: single(`${spec.id}_${kind}_area`),
+      }))
+      .filter((kind): kind is StatKind => kind.km2 !== null);
+    if (!kinds.length) return null;
+    const km2 = kinds.reduce((sum, kind) => sum + kind.km2, 0);
+    return {
+      id: spec.id,
+      label: spec.label,
+      km2,
+      share: ofPlace(km2),
+      kinds: kinds.filter(kind => kind.km2 >= NOTHING_KM2),
+      series: null,
+      year: null,
+    };
+  };
+
+  const sections = SECTIONS.map(section => ({
+    id: section.id,
+    label: section.label,
+    themes: section.themes
+      .map(theme)
+      .filter((item): item is StatTheme => item !== null),
+  })).filter(section => section.themes.length > 0);
+
+  const charts: StatChart[] = [];
+  const mapped = (years: StatYear[]) =>
+    years.some(item => item.km2 >= NOTHING_KM2);
+  if (mapped(cropSeries))
+    charts.push({
+      id: 'crops',
+      label: 'Crops',
+      colour: CROPS_COLOUR,
+      years: cropSeries,
+    });
+  if (mapped(lossSeries))
+    charts.push({
+      id: 'tree_loss',
+      label: 'Tree loss',
+      colour: TREE_LOSS_COLOUR,
+      years: lossSeries,
+    });
+  return { sections, charts };
+}
+
+/**
+ * Whether a theme has nothing mapped in the place.
+ * @param theme - A row of the tab.
+ * @returns True when its total is 0.
+ */
+export function isNothing(theme: StatTheme): boolean {
+  return theme.km2 < NOTHING_KM2;
+}
+
+/**
+ * Square kilometres for the Landscape tab.
+ * @param km2 - A stored or summed area.
+ * @returns "0", "< 0.01", or two decimal places with thousands separators.
+ */
+export function formatStatKm2(km2: number): string {
+  if (km2 < NOTHING_KM2) return '0';
+  if (km2 < 0.01) return '< 0.01';
+  return km2.toLocaleString('en-GB', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+/**
+ * A share of the place for the Landscape tab.
+ * @param percent - 0 to 100.
+ * @returns "0", "< 0.1", or one decimal place.
+ */
+export function formatShare(percent: number): string {
+  if (percent <= 0) return '0';
+  if (percent < 0.1) return '< 0.1';
+  return percent.toFixed(1);
+}
+
+/** One line of the sources list. */
+export interface StatCredit {
+  /** The sprout's title, with a year range where years share one line. */
+  title: string;
+  sources: StatSprout['sources'];
+}
+
+/**
+ * The sources list: one line a sprout, and one line for sprouts that differ
+ * only by a year at the end of the title, such as cropland 2015–2024.
+ * @param sprouts - From `loadPlaceStats()`.
+ * @returns Lines in a fixed order: by title.
+ */
+export function statCredits(sprouts: StatSprout[]): StatCredit[] {
+  const groups = new Map<
+    string,
+    { stem: string; years: number[]; sources: StatSprout['sources'] }
+  >();
+  for (const sprout of sprouts) {
+    const match = sprout.title.match(/^(.*\S)\s+(\d{4})$/);
+    const stem = match ? match[1] : sprout.title;
+    const key = `${stem}|${sprout.sources.map(source => source.title).join('|')}`;
+    const group = groups.get(key) ?? {
+      stem,
+      years: [],
+      sources: sprout.sources,
+    };
+    if (match) group.years.push(Number(match[2]));
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .map(group => {
+      const years = group.years.sort((a, b) => a - b);
+      const range = !years.length
+        ? ''
+        : years.length === 1
+          ? ` ${years[0]}`
+          : ` ${years[0]}–${years[years.length - 1]}`;
+      return { title: `${group.stem}${range}`, sources: group.sources };
+    })
+    .sort((a, b) => a.title.localeCompare(b.title));
+}
+
+/** The methods in plain words, by `stat_methods.id`. */
+const METHODS: Record<string, string> = {
+  'area-weighted-ledger-v1':
+    'Each figure adds up the area of the layer’s pixels inside the place, on the Earth’s true shape, counting a pixel on the edge by the part inside. Ground the place shares with another place counts in both.',
+  'area-weighted-spheroid-v1':
+    'Each figure adds up the area of the layer’s pixels inside the place, on the Earth’s true shape, counting a pixel on the edge by the part inside.',
+};
+
+/**
+ * The methods the rows name, in plain words.
+ * @param rows - The place's rows.
+ * @returns One line a method, with its id.
+ */
+export function statMethods(
+  rows: PlaceStatRow[]
+): { id: string; text: string }[] {
+  return [...new Set(rows.map(row => row.methodId))]
+    .sort()
+    .map(id => ({ id, text: METHODS[id] ?? '' }));
+}
+
+/**
+ * A place's cropland for one year, for the place page.
+ * @param rows - The place's rows.
+ * @param year - The year.
+ * @returns Area and percent, or null when either is not stored.
+ */
+export function croplandIn(
+  rows: PlaceStatRow[],
+  year: number
+): { km2: number; percent: number } | null {
+  const find = (statId: string) =>
+    rows.find(row => row.statId === statId && row.year === year)?.value;
+  const km2 = find('crops_area');
+  const percent = find('crops_percent');
+  return km2 === undefined || percent === undefined ? null : { km2, percent };
+}

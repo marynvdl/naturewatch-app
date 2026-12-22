@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { loadPilotPlace, type PlaceDetail } from '@/places/api';
+import { croplandIn, loadPlaceStats } from '@/places/stats';
 import {
   formatKm2,
   formatPercent,
@@ -15,16 +16,24 @@ const status = ref<'loading' | 'ok' | 'missing' | 'unconfigured' | 'error'>(
   'loading'
 );
 const place = ref<PlaceDetail | null>(null);
+/** The place's 2024 cropland, when stored. */
+const cropland = ref<{ km2: number; percent: number } | null>(null);
+/** The cropland year this page shows. */
+const CROPLAND_YEAR = 2024;
 
 /** Load the place named in the route. */
 async function load() {
   status.value = 'loading';
   place.value = null;
+  cropland.value = null;
   const id = String(route.params.id);
   const result = await loadPilotPlace(id);
   status.value = result.status;
   if (result.status !== 'ok') return;
   place.value = result.place;
+  const stats = await loadPlaceStats(result.place.id);
+  if (stats.status === 'ok')
+    cropland.value = croplandIn(stats.rows, CROPLAND_YEAR);
   // A merged place opens the place it was merged into, under that place's address.
   if (result.place.id !== id) {
     router.replace({ name: 'Place', params: { id: result.place.id } });
@@ -50,9 +59,9 @@ watch(() => route.params.id, load);
 
     <template v-else-if="place">
       <h1>{{ place.name }}</h1>
-      <p v-if="place.croplandKm2 !== null && place.percent !== null">
-        Cropland: {{ formatKm2(place.croplandKm2) }} km² ({{
-          formatPercent(place.percent)
+      <p v-if="cropland">
+        Cropland: {{ formatKm2(cropland.km2) }} km² ({{
+          formatPercent(cropland.percent)
         }}%)
       </p>
       <p v-else>No cropland figure is stored for this place.</p>

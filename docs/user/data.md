@@ -183,6 +183,20 @@ The map button is Oil and gas. Catalog layer id `oil-and-gas`.
 
 **Corrections.** A correction on Oil and gas names the kind it is about, pipeline, well, flare or facility, on Remove here and on Add here.
 
+## Place stats
+
+The Landscape tab of a place profile shows these. Each place is counted once for every layer below, inside its current boundary, in km². The count adds up the area of the layer's pixels inside the place on the WGS84 spheroid, and a pixel the boundary crosses counts by the part inside. Ground that two places share counts in both. Only places under the boundary vertex cap are counted; the larger ones, mostly ecoregions, say the landscape has not been calculated.
+
+**Layers counted.** GLAD annual cropland for each year 2015–2024, with the approved cropland corrections. Buildings 2023, the cleaned Built layer. Overture release 2026-10-21.0 roads, railways, power lines, power sites, and water works. Dams and reservoirs from Global Dam Watch and Overture. Mines from Tang and Werner 2023, Xu et al. 2026, and Overture, with the approved mines corrections. Pipelines and oil and gas sites from Global Energy Monitor, OGIM, and Overture. Tree loss from Hansen et al. Global Forest Change GFC-2025-v1.13.
+
+**Lines and points are areas.** A road, a power line, or a well marks the pixels it is drawn on, about 28 m wide. Its figure is the ground of those pixels, not a length or a number of sites. Two roads side by side, or two wells in one pixel, count once. A site drawn as an outline, such as a solar farm or a reservoir, counts its outline's area.
+
+**Shares.** Cropland's share is of the ground the cropland layer covers in the place, leaving out nodata. Built's is of the ground the Buildings layer covers. Every other share is of the place's area. Pressures overlap, such as a road through cropland, so the shares do not add up to the part of a place under pressure.
+
+**Tree loss** counts pixels where tree cover was at least 10% in 2000 and loss is mapped in that year. It is mapped loss, not an area estimate: the publisher's maps are not adjusted for their errors. The Tree loss layer on the map is Global Forest Watch's tiles of the same release.
+
+**Years.** Cropland has a figure for each year 2015–2024, and Tree loss for each year 2001–2025. The others are one snapshot each: Buildings 2023, and the other layers their source releases up to October 2026. A year after the last stored one shows the last one.
+
 ## Layers that are not data
 
 All, bare ground, and rivers have status `coming-soon`. Bare ground’s tile URL points at `built/2022`. Rivers and All point at a Stamen watercolor basemap. Those URLs are placeholders.
