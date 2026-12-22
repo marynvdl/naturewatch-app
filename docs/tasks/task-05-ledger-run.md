@@ -30,7 +30,8 @@ The load succeeded on 21 December, and the places list on both Fly apps then tim
 
 - **`place_crops_percent`** becomes a materialized view with the same body (2024 `crops_percent` from `place_stats_preferred`), a unique index on `place_id`, and the same grants.
 - **`refresh_place_crops_percent()`**, security definer, for `service_role` only, refreshes it concurrently. The load calls it after it sets the selections. A hand change to the cropland selections, a run's status or a current boundary reaches the list at the next refresh; the profile reads `place_stats_preferred` and sees it at once.
-- **Then**: apply the migration on the hosted database after the user's go, select the ledger for 2024 cropland again as the load does, refresh, and time the list reads as `anon` (each under 3 s, with the view under 100 ms).
+- **The profile read**, found when the ledger was selected again: `place_stats_preferred` filtered by place still read every place's 2024 cropland (over 3 s as `anon`), so the selections went back to `cropland-2024-v1` again. A third migration leads `place_stats_selected`'s latest-value key with `place_id`, joins the derived percent's valid area on the place too, and adds an index on `place_stats (place_id, stat_id, period_start)`, so a place filter reaches `place_stats`.
+- **Then**: apply the migrations on the hosted database after the user's go, select the ledger for 2024 cropland again as the load does, refresh, and time the list reads as `anon` (each under 3 s, with the view under 100 ms) and the profile's cropland read for one place (under 100 ms).
 
 ## Do this
 
