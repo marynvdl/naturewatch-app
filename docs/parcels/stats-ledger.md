@@ -26,7 +26,6 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 
 ## Open questions
 
-- Which values a run stores in `place_stats`, and which are derived from them. 87 bands for 51,004 places is about 4.4 million rows, about 2.2 GB at today's row size (task 03). Task 05 answers it.
 - Which stats the profile shows for each threat (area, length, or count), and how. Task 06 answers it with the user.
 
 ## Deferred
@@ -34,7 +33,9 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 - Summing a continent from its countries. The ledger already covers overlap.
 - The heavy boundaries over the vertex cap. They get a run of their own, priced and approved first.
 - A scheduled sweep. Sweeps are started by hand until the corrections queue needs more.
-- Stats on the places list and in the filter charts beyond cropland.
+- Stats on the places list and in the filter charts beyond cropland. A list stat reads a materialized copy, one row a place, refreshed by the load, as `place_crops_percent` does (task 05): read through `place_stats_preferred` for every place, one stat took 69 s.
+- Reading Hansen more cheaply in the next run. Task 05 read 1,477 GiB from the `EU` bucket (about $29.5 at $0.02 a GiB), mostly Hansen's 1° bands read again and again. Price a run from the pilot's measured bytes read, and consider a copy of Hansen in `europe-west1` or tiles shaped for windows.
+- Warming the list after a load. Refreshing `place_crops_percent` reads about 800 MB, and the first list call after it went past the anonymous 3 s limit (task 05). The load could run one list call after the refresh.
 - Re-tallying the cells that a new cropland or mines corrections snapshot touches. The tallies of task 04 use the snapshots of 16 and 19 December 2026.
 - Applying the mines corrections to the mines tiles. The tallies apply them; the map does not yet.
 
@@ -50,7 +51,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* On the laptop, build tally cells, covers, and the rim pass for every column over a few windows with known places. Check the cropland numbers against the 22 October 2026 run, and the rest against a full-resolution count. Settle the cell size, write the expected global cost of tallies, covers, and the run, and stop for approval.
 - [x] [Task 04 — Tally COGs](../archive/tasks/task-04-tally-cogs.md) — naturewatch-analysis
   - *Goal:* After approval, write the tally COGs for every column on Batch. Check the pilot against the sprouts before the full run. Record the run cost.
-- [ ] Task 05 — Covers and the first ledger run — both repos
+- [x] [Task 05 — Covers and the first ledger run](../archive/tasks/task-05-ledger-run.md) — both repos
   - *Goal:* An app migration registers the stats, sprouts, and method, and adds `stat_run_issues`. The analysis job writes covers and the reverse index for every eligible boundary under the cap, then the `place_stats` rows and selections in one run. Run on the hosted database and Batch after approval, and record the cost.
 - [ ] Task 06 — Stats on the place profile — naturewatch-app
   - *Goal:* The place profile shows the new stats from `place_stats_preferred`, in the Landscape/Measure panel style. Update `docs/user/data.md` and `docs/blueprint.md`. Run the tests and a browser check.
