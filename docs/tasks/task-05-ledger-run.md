@@ -24,6 +24,14 @@ Every published, eligible place under the vertex cap has one ledger run of stats
 - **Stored values**: one row for each band in km², zeros included. Percents and coverages are derived in reads, not stored. Cropland stores `crops_area` and `crops_valid_area` for each year, and `place_crops_percent` derives the 2024 percent from them.
 - **Sources**: a `sprout_sources` join table names every source of a sprout. Each source a recipe names gets a `sources` row, and `sprouts.source_id` is dropped once the join table holds it.
 
+## Added after the load (22 December 2026)
+
+The load succeeded on 21 December, and the places list on both Fly apps then timed out. `place_crops_percent` read 51,000 places through `place_stats_selected`, about 100,000 scattered pages a call (69 s, against the anonymous role's 3 s). The 2024 cropland selections were pointed back to `cropland-2024-v1`, which restored the list. The user chose to keep the percent derived, not stored, and to give the list a materialized copy:
+
+- **`place_crops_percent`** becomes a materialized view with the same body (2024 `crops_percent` from `place_stats_preferred`), a unique index on `place_id`, and the same grants.
+- **`refresh_place_crops_percent()`**, security definer, for `service_role` only, refreshes it concurrently. The load calls it after it sets the selections. A hand change to the cropland selections, a run's status or a current boundary reaches the list at the next refresh; the profile reads `place_stats_preferred` and sees it at once.
+- **Then**: apply the migration on the hosted database after the user's go, select the ledger for 2024 cropland again as the load does, refresh, and time the list reads as `anon` (each under 3 s, with the view under 100 ms).
+
 ## Do this
 
 ### naturewatch-app
@@ -37,6 +45,7 @@ Every published, eligible place under the vertex cap has one ledger run of stats
    - `stat_run_issues`, as in the design, readable as the other stats tables, inserted by `service_role` only.
    - `place_stats_preferred` adds a `crops_percent` row, `100 × crops_area / crops_valid_area` (0 when the valid area is 0), wherever both are shown for one sprout and period. The old body becomes `place_stats_selected`. `place_crops_percent` reads 2024 only. The production frontend reads the same database, so its profile and list keep their percent with no frontend change.
    - The selections are not set here. The run sets them when it succeeds, and removes the 2024 selections of the stored `crops_percent` and `valid_coverage`.
+   - A second migration makes `place_crops_percent` materialized, with `refresh_place_crops_percent()`, as in "Added after the load".
 2. **The profile read** stays as it is: `api.ts` reads `crops_percent` from `place_stats_preferred`.
 3. **Tests**: a local `supabase db reset`, `records_fixture.sql` with checks for the derived percent, the issues and the sprout sources, the `supabase/tests` pytest, and `npx vitest run src/places src/catalog`.
 4. **Docs**: `docs/database/design.md` §4.4 (`sprout_sources`, `stat_run_issues`, the derived percent, `sprouts.source_id` dropped), the blueprint's §1 stats paragraph and §5 cropland line, and the bucket row with `covers/0.01/v1/`. Record the move of the South Africa 2024 cropland selection from `cropland-2024-v1` to the ledger. `docs/user/` waits for task 06.
@@ -48,7 +57,7 @@ Every published, eligible place under the vertex cap has one ledger run of stats
    - `covers` on Batch: for each boundary, its cover at 0.01° from `ledger.cover`, cut into 1° pieces. Write `gs://nature-watch-bucket/covers/0.01/v1/` (Parquet in groups, keyed by boundary id and version) and the reverse index beside it. A boundary already covered is skipped. Pin a pyarrow that works with the image's numpy, or install numpy 2, and check the tallies still read the same.
    - `count` on Batch: groups of boundaries in 10° block order. Each rim cell's pixel coverage is worked out once and used for all 21 columns. Interior sums read through the column VRTs. Each group writes Parquet rows (boundary, column, band, value, float64) and its issues: a boundary that fails is an issue, not a failed group. Records and skip as in `tallies.py`.
    - `check`: see step 7.
-   - `load`, a Batch job reading the database URL from its secret: it refuses unless every sprout, the method and every stat are registered. In one transaction, it inserts one `stat_runs` row a column (same `batch_job_id`, the selection with the cap and the corrections snapshot, the code commit), the `place_stats` rows by `COPY`, and the issues in `stat_run_issues`. Then it sets `stat_selections` for every stat and period to the ledger sprout and method, and marks the runs `succeeded`, or `partial` when there are issues. Anything that fails rolls back.
+   - `load`, a Batch job reading the database URL from its secret: it refuses unless every sprout, the method and every stat are registered. In one transaction, it inserts one `stat_runs` row a column (same `batch_job_id`, the selection with the cap and the corrections snapshot, the code commit), the `place_stats` rows by `COPY`, and the issues in `stat_run_issues`. Then it sets `stat_selections` for every stat and period to the ledger sprout and method, marks the runs `succeeded`, or `partial` when there are issues, and calls `refresh_place_crops_percent()`. Anything that fails rolls back.
    - `submit` prints the plan and the cost and submits only with `--approved`. A pilot writes to the scratch prefix.
 6. **Tests**, without network: one rim coverage for every column equals `ledger_count` column by column; a boundary that fails is an issue and the others are counted; the group record and skip; the rows `load` builds (stat ids, periods, one row a band, zeros kept); the selection JSON.
 7. **Pilot on Batch**: covers and counts for the 941 South Africa places of the 22 October run. Approving this file approves it, expected under $0.25. Check:
@@ -80,7 +89,7 @@ The pilot is under $0.25. Covers are under $0.05 and the count $1–3 (the appro
 - Covers and the reverse index are in `covers/0.01/v1/` for every selected boundary.
 - The pilot check and the full check passed, or each difference is explained in the README.
 - `place_stats` holds one row a band for every selected boundary, in 21 runs, with any issues in `stat_run_issues`. `stat_selections` names the ledger for every stat and period.
-- The list's cropland percent and the profile's 2024 cropland read the ledger, and the frontend tests pass.
+- The list's cropland percent and the profile's 2024 cropland read the ledger, each list read takes under 3 s as `anon`, and the frontend tests pass.
 - The cost and the database growth are in `stats/README.md`, and the docs above are updated.
 
 ## How to work

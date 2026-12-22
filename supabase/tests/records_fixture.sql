@@ -400,6 +400,8 @@ begin
   ) as stat (id, value)
   join public.place_boundaries as boundary
     on boundary.place_id = pg_temp.fixture_id('fixture-pilot') and boundary.is_current;
+  -- As a load does: the list's cropland copy follows the new stats.
+  perform public.refresh_place_crops_percent();
 
   -- Task 04: types, details, and source ids ----------------------------------
 
@@ -1220,6 +1222,7 @@ begin
     raise exception 'the pilot is not three place_stats of one succeeded run on its current boundary';
   end if;
 
+  perform public.refresh_place_crops_percent();
   if (select percent from public.place_crops_percent where place_id = pilot)
      is distinct from 100.0 / 3.0::float8 then
     raise exception 'place_crops_percent does not return the stored percent';
@@ -1265,12 +1268,14 @@ begin
     later_run, 'cropland-2024-v1', 'area-weighted-spheroid-v1', pilot, current_boundary,
     'crops_percent', date '2024-01-01', date '2024-12-31', 42, now()
   );
+  perform public.refresh_place_crops_percent();
   if (select percent from public.place_crops_percent where place_id = pilot) <> 42 then
     raise exception 'the latest calculated_at of a partial run was not preferred';
   end if;
 
   -- A failed run is left out, and so is a retracted one.
   update public.stat_runs set status = 'failed' where id = later_run;
+  perform public.refresh_place_crops_percent();
   if (select percent from public.place_crops_percent where place_id = pilot)
      is distinct from first_percent then
     raise exception 'a failed run was preferred';
@@ -1278,6 +1283,7 @@ begin
   update public.stat_runs
   set status = 'retracted', retracted_reason = 'fixture'
   where id = later_run;
+  perform public.refresh_place_crops_percent();
   if (select percent from public.place_crops_percent where place_id = pilot)
      is distinct from first_percent then
     raise exception 'a retracted run was preferred';
@@ -1298,6 +1304,7 @@ begin
     old_run, 'cropland-2024-v9', 'area-weighted-spheroid-v1', pilot, current_boundary,
     'crops_percent', date '2024-01-01', date '2024-12-31', 7, now() + interval '1 day'
   );
+  perform public.refresh_place_crops_percent();
   if (select count(*) from public.place_stats_preferred
       where place_id = pilot and stat_id = 'crops_percent') <> 1
     or (select percent from public.place_crops_percent where place_id = pilot)
@@ -1405,6 +1412,7 @@ begin
   insert into public.stat_selections (stat_id, period_start, sprout_id, stat_method_id)
   values ('crops_valid_area', date '2024-01-01', 'cropland-2024-v2', 'area-weighted-ledger-v1');
 
+  perform public.refresh_place_crops_percent();
   if (select percent from public.place_crops_percent where place_id = pilot) <> 25
     or (select count(*) from public.place_stats_preferred
         where place_id = pilot and stat_id = 'crops_percent') <> 1
@@ -1412,6 +1420,23 @@ begin
         where place_id = pilot and stat_id = 'crops_percent') <> 'cropland-2024-v2' then
     raise exception 'crops_percent is not derived once from crops_area and crops_valid_area';
   end if;
+
+  -- The list's copy changes at a refresh; the profile's read at once.
+  delete from public.stat_selections
+  where stat_id = 'crops_valid_area' and period_start = date '2024-01-01';
+  if exists (select 1 from public.place_stats_preferred where place_id = pilot and stat_id = 'crops_percent')
+    or (select percent from public.place_crops_percent where place_id = pilot) <> 25 then
+    raise exception 'place_crops_percent changed before a refresh, or the profile read did not change';
+  end if;
+  perform set_config('role', 'service_role', true);
+  perform public.refresh_place_crops_percent();
+  perform set_config('role', 'postgres', true);
+  if exists (select 1 from public.place_crops_percent where place_id = pilot) then
+    raise exception 'a refresh by service_role did not drop the unselected percent';
+  end if;
+  insert into public.stat_selections (stat_id, period_start, sprout_id, stat_method_id)
+  values ('crops_valid_area', date '2024-01-01', 'cropland-2024-v2', 'area-weighted-ledger-v1');
+  perform public.refresh_place_crops_percent();
 
   -- A valid area of 0 gives 0, as the stored percent did.
   insert into public.place_stats (
@@ -1462,6 +1487,13 @@ begin
       insert into public.stat_run_issues (stat_run_id, boundary_id, outcome, reason)
       values (ledger_run, current_boundary, 'skipped', 'x');
       raise exception '% inserted an issue', role_name;
+    exception
+      when insufficient_privilege then
+        null;
+    end;
+    begin
+      perform public.refresh_place_crops_percent();
+      raise exception '% refreshed place_crops_percent', role_name;
     exception
       when insufficient_privilege then
         null;
