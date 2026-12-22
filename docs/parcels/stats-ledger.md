@@ -23,13 +23,11 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 - Carried over from Wayfinding: cut boundaries into 1° pieces first; size the job from the 941-place run (872 s on Batch).
 - **The run applies the vertex cap.** Since Shaping Boundaries task 03b, eligible does not mean under the cap. A run selects by the latest `vertex_count` finding and records the cap in its `selection`.
 - **`stat_run_issues`** is added with its first writer, the ledger run, so one place the run cannot use no longer fails the whole run.
-
-## Open questions
-
-- Which stats the profile shows for each threat (area, length, or count), and how. Task 06 answers it with the user.
+- **Dominant pressure.** Pressures overlap, such as a road through cropland, so their shares cannot be stacked. A dominant-pressure sprout, one a year for 2015–2025 on the sprout grid, gives each pixel the first pressure in this order: built, mines, oil and gas sites, power sites, dams and reservoirs, roads, railways, power lines, pipelines, water works, cropland, tree loss since 2001, else none. The user chose the order on 22 December 2026. It becomes a ledger column with one band a class, so a place's classes sum to its valid area, and "none" is shown as Old-growth. It is not the weighted, smoothed pressure of [Pressure and Cores](pressure-and-cores.md).
 
 ## Deferred
 
+- Lengths of lines and counts of points, such as km of roads or the number of wells. The ledger stores the area of the pixels they cross. Exact figures need the seed vectors clipped to each boundary (task 06).
 - Summing a continent from its countries. The ledger already covers overlap.
 - The heavy boundaries over the vertex cap. They get a run of their own, priced and approved first.
 - A scheduled sweep. Sweeps are started by hand until the corrections queue needs more.
@@ -53,9 +51,13 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* After approval, write the tally COGs for every column on Batch. Check the pilot against the sprouts before the full run. Record the run cost.
 - [x] [Task 05 — Covers and the first ledger run](../archive/tasks/task-05-ledger-run.md) — both repos
   - *Goal:* An app migration registers the stats, sprouts, and method, and adds `stat_run_issues`. The analysis job writes covers and the reverse index for every eligible boundary under the cap, then the `place_stats` rows and selections in one run. Run on the hosted database and Batch after approval, and record the cost.
-- [ ] Task 06 — Stats on the place profile — naturewatch-app
-  - *Goal:* The place profile shows the new stats from `place_stats_preferred`, in the Landscape/Measure panel style. Update `docs/user/data.md` and `docs/blueprint.md`. Run the tests and a browser check.
+- [ ] [Task 06 — Stats on the place profile](../tasks/task-06-stats-on-place-profile.md) — naturewatch-app
+  - *Goal:* The Landscape tab of the place profile shows every ledger stat from `place_stats_preferred`: area and share for each pressure with its kinds, a chart for each type with years, sparklines, and one list of sources. Update `docs/user/` and `docs/blueprint.md`. Run the tests and a browser check.
+- [ ] Task 07 — Dominant pressure — naturewatch-analysis, with an app migration
+  - *Goal:* On sample windows, build the dominant-pressure sprout for 2015–2025 in the order of the Design, and check it against the sprouts. Write the expected cost and stop for approval. Then build it, tally it and count it as a ledger column on Batch, register its stats, load it, and record the cost.
+- [ ] Task 08 — Pressure share on the profile — naturewatch-app
+  - *Goal:* The profile's chart gets a first button, All: a 100% stacked bar a year, 2015–2025, of every dominant pressure with the remainder as Old-growth, and an Old-growth sparkline.
 
 ## Done when
 
-Every eligible place under the vertex cap has one ledger run of stats for every column, and its profile shows them. Each stat names its sprout and method. The sample was approved before the global runs, and the costs are in the step READMEs in naturewatch-analysis. The tests pass. No production deploy.
+Every eligible place under the vertex cap has one ledger run of stats for every column, the dominant pressure included, and its profile shows them. Each stat names its sprout and method. The sample was approved before the global runs, and the costs are in the step READMEs in naturewatch-analysis. The tests pass. No production deploy.
