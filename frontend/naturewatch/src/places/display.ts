@@ -93,9 +93,9 @@ export function countryNames(iso3: string | null): string[] {
     .map(code => COUNTRY_NAMES[code] ?? code);
 }
 
-/** Landscape tab, when no cropland fact is stored for the place. */
-export const CROPLAND_NOT_CALCULATED =
-  'Cropland has not been calculated for this place.';
+/** Landscape tab, when no stat is stored for the place. */
+export const STATS_NOT_CALCULATED =
+  'The landscape has not been calculated for this place yet.';
 
 /** Species tab. No species records are stored for any place. */
 export const SPECIES_NOTHING_YET = 'Oops, we have nothing to show you yet.';

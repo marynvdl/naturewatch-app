@@ -42,9 +42,6 @@ export { PLACE_TYPE };
 /** Vector layer inside the ecoregions archive. */
 export const ECOREGION_TILE_LAYER = 'ecoregions';
 
-/** Period of the cropland figures the profile shows. */
-export const CROPLAND_PERIOD_START = '2024-01-01';
-
 const PLACE_COLUMNS =
   'id, name, place_type_id, designation, iso3, area_km2, site_id, release_month, source_name, citation, tagline, description, source_place_name, source_designation, source_iso3';
 
@@ -61,7 +58,7 @@ export interface PlaceSummary {
   place_type_id?: string;
 }
 
-/** A published place and its stored cropland figures, when they exist. */
+/** A published place. Its stats are read by `loadPlaceStats()`. */
 export interface PlaceDetail {
   id: string;
   name: string;
@@ -75,8 +72,6 @@ export interface PlaceDetail {
   sourceName: string;
   /** The release citation, shown as the profile's source line. */
   citation: string;
-  croplandKm2: number | null;
-  percent: number | null;
   /** Curated one-line fact, or null. */
   tagline: string | null;
   /** Curated plain-text description, or null. */
@@ -707,18 +702,6 @@ export async function loadPilotPlace(id: string): Promise<PlaceLoadResult> {
     if (!place) return { status: 'missing' };
   }
 
-  const { data: stats, error: statsError } = await supabase
-    .from('place_stats_preferred')
-    .select('stat_id, value')
-    .eq('place_id', place.id)
-    .eq('period_start', CROPLAND_PERIOD_START)
-    .in('stat_id', ['crops_area', 'crops_percent']);
-  if (statsError) return { status: 'error' };
-  const value = (statId: string): number | null =>
-    (stats as { stat_id: string; value: number }[] | null)?.find(
-      row => row.stat_id === statId
-    )?.value ?? null;
-
   return {
     status: 'ok',
     place: {
@@ -732,8 +715,6 @@ export async function loadPilotPlace(id: string): Promise<PlaceLoadResult> {
       releaseMonth: place.release_month,
       sourceName: place.source_name,
       citation: place.citation,
-      croplandKm2: value('crops_area'),
-      percent: value('crops_percent'),
       tagline: place.tagline,
       description: place.description,
       source: {

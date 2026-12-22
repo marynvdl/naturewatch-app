@@ -8,6 +8,18 @@ vi.mock('@/places/api', () => ({
   loadPilotPlace: vi.fn(),
 }));
 
+vi.mock('@/places/stats', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/places/stats')>()),
+  loadPlaceStats: vi.fn(async () => ({
+    status: 'ok',
+    rows: [
+      { statId: 'crops_area', year: 2024, value: 11.455618 },
+      { statId: 'crops_percent', year: 2024, value: 0.0598 },
+    ].map(row => ({ ...row, sproutId: 'x', methodId: 'y' })),
+    sprouts: [],
+  })),
+}));
+
 const placeId = '11111111-1111-1111-1111-111111111111';
 
 describe('Place view', () => {
@@ -26,8 +38,6 @@ describe('Place view', () => {
         sourceName: 'World Database on Protected and Conserved Areas',
         citation:
           'UNEP-WCMC and IUCN (2026), Protected Planet: The World Database on Protected and Conserved Areas (WDPCA) [On-line], October 2026, Cambridge, UK: UNEP-WCMC and IUCN. Available at: www.protectedplanet.net.',
-        croplandKm2: 11.455618,
-        percent: 0.0598,
         tagline: null,
         description: null,
         source: { name: 'x', designation: null, iso3: null },
@@ -75,8 +85,6 @@ describe('Place view', () => {
         releaseMonth: '2026-10-01',
         sourceName: 'World Database on Protected and Conserved Areas',
         citation: 'UNEP-WCMC and IUCN (2026)',
-        croplandKm2: null,
-        percent: null,
         tagline: null,
         description: null,
         source: { name: 'x', designation: null, iso3: null },

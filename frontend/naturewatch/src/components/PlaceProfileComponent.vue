@@ -9,6 +9,7 @@ import {
 } from '@lucide/vue';
 import PlaceCard from '@/components/PlaceCard.vue';
 import PlaceLinksEditor from '@/components/PlaceLinksEditor.vue';
+import PlaceLandscape from '@/components/PlaceLandscape.vue';
 import PlaceEditField, {
   type CuratedValue,
 } from '@/components/PlaceEditField.vue';
@@ -36,14 +37,12 @@ import {
   type PlaceRecognition,
 } from '@/places/api';
 import {
-  CROPLAND_NOT_CALCULATED,
   ECOREGION_TYPE,
   RECOGNITION_LABEL,
   recognitionColour,
   SPECIES_NOTHING_YET,
   countryNames,
   formatKm2,
-  formatPercent,
 } from '@/places/display';
 import { approvedPhotos, loadPlaceImages } from '@/places/images';
 import {
@@ -214,9 +213,6 @@ function shownIn(label: string): number {
   return relatedShown.value[label] ?? RELATED_STEP;
 }
 
-const hasCropland = computed(
-  () => place.value?.croplandKm2 != null && place.value?.percent != null
-);
 const source = computed(() => place.value?.citation ?? '');
 /** The description, one paragraph per blank-line block. */
 const paragraphs = computed(() =>
@@ -801,20 +797,11 @@ function onTabKey(event: KeyboardEvent, index: number) {
             </div>
           </template>
 
-          <template v-else-if="activeTab === 'landscape'">
-            <p class="map-section">Cropland, 2024</p>
-            <dl v-if="hasCropland" class="place-facts">
-              <div class="place-fact">
-                <dt>Cropland area</dt>
-                <dd>{{ formatKm2(place.croplandKm2 as number) }} km²</dd>
-              </div>
-              <div class="place-fact">
-                <dt>Share of the place</dt>
-                <dd>{{ formatPercent(place.percent as number) }}%</dd>
-              </div>
-            </dl>
-            <p v-else class="place-note">{{ CROPLAND_NOT_CALCULATED }}</p>
-          </template>
+          <PlaceLandscape
+            v-else-if="activeTab === 'landscape'"
+            :place-id="place.id"
+            :area-km2="place.areaKm2"
+          />
 
           <p v-else class="place-note">{{ SPECIES_NOTHING_YET }}</p>
         </div>

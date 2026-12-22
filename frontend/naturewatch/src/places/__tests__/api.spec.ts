@@ -175,27 +175,11 @@ describe('loadPilotPlace', () => {
     });
   });
 
-  it('reads the 2024 cropland figures from place_stats_preferred', async () => {
+  it('leaves the stats to loadPlaceStats', async () => {
     const { loadPilotPlace } = await import('@/places/api');
     const result = await loadPilotPlace(croppedId);
-    expect(result).toMatchObject({
-      status: 'ok',
-      place: { id: croppedId, croplandKm2: 12.5, percent: 0.9 },
-    });
-    expect(statFilters).toEqual([
-      ['place_id', croppedId],
-      ['period_start', '2024-01-01'],
-      ['stat_id', ['crops_area', 'crops_percent']],
-    ]);
-  });
-
-  it('leaves the cropland figures empty when none are stored', async () => {
-    const { loadPilotPlace } = await import('@/places/api');
-    const result = await loadPilotPlace(keptId);
-    expect(result).toMatchObject({
-      status: 'ok',
-      place: { croplandKm2: null, percent: null },
-    });
+    expect(result).toMatchObject({ status: 'ok', place: { id: croppedId } });
+    expect(statFilters).toEqual([]);
   });
 
   it('says missing when the place is neither stored nor merged', async () => {

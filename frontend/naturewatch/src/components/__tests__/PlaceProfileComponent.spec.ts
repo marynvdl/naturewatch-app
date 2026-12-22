@@ -31,6 +31,7 @@ import {
 import { PHOTOS_NONE } from '@/places/photos';
 import { reviewOverlap } from '@/places/overlapReview';
 import { loadPlaceStatus } from '@/places/status';
+import { loadPlaceStats } from '@/places/stats';
 import useAuthStore from '@/store/AuthStore';
 import usePlacesStore from '@/store/PlacesStore';
 
@@ -92,6 +93,33 @@ vi.mock('@/places/overlapReview', async importOriginal => {
   return { ...actual, reviewOverlap: vi.fn(async () => null) };
 });
 
+vi.mock('@/places/stats', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/places/stats')>();
+  return {
+    ...actual,
+    loadPlaceStats: vi.fn(async () => ({
+      status: 'ok',
+      rows: [
+        { statId: 'crops_area', year: 2024, value: 11.455618 },
+        { statId: 'crops_percent', year: 2024, value: 0.0598 },
+        { statId: 'roads_track_area', year: 2026, value: 220.4 },
+        { statId: 'roads_main_area', year: 2026, value: 0 },
+      ].map(row => ({
+        ...row,
+        sproutId: 'cropland-2024-v2',
+        methodId: 'area-weighted-ledger-v1',
+      })),
+      sprouts: [
+        {
+          id: 'cropland-2024-v2',
+          title: 'GLAD annual cropland 2024',
+          sources: [],
+        },
+      ],
+    })),
+  };
+});
+
 vi.mock('@/places/status', async importOriginal => {
   const actual = await importOriginal<typeof import('@/places/status')>();
   return {
@@ -131,8 +159,6 @@ const kruger: PlaceDetail = {
   sourceName: 'World Database on Protected and Conserved Areas',
   citation:
     'UNEP-WCMC and IUCN (2026), Protected Planet: The World Database on Protected and Conserved Areas (WDPCA) [On-line], October 2026, Cambridge, UK: UNEP-WCMC and IUCN. Available at: www.protectedplanet.net.',
-  croplandKm2: 11.455618,
-  percent: 0.0598,
   tagline: null,
   description: null,
   source: {
@@ -1873,26 +1899,33 @@ describe('Place profile', () => {
     expect(wrapper.find('.place-area').exists()).toBe(false);
   });
 
-  it('shows the stored cropland fact under Landscape', async () => {
+  it('shows the stored stats under Landscape', async () => {
     const wrapper = await mountProfile(kruger);
     await openTab(wrapper, 'Landscape');
+    await flushPromises();
 
+    expect(loadPlaceStats).toHaveBeenCalledWith(kruger.id);
     const panel = wrapper.get('[role="tabpanel"]').text();
+    expect(panel).toContain('Cropland, 2024');
     expect(panel).toContain('11.46 km²');
-    expect(panel).toContain('0.1%');
-    expect(panel).not.toContain('Cropland has not been calculated');
+    expect(panel).toContain('< 0.1%');
+    expect(panel).toContain('Tracks');
+    expect(panel).not.toContain('Main roads');
+    expect(panel).toContain('GLAD annual cropland 2024');
   });
 
-  it('says cropland has not been calculated when no fact is stored', async () => {
-    const wrapper = await mountProfile({
-      ...kruger,
-      croplandKm2: null,
-      percent: null,
+  it('says the landscape has not been calculated when no stat is stored', async () => {
+    vi.mocked(loadPlaceStats).mockResolvedValueOnce({
+      status: 'ok',
+      rows: [],
+      sprouts: [],
     });
+    const wrapper = await mountProfile(kruger);
     await openTab(wrapper, 'Landscape');
+    await flushPromises();
 
     expect(wrapper.get('[role="tabpanel"]').text()).toBe(
-      'Cropland, 2024Cropland has not been calculated for this place.'
+      'The landscape has not been calculated for this place yet.'
     );
   });
 
