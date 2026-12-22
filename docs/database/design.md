@@ -286,7 +286,7 @@ Examples: a WDPCA boundary fills all four. A boundary from a paper has a publica
 
 ### 4.4 Stats
 
-*In place* since task 07 (`20261118100000_stats.sql`, `20261118110000_stats_backfill.sql`) for `stats`, `stat_methods`, `sprouts`, `stat_runs`, `place_stats`, `stat_selections`, and `place_stats_preferred`. The 941 cropland facts are 2,823 `place_stats` rows of one run, on each place's version 1 boundary. `place_stats` is append-only by grant: `service_role` can select and insert only. A trigger refuses a boundary of another place. `stat_run_issues` comes with the parcel that resumes Stats, its first writer. `stat_selections.selected_by` comes with the first screen that changes a selection. Task 08 dropped `facts` and `backfill_place_stats_from_facts()` after checking every fact was stored as the same three `place_stats`. The place profile reads `place_stats_preferred`.
+*In place* since task 07 (`20261118100000_stats.sql`, `20261118110000_stats_backfill.sql`) for `stats`, `stat_methods`, `sprouts`, `stat_runs`, `place_stats`, `stat_selections`, and `place_stats_preferred`. The 941 cropland facts are 2,823 `place_stats` rows of one run, on each place's version 1 boundary. `place_stats` is append-only by grant: `service_role` can select and insert only. A trigger refuses a boundary of another place. Since Stats Ledger task 05 (`20261220110000_ledger_stats.sql`, `20261223100000_crops_percent_materialized.sql`, `20261223110000_stats_by_place.sql`), `sprout_sources`, `stat_run_issues`, `place_stats_selected`, and `place_crops_percent` are *in place*, with the 21 ledger sprouts, the method `area-weighted-ledger-v1`, and one stat a band in km². The first ledger run (21 December 2026) stored 4,436,043 rows: 87 for each of 50,989 boundaries, in 21 runs. Every stat and period selects the ledger, including 2024 cropland, which until then selected the 22 October 2026 run on `cropland-2024-v1` (941 South Africa places). That run's rows stay, unselected. `stat_selections.selected_by` comes with the first screen that changes a selection. Task 08 dropped `facts` and `backfill_place_stats_from_facts()` after checking every fact was stored as the same three `place_stats`. The place profile reads `place_stats_preferred`.
 
 **`stats`** — what is measured.
 
@@ -295,7 +295,7 @@ Examples: a WDPCA boundary fills all four. A boundary from a paper has a publica
 | `id` | text PK | e.g. `crops_area`, `crops_percent`, `valid_area`, `valid_coverage` |
 | `title` | text | |
 | `unit` | text | CHECK in `km2`, `percent`, `ratio`, `count`, … |
-| `denominator_stat_id` | text FK → `stats`, null | The stat a percentage or ratio is of, when that stat is stored. No `valid_area` stat is stored, so `crops_percent` has none, and its description names the valid area. |
+| `denominator_stat_id` | text FK → `stats`, null | The stat a percentage or ratio is of, when that stat is stored. `crops_percent` is of `crops_valid_area`. |
 | `description` | text | |
 
 **`stat_methods`** — `fact_methods`, renamed. `id` text PK with a version (`area-weighted-spheroid-v1`), `summary`.
@@ -308,7 +308,8 @@ Examples: a WDPCA boundary fills all four. A boundary from a paper has a publica
 | `title` | text | |
 | `period_start`, `period_end` | date | |
 | `stac_href` | text | |
-| `source_id`, `source_release_id` | | Provenance |
+
+**`sprout_sources`** — every source a sprout reads. `sprout_id` FK → `sprouts`, `source_id` FK → `sources`, `source_release_id` null (composite FK as on `source_releases`), primary key `(sprout_id, source_id)`, timestamps. It replaced `sprouts.source_id` and `source_release_id`.
 
 **`stat_runs`**
 
@@ -341,9 +342,9 @@ Unique: `(id, sprout_id, stat_method_id)` for the composite foreign key below.
 | `value` | double precision | Full precision. Rounding is for display. |
 | `calculated_at` | timestamptz | |
 
-Unique: `(stat_run_id, boundary_id, stat_id, period_start)`. Index: `(stat_id, period_start, sprout_id, stat_method_id, boundary_id, calculated_at desc)`.
+Unique: `(stat_run_id, boundary_id, stat_id, period_start)`. Indexes: `(stat_id, period_start, sprout_id, stat_method_id, boundary_id, calculated_at desc)` and `(place_id, stat_id, period_start)`. A load writes each boundary's rows together, so one stat for every place is scattered over the table: read it through the materialized `place_crops_percent`, not the views.
 
-**`stat_run_issues`**: `stat_run_id`, `boundary_id`, `outcome` (`failed` or `skipped`), `reason`, `created_at`. Only problems are stored. Old rows can be pruned.
+**`stat_run_issues`**: `stat_run_id`, `boundary_id`, `outcome` (`failed` or `skipped`), `reason`, `created_at`. Unique `(stat_run_id, boundary_id)`. Only problems are stored. Visitors read it; `service_role` inserts only. Old rows can be pruned.
 
 **`stat_selections`** — which version the app shows.
 
@@ -354,7 +355,7 @@ Unique: `(stat_run_id, boundary_id, stat_id, period_start)`. Index: `(stat_id, p
 | `sprout_id`, `stat_method_id` | text FKs | |
 | `selected_by`, `selected_at` | | |
 
-**`place_stats_preferred`** — the view the app reads. For each current boundary, stat, and period, it picks:
+**`place_stats_selected`** — the stored value the app shows. For each current boundary, stat, and period, it picks:
 
 1. rows from the selected sprout and method, and no other. There is no fallback to an older sprout for places a new run missed, because mixing versions in one list misleads;
 2. rows on the place's **current** boundary. After a boundary change the place shows "not calculated yet", and the old values stay in the table;
@@ -364,7 +365,7 @@ Unique: `(stat_run_id, boundary_id, stat_id, period_start)`. Index: `(stat_id, p
 ```sql
 create view place_stats_preferred
 with (security_invoker = true) as
-select distinct on (s.boundary_id, s.stat_id, s.period_start)
+select distinct on (s.place_id, s.boundary_id, s.stat_id, s.period_start)
   s.place_id, s.boundary_id, s.stat_id, s.period_start, s.period_end,
   s.value, s.sprout_id, s.stat_method_id, s.stat_run_id, s.calculated_at
 from place_stats as s
@@ -377,10 +378,16 @@ join stat_runs as r
   on r.id = s.stat_run_id and r.status in ('succeeded', 'partial')
 join place_boundaries as b
   on b.id = s.boundary_id and b.is_current
-order by s.boundary_id, s.stat_id, s.period_start, s.calculated_at desc;
+order by s.place_id, s.boundary_id, s.stat_id, s.period_start, s.calculated_at desc;
 ```
 
-Move the selection to a new sprout only once its run covers the eligible boundaries. Materialise this view only if a measured list query is too slow.
+A boundary belongs to one place, so leading with `place_id` changes no result. It lets a filter by place reach `place_stats` and its place index: the profile reads one place's stats in milliseconds.
+
+**`place_stats_preferred`** — the view the profile reads: the rows of `place_stats_selected`, and a derived `crops_percent` row, `100 × crops_area / crops_valid_area` (0 when the valid area is 0), wherever both are selected for one sprout and period. The valid area joins on the place and the boundary.
+
+**`place_crops_percent`** — a materialized view of the 2024 `crops_percent` from `place_stats_preferred`, one row a place (unique on `place_id`), for the list reads, filters, and charts. Read through the views, the 2024 percent of 51,000 places took 69 s. `refresh_place_crops_percent()` (security definer, `service_role` only) refreshes it concurrently. The stats load calls it; a hand change to the cropland selections, a run's status, or a current boundary reaches the list at the next refresh.
+
+Move the selection to a new sprout only once its run covers the eligible boundaries.
 
 ### 4.5 Relationships
 
@@ -682,7 +689,8 @@ erDiagram
   sources ||--o{ place_boundaries : provenance
   source_releases |o--o{ place_boundaries : provenance
   sources ||--o{ images : provenance
-  sources ||--o{ sprouts : provenance
+  sources ||--o{ sprout_sources : provenance
+  sprouts ||--o{ sprout_sources : reads
   sources ||--o{ place_source_ids : "id space"
 
   sources {
