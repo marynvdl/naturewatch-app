@@ -1900,7 +1900,7 @@ describe('Place profile', () => {
   });
 
   it('shows the stored stats under Landscape', async () => {
-    const wrapper = await mountProfile(kruger);
+    const wrapper = await mountProfile(kruger, true);
     await openTab(wrapper, 'Landscape');
     await flushPromises();
 
@@ -1909,17 +1909,19 @@ describe('Place profile', () => {
     expect(panel).toContain('Cropland, 2024');
     expect(panel).toContain('1,146 ha');
     expect(panel).toContain('< 0.1%');
-    expect(panel).toContain('Tracks');
-    expect(panel).not.toContain('Main roads');
-    // The sources open from their button.
-    expect(panel).not.toContain('GLAD annual cropland 2024');
-    const sources = wrapper.get('.landscape-sources-toggle');
-    expect(sources.attributes('aria-expanded')).toBe('false');
-    await sources.trigger('click');
-    expect(sources.attributes('aria-expanded')).toBe('true');
-    expect(wrapper.get('[role="tabpanel"]').text()).toContain(
+    // Roads are one row, without their kinds.
+    expect(panel).toContain('Roads');
+    expect(panel).not.toContain('Tracks');
+    // The sources open in a panel from the info button.
+    expect(document.body.textContent).not.toContain(
       'GLAD annual cropland 2024'
     );
+    await wrapper
+      .get('button[aria-label="Sources and method"]')
+      .trigger('click');
+    await flushPromises();
+    expect(document.body.textContent).toContain('GLAD annual cropland 2024');
+    wrapper.unmount();
   });
 
   it('says the landscape has not been calculated when no stat is stored', async () => {

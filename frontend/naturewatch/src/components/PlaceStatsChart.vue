@@ -1,140 +1,147 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import PlaceDominantChart from '@/components/PlaceDominantChart.vue';
-import { columnAt, columnCentre, tipPlacement } from '@/places/chartGeometry';
+import PlaceSparkline from '@/components/PlaceSparkline.vue';
+import PlaceYearChart from '@/components/PlaceYearChart.vue';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@/components/ui/segmented-control';
 import {
   OLD_GROWTH_COLOUR,
   formatShare,
-  formatStatHa,
   type DominantChart,
   type StatChart,
 } from '@/places/stats';
 
 const props = defineProps<{
+  /** The pressures with years, such as Crops and Tree loss. */
   charts: StatChart[];
-  /** The All chart, first when the place has dominant-pressure rows. */
+  /** The dominant pressure, when the place has its rows. */
   dominant: DominantChart | null;
   /** The timeline's year, marked on the chart. */
   markYear: number;
 }>();
 
-/** The id of the All button. */
-const ALL = 'all';
+/**
+ * All: the whole place by first pressure. Pressures: the pressures only, or
+ * one of them when its button is on. Without dominant-pressure rows there is
+ * no All, and one pressure is always shown.
+ */
+const view = ref<'all' | 'pressures'>('all');
+/** Clicking the chosen view again keeps it: one view is always chosen. */
+const viewModel = computed({
+  get: () => view.value,
+  set: (value: unknown) => {
+    if (value === 'all' || value === 'pressures') view.value = value;
+  },
+});
 
-/** The buttons: All first, then each type with years. */
-const types = computed(() => [
-  ...(props.dominant
-    ? [{ id: ALL, label: 'All', colour: OLD_GROWTH_COLOUR }]
-    : []),
-  ...props.charts,
-]);
-
-const chosenId = ref(types.value[0]?.id ?? '');
-const chart = computed(() =>
-  chosenId.value === ALL
-    ? undefined
-    : (props.charts.find(item => item.id === chosenId.value) ??
-      (props.dominant ? undefined : props.charts[0]))
+/** The pressure whose own chart is shown, or null for them all together. */
+const focusId = ref<string | null>(
+  props.dominant ? null : (props.charts[0]?.id ?? null)
+);
+const focused = computed(
+  () => props.charts.find(item => item.id === focusId.value) ?? null
 );
 watch(
-  () => types.value.map(item => item.id).join(),
+  () => props.charts.map(item => item.id).join(),
   () => {
-    if (!types.value.some(item => item.id === chosenId.value))
-      chosenId.value = types.value[0]?.id ?? '';
+    if (focusId.value && !focused.value)
+      focusId.value = props.dominant ? null : (props.charts[0]?.id ?? null);
   }
 );
 
-/** The bar under the pointer or the keyboard, or null. */
-const active = ref<number | null>(null);
-watch(chosenId, () => {
-  active.value = null;
+/** A pressure's button turns its chart on, or off again to show them all. */
+function toggle(id: string) {
+  focusId.value = focusId.value === id && props.dominant ? null : id;
+}
+
+/** What the plot shows. */
+const shown = computed<
+  | { kind: 'dominant'; scale: 'whole' | 'pressures' }
+  | { kind: 'year'; chart: StatChart }
+  | null
+>(() => {
+  if (props.dominant && view.value === 'all')
+    return { kind: 'dominant', scale: 'whole' };
+  if (focused.value) return { kind: 'year', chart: focused.value };
+  if (props.dominant) return { kind: 'dominant', scale: 'pressures' };
+  return null;
 });
 
-const max = computed(() =>
-  Math.max(...(chart.value?.years.map(item => item.km2) ?? [0]), 0)
+/** The pressure buttons show in Pressures only, or always without All. */
+const buttonsShown = computed(
+  () => !props.dominant || view.value === 'pressures'
 );
-const bars = computed(() =>
-  (chart.value?.years ?? []).map(item => ({
+
+/** A pressure chart's id as the dominant pressure's segment id. */
+const SEGMENT_OF: Record<string, string> = {
+  crops: 'cropland',
+  tree_loss: 'treeloss',
+};
+
+/**
+ * The legend lists every part the place has, so it keeps its height. The parts
+ * the plot does not draw are faint.
+ */
+const legend = computed(() =>
+  (props.dominant?.legend ?? []).map(item => ({
     ...item,
-    height: max.value > 0 ? (item.km2 / max.value) * 100 : 0,
-    marked: item.year === props.markYear,
+    drawn:
+      shown.value?.kind === 'year'
+        ? SEGMENT_OF[shown.value.chart.id] === item.id
+        : shown.value?.kind === 'dominant' &&
+          (shown.value.scale === 'whole' || item.pressure),
   }))
 );
-const activeBar = computed(() =>
-  active.value === null ? null : (bars.value[active.value] ?? null)
-);
 
-/** The timeline's bar, read by a screen reader before a year is chosen. */
-const markedBar = computed(() => bars.value.find(bar => bar.marked) ?? null);
-const valueText = computed(() => {
-  const bar = activeBar.value ?? markedBar.value;
-  if (!bar) return undefined;
-  const carried =
-    bar.carriedFrom === null ? '' : `, carried from ${bar.carriedFrom}`;
-  return `${bar.year}: ${describe(bar)}${carried}`;
+/** Old-growth in the timeline's year, or the nearest year with data. */
+const oldGrowthYear = computed(() => {
+  const years = props.dominant?.oldGrowth ?? [];
+  if (!years.length) return null;
+  return (
+    years.find(item => item.year === props.markYear) ??
+    (props.markYear < years[0].year ? years[0] : years[years.length - 1])
+  );
 });
-
-/** The bar under the pointer: the plot is split into one column a year. */
-function onPointer(event: PointerEvent) {
-  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  const at = columnAt(event.clientX - box.left, box.width, bars.value.length);
-  if (at !== null) active.value = at;
-}
-
-/** Where a bar's centre is, in percent of the plot's width. */
-function centre(index: number): number {
-  return columnCentre(index, bars.value.length);
-}
-
-/** The hover sits over its bar, kept inside the plot at the edges. */
-const tipStyle = computed(() =>
-  active.value === null ? {} : tipPlacement(centre(active.value))
-);
-
-/** The marked year's label, when it is not next to the first or last year. */
-const markLabel = computed(() => {
-  const index = bars.value.findIndex(bar => bar.marked);
-  const at = index < 0 ? -1 : centre(index);
-  return at >= 15 && at <= 85
-    ? { year: bars.value[index].year, left: `${at}%` }
-    : null;
-});
-
-/** Move between bars with the arrow keys, as the profile's tabs do. */
-function onKey(event: KeyboardEvent) {
-  const count = bars.value.length;
-  if (!count) return;
-  const step =
-    event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-  if (!step) return;
-  event.preventDefault();
-  const from =
-    active.value ??
-    Math.max(
-      bars.value.findIndex(bar => bar.marked),
-      step > 0 ? -1 : count
-    );
-  active.value = Math.min(count - 1, Math.max(0, from + step));
-}
-
-/** Text for one bar, in the hover and for screen readers. */
-function describe(bar: (typeof bars.value)[number]): string {
-  const share = bar.share === null ? '' : ` · ${formatShare(bar.share)}%`;
-  return `${formatStatHa(bar.km2)} ha${share}`;
-}
 </script>
 
 <template>
-  <div v-if="types.length" class="stats-chart">
-    <div class="stats-chart-types" role="group" aria-label="Chart type">
+  <div v-if="dominant || charts.length" class="stats-chart">
+    <SegmentedControl
+      v-if="dominant"
+      v-model="viewModel"
+      type="single"
+      variant="outline"
+      size="sm"
+      aria-label="Chart"
+      class="stats-chart-view"
+    >
+      <SegmentedControlItem value="all">All</SegmentedControlItem>
+      <SegmentedControlItem value="pressures">
+        Pressures only
+      </SegmentedControlItem>
+    </SegmentedControl>
+
+    <!-- The row keeps its height when hidden, so the plot does not move. -->
+    <div
+      v-if="charts.length"
+      class="stats-chart-types"
+      :class="{ 'is-hidden': !buttonsShown }"
+      role="group"
+      aria-label="Pressure"
+      :aria-hidden="!buttonsShown"
+    >
       <button
-        v-for="item in types"
+        v-for="item in charts"
         :key="item.id"
         type="button"
         class="map-control stats-chart-type"
-        :class="{ 'is-on': item.id === (chart?.id ?? ALL) }"
-        :aria-pressed="item.id === (chart?.id ?? ALL)"
-        @click="chosenId = item.id"
+        :class="{ 'is-on': item.id === focusId }"
+        :aria-pressed="item.id === focusId"
+        :tabindex="buttonsShown ? undefined : -1"
+        @click="toggle(item.id)"
       >
         <span class="stats-chart-key" :style="{ background: item.colour }" />
         {{ item.label }}
@@ -142,98 +149,43 @@ function describe(bar: (typeof bars.value)[number]): string {
     </div>
 
     <PlaceDominantChart
-      v-if="!chart && dominant"
+      v-if="shown?.kind === 'dominant' && dominant"
       :dominant="dominant"
+      :mark-year="markYear"
+      :scale="shown.scale"
+    />
+    <PlaceYearChart
+      v-else-if="shown?.kind === 'year'"
+      :chart="shown.chart"
       :mark-year="markYear"
     />
 
-    <div v-if="chart" class="stats-chart-plot">
-      <span class="stats-chart-max">{{ formatStatHa(max) }} ha</span>
-      <div
-        class="stats-chart-bars"
-        role="slider"
-        tabindex="0"
-        :aria-label="`${chart.label} by year`"
-        :aria-valuemin="bars[0]?.year"
-        :aria-valuemax="bars[bars.length - 1]?.year"
-        :aria-valuenow="(activeBar ?? markedBar)?.year"
-        :aria-valuetext="valueText"
-        @keydown="onKey"
-        @blur="active = null"
-        @pointermove="onPointer"
-        @pointerleave="active = null"
+    <ul v-if="dominant" class="stats-chart-legend" aria-label="Legend">
+      <li
+        v-for="item in legend"
+        :key="item.id"
+        :class="{ 'is-faint': !item.drawn }"
       >
-        <div
-          v-for="(bar, index) in bars"
-          :key="bar.year"
-          class="stats-chart-slot"
-          :class="{ 'is-active': active === index }"
-        >
-          <span
-            class="stats-chart-bar"
-            :class="{
-              'is-marked': bar.marked,
-              'is-carried': bar.carriedFrom !== null,
-              'is-zero': bar.km2 <= 0,
-            }"
-            :style="{
-              height: `${bar.height}%`,
-              background: chart.colour,
-            }"
-          />
-        </div>
-        <div
-          v-if="activeBar"
-          class="stats-chart-tip"
-          role="status"
-          :style="tipStyle"
-        >
-          <strong>{{ activeBar.year }}</strong>
-          {{ describe(activeBar) }}
-          <span
-            v-if="activeBar.carriedFrom !== null"
-            class="stats-chart-carried"
-          >
-            Carried from {{ activeBar.carriedFrom }}
-          </span>
-        </div>
-      </div>
-      <div class="stats-chart-years" aria-hidden="true">
-        <span>{{ bars[0]?.year }}</span>
-        <span
-          v-if="markLabel"
-          class="stats-chart-mark"
-          :style="{ left: markLabel.left }"
-        >
-          {{ markLabel.year }}
-        </span>
-        <span>{{ bars[bars.length - 1]?.year }}</span>
-      </div>
-    </div>
+        <span class="stats-chart-swatch" :style="{ background: item.colour }" />
+        {{ item.label }}
+      </li>
+      <li>
+        <span class="stats-chart-swatch is-carried-key" />
+        Carried from another year
+      </li>
+    </ul>
 
-    <table v-if="chart" class="sr-only">
-      <caption>
-        {{ chart.label }}
-        by year
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Year</th>
-          <th scope="col">Area and share</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="bar in bars" :key="bar.year">
-          <th scope="row">{{ bar.year }}</th>
-          <td>
-            {{ describe(bar) }}
-            <template v-if="bar.carriedFrom !== null">
-              (carried from {{ bar.carriedFrom }})
-            </template>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <p v-if="oldGrowthYear" class="stats-chart-old-growth">
+      Old-growth
+      <PlaceSparkline
+        :years="dominant?.oldGrowth ?? []"
+        :mark-year="oldGrowthYear.year"
+        :colour="OLD_GROWTH_COLOUR"
+      />
+      <strong v-if="oldGrowthYear.share !== null">
+        {{ formatShare(oldGrowthYear.share) }}%
+      </strong>
+    </p>
   </div>
 </template>
 
@@ -244,10 +196,18 @@ function describe(bar: (typeof bars.value)[number]): string {
   gap: 12px;
 }
 
+.stats-chart-view {
+  align-self: flex-start;
+}
+
 .stats-chart-types {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.stats-chart-types.is-hidden {
+  visibility: hidden;
 }
 
 .stats-chart-key {
@@ -256,111 +216,55 @@ function describe(bar: (typeof bars.value)[number]): string {
   border-radius: 50%;
 }
 
-.stats-chart-plot {
+.stats-chart-legend {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.stats-chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 150ms;
+}
+
+.stats-chart-legend li.is-faint {
+  opacity: 0.35;
+}
+
+.stats-chart-swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.is-carried-key {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--muted-foreground) 0 2px,
+    var(--background) 2px 4px
+  );
+}
+
+.stats-chart-old-growth {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
 
-.stats-chart-bars {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  height: 96px;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-}
-
-.stats-chart-bars:focus-visible {
-  outline: 2px solid var(--foreground);
-  outline-offset: 2px;
-}
-
-/* The slot is the hover target: the whole column, wider than the bar. */
-.stats-chart-slot {
-  display: flex;
-  flex: 1 1 0;
-  justify-content: center;
-  align-items: flex-end;
-  height: 100%;
-  padding: 0 1px;
-}
-
-.stats-chart-bar {
-  width: 100%;
-  max-width: 24px;
-  border-radius: 4px 4px 0 0;
-  opacity: 0.55;
-}
-
-/* A year at 0: a thin line at the baseline, so the plot is not blank. */
-.stats-chart-bar.is-zero {
-  height: 2px !important;
-  border-radius: 0;
-}
-
-.stats-chart-bar.is-marked,
-.stats-chart-slot.is-active .stats-chart-bar {
-  opacity: 1;
-}
-
-.stats-chart-bar.is-carried {
-  opacity: 0.25;
-  background-image: repeating-linear-gradient(
-    45deg,
-    transparent 0 3px,
-    var(--background) 3px 5px
-  ) !important;
-}
-
-.stats-chart-slot.is-active .stats-chart-bar.is-carried {
-  opacity: 0.5;
-}
-
-.stats-chart-years {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-}
-
-.stats-chart-mark {
-  position: absolute;
-  top: 0;
-  color: var(--foreground);
+.stats-chart-old-growth strong {
   font-weight: 500;
-  transform: translateX(-50%);
-}
-
-.stats-chart-tip {
-  position: absolute;
-  top: calc(100% + 4px);
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: max-content;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--background);
   color: var(--foreground);
-  font-size: 12px;
-  pointer-events: none;
-}
-
-.stats-chart-carried {
-  color: var(--muted-foreground);
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 </style>

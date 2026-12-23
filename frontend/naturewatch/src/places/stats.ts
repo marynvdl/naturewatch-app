@@ -199,6 +199,8 @@ interface ThemeSpec {
   stat?: string;
   /** A theme summed from its kinds, `<id>_<kind>_area`. */
   kinds?: [string, string][];
+  /** Sum the kinds but do not list them under the theme. */
+  hideKinds?: boolean;
 }
 
 /** The map's Pressures buttons, in order, and the ledger themes under each. */
@@ -230,6 +232,7 @@ const SECTIONS: { id: string; label: string; themes: ThemeSpec[] }[] = [
       {
         id: 'roads',
         label: 'Roads',
+        hideKinds: true,
         kinds: [
           ['major', 'Major roads'],
           ['main', 'Main roads'],
@@ -656,25 +659,22 @@ export function buildPlaceStats(
     }
   }
   const dominant = buildDominant(rows);
-  /** The sparkline of a snapshot theme whose class has years in the dominant pressure. */
-  const DATED: Record<string, [string, string]> = {
-    mines: ['mines', 'mines'],
-    dams: ['dams', 'dams and reservoirs'],
-  };
+  /** The dominant-pressure class of a snapshot theme, for its sparkline. */
+  const DATED: Record<string, string> = { mines: 'mines', dams: 'dams' };
 
   const datedSeries = (
     themeId: string
   ): Pick<StatTheme, 'series' | 'year' | 'seriesNote'> => {
-    const dated = DATED[themeId];
-    if (!dated || !dominant)
+    const classId = DATED[themeId];
+    if (!classId || !dominant)
       return { series: null, year: null, seriesNote: null };
     return {
-      series: dominantSeries(dominant, dated[0]),
+      series: dominantSeries(dominant, classId),
       year: Math.min(
         Math.max(timelineYear, DOMINANT_YEARS.first),
         DOMINANT_YEARS.last
       ),
-      seriesNote: `Ground where ${dated[1]} are the first pressure, ${DOMINANT_YEARS.first}–${DOMINANT_YEARS.last}`,
+      seriesNote: 'As first pressure',
     };
   };
 
@@ -701,13 +701,13 @@ export function buildPlaceStats(
       const km2 = [...loss.values()].reduce((sum, value) => sum + value, 0);
       return {
         id: spec.id,
-        label: `${spec.label}, ${TREE_LOSS_YEARS.first}–${TREE_LOSS_YEARS.last}`,
+        label: `${spec.label} since ${TREE_LOSS_YEARS.first}`,
         km2,
         share: ofPlace(km2),
         kinds: [],
         series: lossSeries,
         year: null,
-        seriesNote: 'Tree loss since 2001, by year',
+        seriesNote: `Since ${TREE_LOSS_YEARS.first}`,
       };
     }
     if (spec.stat) {
@@ -738,7 +738,9 @@ export function buildPlaceStats(
       label: spec.label,
       km2,
       share: ofPlace(km2),
-      kinds: kinds.filter(kind => kind.km2 >= NOTHING_KM2),
+      kinds: spec.hideKinds
+        ? []
+        : kinds.filter(kind => kind.km2 >= NOTHING_KM2),
       ...datedSeries(spec.id),
     };
   };

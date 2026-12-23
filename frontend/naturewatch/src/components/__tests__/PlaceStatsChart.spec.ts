@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import PlaceStatsChart from '@/components/PlaceStatsChart.vue';
+import PlaceYearChart from '@/components/PlaceYearChart.vue';
 import { buildDominant, type StatChart } from '@/places/stats';
 
 const charts: StatChart[] = [
@@ -28,27 +29,18 @@ const charts: StatChart[] = [
   },
 ];
 
-describe('PlaceStatsChart', () => {
-  it('shows the first type, and another on its button', async () => {
-    const wrapper = mount(PlaceStatsChart, {
-      props: { charts, dominant: null, markYear: 2023 },
+describe('PlaceYearChart', () => {
+  it('draws one bar a year', () => {
+    const wrapper = mount(PlaceYearChart, {
+      props: { chart: charts[0], markYear: 2023 },
     });
-    const buttons = wrapper.findAll('.stats-chart-type');
-    expect(buttons.map(button => button.text())).toEqual([
-      'Crops',
-      'Tree loss',
-    ]);
-    expect(buttons[0].attributes('aria-pressed')).toBe('true');
     expect(wrapper.findAll('.stats-chart-bar')).toHaveLength(5);
-
-    await buttons[1].trigger('click');
-    expect(wrapper.findAll('.stats-chart-bar')).toHaveLength(2);
-    expect(wrapper.find('caption').text()).toContain('Tree loss');
+    expect(wrapper.find('caption').text()).toContain('Crops');
   });
 
   it('marks the timeline’s year', () => {
-    const wrapper = mount(PlaceStatsChart, {
-      props: { charts, dominant: null, markYear: 2023 },
+    const wrapper = mount(PlaceYearChart, {
+      props: { chart: charts[0], markYear: 2023 },
     });
     const bars = wrapper.findAll('.stats-chart-bar');
     expect(bars[2].classes()).toContain('is-marked');
@@ -57,8 +49,8 @@ describe('PlaceStatsChart', () => {
   });
 
   it('says a carried year is carried, on hover and in the table', async () => {
-    const wrapper = mount(PlaceStatsChart, {
-      props: { charts, dominant: null, markYear: 2023 },
+    const wrapper = mount(PlaceYearChart, {
+      props: { chart: charts[0], markYear: 2023 },
     });
     expect(wrapper.findAll('.stats-chart-bar')[4].classes()).toContain(
       'is-carried'
@@ -75,8 +67,8 @@ describe('PlaceStatsChart', () => {
   });
 
   it('reads each year with the arrow keys', async () => {
-    const wrapper = mount(PlaceStatsChart, {
-      props: { charts, dominant: null, markYear: 2023 },
+    const wrapper = mount(PlaceYearChart, {
+      props: { chart: charts[0], markYear: 2023 },
     });
     const plot = wrapper.get('.stats-chart-bars');
     await plot.trigger('keydown', { key: 'ArrowRight' });
@@ -87,19 +79,19 @@ describe('PlaceStatsChart', () => {
   });
 
   it('draws a year at 0 as a thin line', () => {
-    const zero: StatChart[] = [
-      {
-        ...charts[0],
-        years: [2023, 2024].map(year => ({
-          year,
-          km2: year === 2023 ? 0 : 1,
-          share: null,
-          carriedFrom: null,
-        })),
+    const wrapper = mount(PlaceYearChart, {
+      props: {
+        chart: {
+          ...charts[0],
+          years: [2023, 2024].map(year => ({
+            year,
+            km2: year === 2023 ? 0 : 1,
+            share: null,
+            carriedFrom: null,
+          })),
+        },
+        markYear: 2024,
       },
-    ];
-    const wrapper = mount(PlaceStatsChart, {
-      props: { charts: zero, dominant: null, markYear: 2024 },
     });
     const bars = wrapper.findAll('.stats-chart-bar');
     expect(bars[0].classes()).toContain('is-zero');
@@ -125,52 +117,83 @@ const dominant = buildDominant(
   }))
 )!;
 
-describe('PlaceStatsChart, All', () => {
-  it('puts All first, on the whole place by default', () => {
-    const wrapper = mount(PlaceStatsChart, {
-      props: { charts, dominant, markYear: 2015 },
+describe('PlaceStatsChart', () => {
+  const mountChart = (withDominant = true) =>
+    mount(PlaceStatsChart, {
+      props: {
+        charts,
+        dominant: withDominant ? dominant : null,
+        markYear: 2015,
+      },
     });
-    const buttons = wrapper.findAll('.stats-chart-type');
-    expect(buttons.map(button => button.text())).toEqual([
+  const pressuresOnly = (wrapper: ReturnType<typeof mountChart>) =>
+    wrapper
+      .findAll('.stats-chart-view button')
+      .find(button => button.text() === 'Pressures only')!
+      .trigger('click');
+
+  it('opens on All: the whole place, with the pressure buttons hidden', () => {
+    const wrapper = mountChart();
+    const views = wrapper.findAll('.stats-chart-view button');
+    expect(views.map(button => button.text())).toEqual([
       'All',
-      'Crops',
-      'Tree loss',
+      'Pressures only',
     ]);
-    expect(buttons[0].attributes('aria-pressed')).toBe('true');
     expect(wrapper.get('.dominant-max').text()).toBe('100% of place');
     // Crops, Transport and Old-growth in 2015; Old-growth in 2016.
     expect(wrapper.findAll('.dominant-segment')).toHaveLength(4);
-    expect(wrapper.get('.dominant-old-growth').text()).toContain('90.0%');
+    // The buttons keep their room, so the plot does not move.
+    expect(wrapper.get('.stats-chart-types').classes()).toContain('is-hidden');
+    expect(wrapper.get('.stats-chart-old-growth').text()).toContain('90.0%');
   });
 
-  it('fits the axis to the pressures, and draws a year without one at 0', async () => {
-    const wrapper = mount(PlaceStatsChart, {
-      props: { charts, dominant, markYear: 2015 },
-    });
-    await wrapper
-      .findAll('.dominant-scale button')
-      .find(button => button.text() === 'Pressures only')!
-      .trigger('click');
+  it('shows the pressures on a fitted axis, and one on its button', async () => {
+    const wrapper = mountChart();
+    await pressuresOnly(wrapper);
+    expect(wrapper.get('.stats-chart-types').classes()).not.toContain(
+      'is-hidden'
+    );
     expect(wrapper.get('.dominant-max').text()).toBe('10% of place');
     expect(wrapper.findAll('.dominant-segment')).toHaveLength(2);
     // 2016 has only Old-growth; 2017–2025 have no rows.
     expect(wrapper.findAll('.dominant-zero')).toHaveLength(10);
-    expect(wrapper.get('.dominant-legend').text()).not.toContain('Old-growth');
+    const faint = wrapper
+      .findAll('.stats-chart-legend li.is-faint')
+      .map(item => item.text());
+    expect(faint).toEqual(['Old-growth']);
+
+    const crops = wrapper.findAll('.stats-chart-type')[0];
+    await crops.trigger('click');
+    expect(crops.attributes('aria-pressed')).toBe('true');
+    expect(wrapper.find('.dominant-bars').exists()).toBe(false);
+    expect(wrapper.findAll('.stats-chart-bar')).toHaveLength(5);
+
+    // Its button again shows the pressures together.
+    await crops.trigger('click');
+    expect(wrapper.find('.dominant-bars').exists()).toBe(true);
   });
 
   it('says a carried segment is carried, on hover', async () => {
-    const wrapper = mount(PlaceStatsChart, {
-      props: { charts, dominant, markYear: 2015 },
-    });
-    const carried = wrapper.findAll('.dominant-segment.is-carried');
-    expect(carried).toHaveLength(1);
+    const wrapper = mountChart();
+    expect(wrapper.findAll('.dominant-segment.is-carried')).toHaveLength(1);
     const plot = wrapper.get('.dominant-bars');
     plot.element.getBoundingClientRect = () =>
       ({ left: 0, width: 100 }) as DOMRect;
     await plot.trigger('pointermove', { clientX: 5 });
     const tip = wrapper.get('.dominant-tip').text();
     expect(tip).toContain('2015');
-    expect(tip).toContain('Transport 400 ha · 4.0%');
     expect(tip).toContain('Transport 400 ha · 4.0%, carried from 2026');
+  });
+
+  it('without dominant rows, has no All and always shows a pressure', () => {
+    const wrapper = mountChart(false);
+    expect(wrapper.find('.stats-chart-view').exists()).toBe(false);
+    const buttons = wrapper.findAll('.stats-chart-type');
+    expect(buttons.map(button => button.text())).toEqual([
+      'Crops',
+      'Tree loss',
+    ]);
+    expect(buttons[0].attributes('aria-pressed')).toBe('true');
+    expect(wrapper.findAll('.stats-chart-bar')).toHaveLength(5);
   });
 });

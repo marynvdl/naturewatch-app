@@ -150,21 +150,37 @@ describe('buildPlaceStats', () => {
   it('sums a theme from its kinds and leaves out kinds at 0', () => {
     const stats = buildPlaceStats(
       rows([
-        ['roads_track_area', 2026, 20],
-        ['roads_main_area', 2026, 5],
-        ['roads_minor_area', 2026, 0],
-        ['roads_major_area', 2026, 0],
+        ['railways_working_area', 2026, 20],
+        ['railways_abandoned_area', 2026, 5],
+        ['railways_disused_area', 2026, 0],
       ]),
       1000,
       2024,
       2025
     );
-    const roads = stats?.sections[0].themes[0];
-    expect(roads).toMatchObject({ label: 'Roads', km2: 25, share: 2.5 });
-    expect(roads?.kinds.map(kind => kind.label)).toEqual([
-      'Main roads',
-      'Tracks',
+    const railways = stats?.sections[0].themes[0];
+    expect(railways).toMatchObject({ label: 'Railways', km2: 25, share: 2.5 });
+    expect(railways?.kinds.map(kind => kind.label)).toEqual([
+      'Working',
+      'Abandoned',
     ]);
+  });
+
+  it('sums roads without listing their kinds', () => {
+    const stats = buildPlaceStats(
+      rows([
+        ['roads_track_area', 2026, 20],
+        ['roads_main_area', 2026, 5],
+      ]),
+      1000,
+      2024,
+      2025
+    );
+    expect(stats?.sections[0].themes[0]).toMatchObject({
+      label: 'Roads',
+      km2: 25,
+      kinds: [],
+    });
   });
 
   it('leaves out a theme, and a section, with nothing', () => {
@@ -261,7 +277,7 @@ describe('buildPlaceStats', () => {
       2025
     );
     expect(stats?.sections[0].themes[0]).toMatchObject({
-      label: 'Tree loss, 2001–2025',
+      label: 'Tree loss since 2001',
       km2: 6,
       share: 6,
     });

@@ -28,6 +28,12 @@ The user chose these on 23 December 2026:
 - **Mines and dams over time.** Their rows keep the ledger total. Their sparkline uses the dominant-pressure area for each year, and its hover says that this is the ground where they are the first pressure. Footprint columns with years are added to the parcel's Deferred section.
 - **No chart library.** The charts stay plain Vue SVG/HTML. The bar and sparkline maths share one small helper.
 
+After the first preview, the user chose these on 23 December 2026:
+
+- **Views.** Two buttons, *All* (the whole place) and *Pressures only*. The pressure buttons, Crops and Tree loss, show only in Pressures only: pressing one shows it alone, and pressing it again shows the pressures together. The chart does not move when a button is pressed.
+- **Old-growth** sparkline under the chart. **Roads** without their kinds. Short sparkline labels.
+- **Sources and method** in a panel from a small info button at the bottom right of the tab.
+
 ## Do this
 
 1. **The model**, in `src/places/stats.ts`:

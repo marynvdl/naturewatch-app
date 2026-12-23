@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { ChevronDown } from '@lucide/vue';
+import { Info } from '@lucide/vue';
 import {
-  CollapsibleContent,
-  CollapsibleRoot,
-  CollapsibleTrigger,
-} from 'reka-ui';
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import PlaceSparkline from '@/components/PlaceSparkline.vue';
 import PlaceStatsChart from '@/components/PlaceStatsChart.vue';
 import { timelineRange } from '@/catalog';
@@ -129,17 +129,24 @@ const colourOf = (themeId: string) =>
         </dl>
       </section>
 
-      <CollapsibleRoot v-slot="{ open }" class="landscape-sources">
-        <CollapsibleTrigger class="map-control landscape-sources-toggle">
-          Sources and method
-          <ChevronDown
-            :size="14"
-            aria-hidden="true"
-            class="landscape-chevron"
-            :class="{ 'is-open': open }"
-          />
-        </CollapsibleTrigger>
-        <CollapsibleContent>
+      <Popover>
+        <PopoverTrigger as-child>
+          <button
+            type="button"
+            class="landscape-info"
+            aria-label="Sources and method"
+          >
+            <Info aria-hidden="true" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          side="top"
+          align="end"
+          :collision-padding="12"
+          class="landscape-sources nw:z-[1200] nw:w-80 nw:gap-2 nw:shadow-none"
+          aria-label="Sources and method"
+        >
+          <p class="nw:text-sm nw:font-medium">Sources and method</p>
           <p class="landscape-note landscape-lines">
             Lines and points are counted as the ground of the map’s 28 m pixels
             they cross, not as a length or a number of sites. A share is of the
@@ -178,8 +185,8 @@ const colourOf = (themeId: string) =>
               Method {{ method.id }}. {{ method.text }}
             </li>
           </ul>
-        </CollapsibleContent>
-      </CollapsibleRoot>
+        </PopoverContent>
+      </Popover>
     </template>
   </div>
 </template>
@@ -208,23 +215,27 @@ const colourOf = (themeId: string) =>
   margin: 0;
 }
 
-.landscape-sources-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.landscape-info {
+  align-self: flex-end;
+  display: grid;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #f8f9f9;
+  color: #3a3935;
 }
 
-.landscape-chevron {
-  transition: transform 150ms;
+.landscape-info svg {
+  width: 12px;
+  height: 12px;
 }
 
-.landscape-chevron.is-open {
-  transform: rotate(180deg);
-}
-
-.landscape-lines {
-  margin-top: 8px;
-  font-size: 11px;
+.landscape-info[aria-expanded='true'] {
+  background: var(--on);
 }
 
 .landscape-rows {
@@ -279,6 +290,21 @@ const colourOf = (themeId: string) =>
 
 .landscape-kind:last-child {
   padding-bottom: 6px;
+}
+</style>
+
+<!-- The sources open in a popover outside the tab, so these are not scoped. -->
+<style>
+.landscape-sources {
+  max-height: min(60vh, 480px);
+  overflow-y: auto;
+}
+
+.landscape-sources .landscape-lines {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  font-size: 11px;
 }
 
 .landscape-sources ul {

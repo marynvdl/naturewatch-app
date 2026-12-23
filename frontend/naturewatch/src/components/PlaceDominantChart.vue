@@ -1,10 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import PlaceSparkline from '@/components/PlaceSparkline.vue';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@/components/ui/segmented-control';
 import {
   columnAt,
   columnCentre,
@@ -12,7 +7,6 @@ import {
   niceCeiling,
 } from '@/places/chartGeometry';
 import {
-  OLD_GROWTH_COLOUR,
   formatShare,
   formatStatHa,
   type DominantChart,
@@ -24,6 +18,8 @@ const props = defineProps<{
   dominant: DominantChart;
   /** The timeline's year, marked on the chart. */
   markYear: number;
+  /** All: each bar is the whole place. Pressures: the pressures on a fitted axis. */
+  scale: 'whole' | 'pressures';
 }>();
 
 /** The plot's height, in px: segments are sized in px so the gaps stay true. */
@@ -31,19 +27,9 @@ const HEIGHT = 96;
 /** A segment this tall or taller has a gap of the surface above it. */
 const GAP_FROM = 3;
 
-/** Whole place: a 100% bar. Pressures only: the pressures on a fitted axis. */
-const scale = ref<'whole' | 'pressures'>('whole');
-/** Clicking the chosen scale again keeps it: one scale is always chosen. */
-const scaleModel = computed({
-  get: () => scale.value,
-  set: (value: unknown) => {
-    if (value === 'whole' || value === 'pressures') scale.value = value;
-  },
-});
-
 /** The top of the axis, in percent of the place. */
 const axisTop = computed(() =>
-  scale.value === 'whole'
+  props.scale === 'whole'
     ? 100
     : niceCeiling(
         Math.max(...props.dominant.years.map(item => item.pressureShare), 0)
@@ -53,7 +39,7 @@ const axisTop = computed(() =>
 const bars = computed(() =>
   props.dominant.years.map(item => {
     const shown = item.segments.filter(
-      segment => scale.value === 'whole' || segment.pressure
+      segment => props.scale === 'whole' || segment.pressure
     );
     const blocks = shown.map((segment, index) => {
       const px =
@@ -82,7 +68,7 @@ const markedBar = computed(() => bars.value.find(bar => bar.marked) ?? null);
 /** The segments of a year in the hover, top first as in the bar. */
 function tipSegments(item: DominantYear): DominantSegment[] {
   return item.segments
-    .filter(segment => scale.value === 'whole' || segment.pressure)
+    .filter(segment => props.scale === 'whole' || segment.pressure)
     .slice()
     .reverse();
 }
@@ -193,52 +179,10 @@ const markLabel = computed(() => {
     ? { year: bars.value[index].item.year, left: `${at}%` }
     : null;
 });
-
-/** The legend: what the bars of the chosen scale can hold. */
-const legend = computed(() =>
-  props.dominant.legend.filter(item => scale.value === 'whole' || item.pressure)
-);
-
-/** Old-growth in the timeline's year, or the nearest year with data. */
-const oldGrowthYear = computed(() => {
-  const years = props.dominant.oldGrowth;
-  return (
-    years.find(item => item.year === props.markYear) ??
-    (props.markYear < years[0]?.year ? years[0] : years[years.length - 1])
-  );
-});
 </script>
 
 <template>
   <div class="dominant">
-    <div class="dominant-head">
-      <SegmentedControl
-        v-model="scaleModel"
-        type="single"
-        variant="outline"
-        size="sm"
-        aria-label="Scale"
-        class="dominant-scale"
-      >
-        <SegmentedControlItem value="whole">Whole place</SegmentedControlItem>
-        <SegmentedControlItem value="pressures">
-          Pressures only
-        </SegmentedControlItem>
-      </SegmentedControl>
-      <span v-if="oldGrowthYear" class="dominant-old-growth">
-        Old-growth
-        <PlaceSparkline
-          :years="dominant.oldGrowth"
-          :mark-year="oldGrowthYear.year"
-          :colour="OLD_GROWTH_COLOUR"
-          :note="`Old-growth, ${dominant.oldGrowth[0]?.year}–${dominant.oldGrowth[dominant.oldGrowth.length - 1]?.year}`"
-        />
-        <strong v-if="oldGrowthYear.share !== null">
-          {{ formatShare(oldGrowthYear.share) }}%
-        </strong>
-      </span>
-    </div>
-
     <div class="dominant-plot">
       <span class="dominant-max">
         {{ formatAxisPercent(axisTop) }} of place
@@ -324,17 +268,6 @@ const oldGrowthYear = computed(() => {
       </div>
     </div>
 
-    <ul class="dominant-legend" aria-label="Legend">
-      <li v-for="item in legend" :key="item.id">
-        <span class="dominant-key" :style="{ background: item.colour }" />
-        {{ item.label }}
-      </li>
-      <li>
-        <span class="dominant-key is-carried-key" />
-        Carried from another year
-      </li>
-    </ul>
-
     <table class="sr-only">
       <caption>Dominant pressure by year</caption>
       <thead>
@@ -358,28 +291,6 @@ const oldGrowthYear = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.dominant-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.dominant-old-growth {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-}
-
-.dominant-old-growth strong {
-  font-weight: 500;
-  color: var(--foreground);
 }
 
 .dominant-plot {
@@ -481,36 +392,11 @@ const oldGrowthYear = computed(() => {
   transform: translateX(-50%);
 }
 
-.dominant-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 11px;
-  color: var(--muted-foreground);
-}
-
-.dominant-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .dominant-key {
   flex: none;
   width: 8px;
   height: 8px;
   border-radius: 2px;
-}
-
-.is-carried-key {
-  background: repeating-linear-gradient(
-    45deg,
-    var(--muted-foreground) 0 2px,
-    var(--background) 2px 4px
-  );
 }
 
 .dominant-tip {
