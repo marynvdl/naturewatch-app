@@ -47,7 +47,7 @@ The Supabase tables `sources`, `source_releases`, `licences`, `place_categories`
 
 ## 3. Behavior that must remain explicit
 
-- **Dates:** when a layer lacks the selected year, the app uses its latest available earlier year. If every listed year is later, the layer is not requested, except a layer marked static, which stays visible on its latest listed year. Tree height is a static 2020 layer. A timeline selection does not guarantee that every layer represents that year. The Built button (catalog id `built`) lists 2023 only, so a year before 2023 does not request it, and a later year still shows 2023.
+- **Dates:** when a layer lacks the selected year, the app uses its latest available earlier year. If every listed year is later, the layer is not requested, except a layer marked static, which stays visible on its latest listed year, and a layer marked snapshot, which stays visible on its first listed year. Tree height is a static 2020 layer. Built (2023), Transport (2025) and Energy (2025) are snapshots, so every timeline year shows them. A timeline selection does not guarantee that every layer represents that year: `layerCoverage()` in `src/catalog/index.ts` gives, per year, data, a carried year, or nothing, and the timeline's lanes draw it.
 - **Fire:** the app reads `fire/<year>/{z}/{x}/{y}.png` and renders those tiles with nearest-neighbor. Zero is transparent. The count method and the tile build are in the analysis pipelines doc. Do not change that method for one year without addressing comparability with previous years.
 - **Layer status:** placeholder URLs and “Coming soon” labels are not evidence of published data.
 

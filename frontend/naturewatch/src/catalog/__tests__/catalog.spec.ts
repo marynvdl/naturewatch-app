@@ -224,8 +224,11 @@ describe('layer catalog', () => {
     expect(resolveLayerYear([2020], 2016, 'static')).toBe(2020);
     expect(resolveLayerYear([2020], 2020, 'static')).toBe(2020);
     expect(resolveLayerYear([2020], 2025, 'static')).toBe(2020);
-    // A non-static layer still stays off when every year is later
-    expect(resolveLayerYear([2023], 2016, 'snapshot')).toBeNull();
+    // A snapshot layer shows its first year before it
+    expect(resolveLayerYear([2023], 2016, 'snapshot')).toBe(2023);
+    // An annual or cumulative layer still stays off before its first year
+    expect(resolveLayerYear([2016, 2017], 2015, 'annual')).toBeNull();
+    expect(resolveLayerYear([2016, 2017], 2015)).toBeNull();
     // Later years still fall back to the latest earlier year
     expect(resolveLayerYear([2015, 2019], 2025, 'snapshot')).toBe(2019);
     // Dams already list the early years, so static does not change that match

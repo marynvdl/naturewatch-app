@@ -19,8 +19,10 @@ export default interface MapLayer {
   url: string;
   /** Years for which layer is available */
   years_available: number[];
-  /** How a listed year relates to the timeline. static stays visible for earlier years. */
+  /** How a listed year relates to the timeline. static and snapshot stay visible for earlier years. */
   year_meaning?: CatalogYearMeaning;
+  /** First year of data, when it is earlier than the timeline. */
+  years_since?: number;
   /** Layer type: raster tiles, or vector features only */
   type: MapLayerType;
   /** Source layer from Mapbox */
