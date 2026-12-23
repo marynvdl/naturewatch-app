@@ -2,7 +2,7 @@
 
 The timeline shows which years each layer on the map covers, and where a layer carries an earlier year forward.
 
-*Defined 23 December 2026, from a mockup the user reviewed. The user chose the lanes that grow the timeline upward (variant G). It can run beside the [Stats Ledger](stats-ledger.md). No task here needs a tile rebuild or a cloud job.*
+*Defined 23 December 2026, from a mockup the user reviewed. The user chose the lanes that grow the timeline upward (variant G). It can run beside the [Stats Ledger](../../parcels/stats-ledger.md). No task here needs a tile rebuild or a cloud job.*
 
 ## Goal
 
@@ -23,7 +23,7 @@ With a layer on, the map says which years it has data for, which years show an e
 
 Do one task at a time, in this order. Each task is one branch and one pull request into `develop`. Task files are written when a task starts.
 
-- [ ] [Task 01 — Timeline coverage lanes](../tasks/task-01-timeline-coverage-lanes.md) — naturewatch-app
+- [x] [Task 01 — Timeline coverage lanes](../tasks/task-01-timeline-coverage-lanes.md) — naturewatch-app
   - *Goal:* A button on the timeline grows it upward to show one lane per layer that is on, with a dot for each year, and a badge counts the layers carried or missing in the selected year. Snapshot layers carry their year backwards. The Years line leaves the settings card. Run the tests and a browser check.
 
 ## Done when

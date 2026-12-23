@@ -42,7 +42,7 @@ The user chose these on 23 December 2026, from the [mockup](https://claude.ai/ar
 ## Do this
 
 1. **Carry snapshots backwards.** In `resolveLayerYear()`, a `snapshot` layer before its first year returns its first year. Update its doc comment.
-2. **Coverage helper** in `src/catalog/index.ts`, beside `resolveLayerYear()`: `layerCoverage(layer, years)` returns, for each year, `data`, `carried` with the year it carries from, or `none`, using `resolveLayerYear()`, plus `since`. A carried year later than the year it shows reads "carried back". Add `years_since` to `MapLayer` and fill it in `buildMapLayers()`.
+2. **Coverage helper** in `src/catalog/index.ts`, beside `resolveLayerYear()`: `layerCoverage(layer, years)` returns, for each year, `data`, `carried` with the year it carries from, or `none`, using `resolveLayerYear()`. The lane reads `since` from the layer. A carried year later than the year it shows reads "carried back". Add `years_since` to `MapLayer` and fill it in `buildMapLayers()`.
 3. **Lanes** in `TimelineComponent.vue`, or a child component beside it: the button, the badge and the lanes as above. The lanes follow the selected year while dragging and while Play runs. Each lane has an accessible summary, such as "Crops: data 2015 to 2024, 2025 carried from 2024".
 4. **Settings card.** Remove the Years line and `yearsCovered()` from `DrawerComponent.vue`.
 5. **Tests.**
