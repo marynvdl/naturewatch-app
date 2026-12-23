@@ -389,7 +389,7 @@ A boundary belongs to one place, so leading with `place_id` changes no result. I
 
 Move the selection to a new sprout only once its run covers the eligible boundaries.
 
-**Dominant pressure.** Since Stats Ledger task 07 (`20261223120000_dominant_pressure.sql`), 11 sprouts `pressure-2015-v1` … `pressure-2025-v1`, one a year, each with every source of its inputs, and 14 stats `dominant_<class>_area` in km²: built, mines, oil and gas sites, power sites, dams, roads, railways, power lines, pipelines, water works, cropland, tree loss, water, and `none` (Old-growth). They use `area-weighted-ledger-v1`. Unlike the other ledger stats, the run stores only non-zero values: a place the run counted with no row for a class and year has 0 km² of it, and one with no rows at all was not counted. A place's classes in one year sum to its land and water area.
+**Dominant pressure.** Since Stats Ledger task 07 (`20261223120000_dominant_pressure.sql`), 11 sprouts `pressure-2015-v1` … `pressure-2025-v1`, one a year, each with every source of its inputs, and 14 stats `dominant_<class>_area` in km²: built, mines, oil and gas sites, power sites, dams, roads, railways, power lines, pipelines, water works, cropland, tree loss, water, and `none` (Old-growth). They use `area-weighted-ledger-v1`. Unlike the other ledger stats, the run stores only non-zero values: a place the run counted with no row for a class and year has 0 km² of it. A place with no rows at all either was not counted or lies wholly outside Hansen's land and water, as 27 places did in the run of 23 December 2026; `stat_run_issues` names the ones not counted. A place's classes in one year sum to its land and water area.
 
 ### 4.5 Relationships
 
