@@ -8,6 +8,8 @@ An overarching place for units that are managed together, such as a landscape, a
 
 A national park, a nature reserve and a hunting area that all belong to one Nord-Ubangi project area. Each has its own boundary and designation, and all three stay management units. The project area lists them on its profile, and each unit's profile names the project area.
 
+The first two come from [Central African Units](central-african-units.md): Nord Ubangi Forest (the six Likame-Liango-Loba and Kambe-Eredika units) and Chinko (the Chinko area's park, hunting sectors and community zones).
+
 ## Design so far
 
 - A project area is a place of its own type, with its own boundary and profile. It is not a legal designation, so it is not an additional designation ([decision record 25](../database/decisions.md#25-management-units-and-additional-designations)).
