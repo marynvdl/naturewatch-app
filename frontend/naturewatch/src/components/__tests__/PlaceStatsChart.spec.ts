@@ -132,7 +132,7 @@ describe('PlaceStatsChart', () => {
       .find(button => button.text() === 'Pressures only')!
       .trigger('click');
 
-  it('opens on All: the whole place, with a plain legend', () => {
+  it('opens on All: the whole place, Intact first in the legend', () => {
     const wrapper = mountChart();
     const views = wrapper.findAll('.stats-chart-view button');
     expect(views.map(button => button.text())).toEqual([
@@ -140,13 +140,42 @@ describe('PlaceStatsChart', () => {
       'Pressures only',
     ]);
     expect(wrapper.get('.dominant-max').text()).toBe('100% of place');
-    // Intact, Crops and Transport in 2015; Intact in 2016.
+    // Intact, Cropland and Transport in 2015; Intact in 2016.
     expect(wrapper.findAll('.dominant-segment')).toHaveLength(4);
-    // Biggest first: Intact, then Crops (6) and Transport (4).
+    // Intact, then the pressures by size: Cropland (6), Transport (4).
     expect(
       wrapper.findAll('.stats-chart-legend li').map(item => item.text())
-    ).toEqual(['Intact', 'Crops', 'Transport', 'Carried from another year']);
-    expect(wrapper.findAll('.stats-chart-legend button')).toHaveLength(0);
+    ).toEqual(['Intact', 'Cropland', 'Transport', 'Carried from another year']);
+    expect(
+      wrapper.findAll('.stats-chart-legend button').map(chip => chip.text())
+    ).toEqual(['Intact', 'Cropland', 'Transport']);
+  });
+
+  it('draws one part alone from its chip, under All too', async () => {
+    const wrapper = mountChart();
+    const chip = (label: string) =>
+      wrapper
+        .findAll('.stats-chart-legend button')
+        .find(button => button.text() === label)!;
+    await chip('Transport').trigger('click');
+    expect(chip('Transport').attributes('aria-pressed')).toBe('true');
+    expect(wrapper.findAll('.dominant-segment')).toHaveLength(1);
+    expect(wrapper.get('.dominant-max').text()).toBe('4% of place');
+    // A pressure stays on under Pressures only.
+    await pressuresOnly(wrapper);
+    expect(chip('Transport').attributes('aria-pressed')).toBe('true');
+    // Intact does not.
+    await wrapper
+      .findAll('.stats-chart-view button')
+      .find(button => button.text() === 'All')!
+      .trigger('click');
+    await chip('Intact').trigger('click');
+    expect(wrapper.findAll('.dominant-segment')).toHaveLength(2);
+    await pressuresOnly(wrapper);
+    expect(
+      wrapper.findAll('.stats-chart-legend button[aria-pressed="true"]')
+    ).toHaveLength(0);
+    expect(wrapper.findAll('.dominant-segment')).toHaveLength(2);
   });
 
   it('shows the pressures on a fitted axis, and one on its chip', async () => {
@@ -163,9 +192,8 @@ describe('PlaceStatsChart', () => {
     expect(faint()).toEqual(['Intact']);
 
     const chips = wrapper.findAll('.stats-chart-legend button');
-    expect(chips.map(chip => chip.text())).toEqual(['Crops', 'Transport']);
+    expect(chips.map(chip => chip.text())).toEqual(['Cropland', 'Transport']);
     await chips[0].trigger('click');
-    expect(chips[0].attributes('aria-pressed')).toBe('true');
     expect(wrapper.findAll('.dominant-segment')).toHaveLength(1);
     expect(wrapper.get('.dominant-max').text()).toBe('6% of place');
     expect(faint()).toEqual(['Intact', 'Transport']);
@@ -173,27 +201,6 @@ describe('PlaceStatsChart', () => {
     // Its chip again shows the pressures together.
     await chips[0].trigger('click');
     expect(wrapper.findAll('.dominant-segment')).toHaveLength(2);
-  });
-
-  it('swaps the plot for a table', async () => {
-    const wrapper = mountChart();
-    await wrapper.get('button[aria-label="Table"]').trigger('click');
-    expect(wrapper.find('.dominant-bars').exists()).toBe(false);
-    const table = wrapper.get('.dominant-table');
-    expect(table.findAll('thead th').map(cell => cell.text())).toEqual([
-      'Year',
-      'Intact',
-      'Crops',
-      'Transport',
-    ]);
-    const rows = table.findAll('tbody tr');
-    expect(rows).toHaveLength(11);
-    // Newest first; 2015 is the last row, Transport carried.
-    const cells = rows[10]
-      .findAll('td')
-      .map(cell => cell.text().replace(/\s+/g, ''));
-    expect(cells[0]).toBe('9,00090.0%');
-    expect(cells[2]).toBe('4004.0%*');
   });
 
   it('says a carried segment is carried, on hover', async () => {

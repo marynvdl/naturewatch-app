@@ -20,16 +20,16 @@ const props = defineProps<{
   markYear: number;
   /** All: each bar is the whole place. Pressures: the pressures on a fitted axis. */
   scale: 'whole' | 'pressures';
-  /** Under Pressures, the one pressure to draw, or null for them all. */
+  /** The one part to draw, on a fitted axis, or null for the scale's parts. */
   only?: string | null;
 }>();
 
 /** The segments of a year the plot draws, from the bottom. */
 function shownSegments(item: DominantYear): DominantSegment[] {
-  return item.segments.filter(
-    segment =>
-      props.scale === 'whole' ||
-      (segment.pressure && (!props.only || segment.id === props.only))
+  return item.segments.filter(segment =>
+    props.only
+      ? segment.id === props.only
+      : props.scale === 'whole' || segment.pressure
   );
 }
 
@@ -40,7 +40,7 @@ const GAP_FROM = 3;
 
 /** The top of the axis, in percent of the place. */
 const axisTop = computed(() =>
-  props.scale === 'whole'
+  props.scale === 'whole' && !props.only
     ? 100
     : niceCeiling(
         Math.max(
@@ -79,9 +79,9 @@ const activeBar = computed(() =>
 );
 const markedBar = computed(() => bars.value.find(bar => bar.marked) ?? null);
 
-/** The segments of a year in the hover, top first as in the bar. */
+/** The segments of a year in the hover, in the legend's order. */
 function tipSegments(item: DominantYear): DominantSegment[] {
-  return shownSegments(item).slice().reverse();
+  return shownSegments(item);
 }
 
 /** One segment in words: name, hectares and share. */

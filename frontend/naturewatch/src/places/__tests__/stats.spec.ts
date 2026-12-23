@@ -7,6 +7,7 @@ import {
   croplandIn,
   formatShare,
   formatStatHa,
+  formatStatHaShort,
   loadPlaceStats,
   statCredits,
   statMethods,
@@ -115,15 +116,15 @@ describe('loadPlaceStats', () => {
 
 describe('buildPlaceStats', () => {
   it('has nothing for a place with no rows', () => {
-    expect(buildPlaceStats([], 100, 2024, 2025)).toBeNull();
+    expect(buildPlaceStats([], 100, 2025)).toBeNull();
   });
 
-  it('orders the sections as the map’s Pressures buttons', () => {
+  it('orders the sections by size, ties in the map’s order', () => {
     const stats = buildPlaceStats(
       rows([
         ['water_works_canal_area', 2026, 1],
-        ['roads_track_area', 2026, 1],
-        ['crops_area', 2024, 1],
+        ['roads_track_area', 2026, 2],
+        ['crops_area', 2024, 3],
         ['crops_percent', 2024, 1],
         ['built_area', 2023, 1],
         ['built_valid_area', 2023, 10],
@@ -133,15 +134,14 @@ describe('buildPlaceStats', () => {
         ['pipelines_area', 2026, 1],
       ]),
       100,
-      2024,
       2025
     );
     expect(stats?.sections.map(section => section.label)).toEqual([
-      'Built',
-      'Treeloss',
-      'Mines',
-      'Crops',
+      'Cropland',
       'Transport',
+      'Built',
+      'Tree loss',
+      'Mines',
       'Energy',
       'Oil and gas',
       'Dams',
@@ -156,7 +156,6 @@ describe('buildPlaceStats', () => {
         ['railways_disused_area', 2026, 0],
       ]),
       1000,
-      2024,
       2025
     );
     const railways = stats?.sections[0].themes[0];
@@ -174,7 +173,6 @@ describe('buildPlaceStats', () => {
         ['roads_main_area', 2026, 5],
       ]),
       1000,
-      2024,
       2025
     );
     expect(stats?.sections[0].themes[0]).toMatchObject({
@@ -193,7 +191,6 @@ describe('buildPlaceStats', () => {
         ['mines_area', 2026, 0],
       ]),
       100,
-      2024,
       2025
     );
     expect(stats?.sections.map(section => section.label)).toEqual([
@@ -213,33 +210,31 @@ describe('buildPlaceStats', () => {
         ['crops_percent', 2024, 7.5],
       ]),
       1000,
-      2024,
       2025
     );
-    const [built, crops] = stats!.sections.map(section => section.themes[0]);
+    const of = (id: string) =>
+      stats!.sections.find(section => section.id === id)!.themes[0];
+    const [built, crops] = [of('built'), of('cropland')];
     expect(built.share).toBe(4);
     expect(crops.share).toBe(7.5);
   });
 
-  it('shows cropland’s last year, with the timeline’s year marked', () => {
+  it('shows cropland’s last year', () => {
     const cropRows = rows([
       ['crops_area', 2015, 1],
       ['crops_percent', 2015, 0.1],
       ['crops_area', 2024, 4],
       ['crops_percent', 2024, 0.4],
     ]);
-    const in2015 = buildPlaceStats(cropRows, 1000, 2015, 2025);
+    const in2015 = buildPlaceStats(cropRows, 1000, 2025);
     expect(in2015?.sections[0].themes[0]).toMatchObject({
       label: 'Cropland',
       km2: 4,
       share: 0.4,
-      year: 2015,
     });
-    const in2025 = buildPlaceStats(cropRows, 1000, 2025, 2025);
-    expect(in2025?.sections[0].themes[0]).toMatchObject({
-      km2: 4,
-      year: 2024,
-    });
+    expect(
+      in2015?.sections[0].themes[0].series?.map(item => item.year)
+    ).toEqual([2015, 2024]);
   });
 
   it('carries a year with no value from the year before it', () => {
@@ -251,7 +246,6 @@ describe('buildPlaceStats', () => {
         ['crops_percent', 2024, 0.4],
       ]),
       1000,
-      2024,
       2025
     );
     const crops = stats?.charts.find(chart => chart.id === 'crops');
@@ -274,11 +268,10 @@ describe('buildPlaceStats', () => {
         ['tree_loss_area', 2025, 3],
       ]),
       100,
-      2024,
       2025
     );
     expect(stats?.sections[0].themes[0]).toMatchObject({
-      label: 'Tree loss since 2001',
+      label: 'Tree loss',
       km2: 6,
       share: 6,
     });
@@ -300,19 +293,13 @@ describe('buildPlaceStats', () => {
         ['crops_percent', 2024, 1],
       ]),
       100,
-      2024,
       2025
     );
     expect(stats?.charts.map(chart => chart.id)).toEqual(['crops']);
   });
 
   it('has no share where the place has no area', () => {
-    const stats = buildPlaceStats(
-      rows([['mines_area', 2026, 1]]),
-      null,
-      2024,
-      2025
-    );
+    const stats = buildPlaceStats(rows([['mines_area', 2026, 1]]), null, 2025);
     expect(stats?.sections[0].themes[0].share).toBeNull();
   });
 });
@@ -381,7 +368,7 @@ describe('buildDominant', () => {
     ]);
     const last = buildDominant(dominantRows)!.years[10];
     expect(last.segments[1]).toMatchObject({
-      label: 'Crops',
+      label: 'Cropland',
       carriedFrom: 2024,
     });
   });
@@ -396,7 +383,7 @@ describe('buildDominant', () => {
 
   it('lists in the legend only the segments with area', () => {
     expect(buildDominant(dominantRows)!.legend.map(item => item.label)).toEqual(
-      ['Intact', 'Built', 'Crops', 'Transport', 'Dams']
+      ['Intact', 'Built', 'Cropland', 'Transport', 'Dams']
     );
     const [intact, built] = buildDominant(dominantRows)!.legend;
     expect(intact.icon).toBeNull();
@@ -428,14 +415,13 @@ describe('buildDominant', () => {
         ]),
       ],
       100,
-      2020,
       2025
     )!;
     const dams = stats.sections.find(section => section.label === 'Dams')!
       .themes[0];
     expect(dams.km2).toBe(3.5);
     expect(dams.series?.map(item => item.km2).slice(0, 2)).toEqual([2, 0]);
-    expect(dams.year).toBe(2020);
+    expect(dams.colour).toBe('#3182bd');
     expect(dams.seriesNote).toContain('first pressure');
     const mines = stats.sections.find(section => section.label === 'Mines')!
       .themes[0];
@@ -449,6 +435,9 @@ describe('formats', () => {
     expect(formatStatHa(0.0008)).toBe('< 0.1');
     expect(formatStatHa(0.05)).toBe('5.0');
     expect(formatStatHa(1538.284)).toBe('153,828');
+    expect(formatStatHaShort(1538.284)).toBe('154k');
+    expect(formatStatHaShort(18871.14)).toBe('1.89m');
+    expect(formatStatHaShort(257.1)).toBe('25,710');
     expect(formatShare(0)).toBe('0');
     expect(formatShare(0.04)).toBe('< 0.1');
     expect(formatShare(12.34)).toBe('12.3');

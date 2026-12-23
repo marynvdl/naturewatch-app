@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { Table2 } from '@lucide/vue';
 import LayerIcon from '@/components/LayerIcon.vue';
 import PlaceDominantChart from '@/components/PlaceDominantChart.vue';
-import PlaceDominantTable from '@/components/PlaceDominantTable.vue';
 import PlaceYearChart from '@/components/PlaceYearChart.vue';
 import {
   SegmentedControl,
   SegmentedControlItem,
 } from '@/components/ui/segmented-control';
-import { Toggle } from '@/components/ui/toggle';
 import type { DominantChart, StatChart } from '@/places/stats';
 
 const props = defineProps<{
@@ -31,16 +28,17 @@ const viewModel = computed({
   },
 });
 
-/** The table in place of the plot. */
-const table = ref(false);
-
 /**
- * Under Pressures only, the pressure whose legend chip is on: the plot shows
- * it alone. Null shows them all.
+ * The part whose legend chip is on: the plot shows it alone. Null shows the
+ * view's parts. Intact is not a pressure, so Pressures only lets it go.
  */
 const focusId = ref<string | null>(null);
 watch(view, () => {
-  focusId.value = null;
+  if (
+    view.value === 'pressures' &&
+    !props.dominant?.legend.find(item => item.id === focusId.value)?.pressure
+  )
+    focusId.value = null;
 });
 watch(
   () => props.dominant?.legend.map(item => item.id).join(),
@@ -50,7 +48,7 @@ watch(
   }
 );
 
-/** A pressure's chip turns it on, or off again to show them all. */
+/** A part's chip turns it on, or off again to show them all. */
 function toggle(id: string) {
   focusId.value = focusId.value === id ? null : id;
 }
@@ -65,7 +63,6 @@ const yearChart = computed(
 );
 
 const scale = computed(() => (view.value === 'all' ? 'whole' : 'pressures'));
-const filtering = computed(() => view.value === 'pressures');
 
 /**
  * The legend lists every part the place has, in both views, so it keeps its
@@ -74,9 +71,11 @@ const filtering = computed(() => view.value === 'pressures');
 const legend = computed(() =>
   (props.dominant?.legend ?? []).map(item => ({
     ...item,
-    drawn:
-      view.value === 'all' ||
-      (item.pressure && (focusId.value === null || focusId.value === item.id)),
+    /** Under Pressures only, Intact is not a chip. */
+    chip: view.value === 'all' || item.pressure,
+    drawn: focusId.value
+      ? focusId.value === item.id
+      : view.value === 'all' || item.pressure,
   }))
 );
 </script>
@@ -97,26 +96,10 @@ const legend = computed(() =>
           Pressures only
         </SegmentedControlItem>
       </SegmentedControl>
-      <Toggle
-        v-model="table"
-        variant="outline"
-        size="sm"
-        aria-label="Table"
-        title="Table"
-      >
-        <Table2 aria-hidden="true" />
-      </Toggle>
     </div>
 
     <template v-if="dominant">
-      <PlaceDominantTable
-        v-if="table"
-        :dominant="dominant"
-        :scale="scale"
-        :only="focusId"
-      />
       <PlaceDominantChart
-        v-else
         :dominant="dominant"
         :mark-year="markYear"
         :scale="scale"
@@ -130,7 +113,7 @@ const legend = computed(() =>
           :class="{ 'is-faint': !item.drawn }"
         >
           <button
-            v-if="filtering && item.pressure"
+            v-if="item.chip"
             type="button"
             class="stats-chart-chip"
             :class="{ 'is-on': item.id === focusId }"

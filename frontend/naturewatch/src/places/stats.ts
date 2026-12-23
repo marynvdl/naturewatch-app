@@ -110,8 +110,8 @@ export interface StatTheme {
   kinds: StatKind[];
   /** km² by year, for a sparkline, when the theme has more than one year. */
   series: StatYear[] | null;
-  /** The year the row's figure is for, marked on the sparkline. */
-  year: number | null;
+  /** The colour of its part in the All chart. */
+  colour: string;
   /** What the sparkline shows, when it is not the row's own figure. */
   seriesNote: string | null;
 }
@@ -223,7 +223,7 @@ const SECTIONS: { id: string; label: string; themes: ThemeSpec[] }[] = [
   },
   {
     id: 'treeloss',
-    label: 'Treeloss',
+    label: 'Tree loss',
     themes: [{ id: 'tree_loss', label: 'Tree loss', stat: 'tree_loss_area' }],
   },
   {
@@ -233,7 +233,7 @@ const SECTIONS: { id: string; label: string; themes: ThemeSpec[] }[] = [
   },
   {
     id: 'cropland',
-    label: 'Crops',
+    label: 'Cropland',
     themes: [{ id: 'crops', label: 'Cropland', stat: 'crops_area' }],
   },
   {
@@ -354,14 +354,6 @@ export const INTACT_COLOUR = '#9cbf86';
 /** The segment of the All chart that is not a pressure. */
 const INTACT = 'intact';
 
-/** The map's colour of each theme with a sparkline. */
-export const THEME_COLOURS: Record<string, string> = {
-  crops: CROPS_COLOUR,
-  tree_loss: TREE_LOSS_COLOUR,
-  mines: '#9c3d26',
-  dams: '#3182bd',
-};
-
 /** The years of the dominant pressure. */
 const DOMINANT_YEARS = { first: 2015, last: 2025 };
 
@@ -390,7 +382,7 @@ const DOMINANT_SEGMENTS: {
     id: 'treeloss',
     label: 'Tree loss',
     colour: TREE_LOSS_COLOUR,
-    classes: [['tree_loss', 'Tree loss since 2001']],
+    classes: [['tree_loss', 'Tree loss']],
   },
   {
     id: 'mines',
@@ -400,7 +392,7 @@ const DOMINANT_SEGMENTS: {
   },
   {
     id: 'cropland',
-    label: 'Crops',
+    label: 'Cropland',
     colour: CROPS_COLOUR,
     classes: [['cropland', 'Cropland']],
   },
@@ -565,13 +557,16 @@ export function buildDominant(rows: PlaceStatRow[]): DominantChart | null {
   const perYear: { year: number; parts: ReturnType<typeof parts> }[] = [];
   for (let year = DOMINANT_YEARS.first; year <= DOMINANT_YEARS.last; year++)
     perYear.push({ year, parts: parts(year) });
-  // Stack by size: the part with the most ground over the years first.
+  // Intact at the bottom, then the pressures by size: the most ground over
+  // the years first.
   const totals = new Map<string, number>();
   for (const { parts: list } of perYear)
     for (const part of list)
       totals.set(part.spec.id, (totals.get(part.spec.id) ?? 0) + part.km2);
   const rank = DOMINANT_SEGMENTS.map(spec => spec.id).sort(
-    (a, b) => (totals.get(b) ?? 0) - (totals.get(a) ?? 0)
+    (a, b) =>
+      Number(b === INTACT) - Number(a === INTACT) ||
+      (totals.get(b) ?? 0) - (totals.get(a) ?? 0)
   );
   const order = (id: string) => rank.indexOf(id);
   const years: DominantYear[] = perYear.map(({ year, parts: list }) => {
@@ -699,14 +694,12 @@ function dominantSeries(dominant: DominantChart, classId: string): StatYear[] {
  * The Landscape tab of one place.
  * @param rows - Its rows from `loadPlaceStats()`.
  * @param areaKm2 - The place's area, the share's whole where a sprout has no valid area.
- * @param timelineYear - The timeline's year. Cropland shows it, or its last year before it.
  * @param lastYear - The timeline's last year. Cropland's chart runs to it.
  * @returns Nothing when the place has no stats.
  */
 export function buildPlaceStats(
   rows: PlaceStatRow[],
   areaKm2: number | null,
-  timelineYear: number,
   lastYear: number
 ): PlaceStats | null {
   if (!rows.length) return null;
@@ -752,26 +745,23 @@ export function buildPlaceStats(
 
   const datedSeries = (
     themeId: string
-  ): Pick<StatTheme, 'series' | 'year' | 'seriesNote'> => {
+  ): Pick<StatTheme, 'series' | 'seriesNote'> => {
     const classId = DATED[themeId];
-    if (!classId || !dominant)
-      return { series: null, year: null, seriesNote: null };
+    if (!classId || !dominant) return { series: null, seriesNote: null };
     return {
       series: dominantSeries(dominant, classId),
-      year: Math.min(
-        Math.max(timelineYear, DOMINANT_YEARS.first),
-        DOMINANT_YEARS.last
-      ),
       seriesNote: 'As first pressure',
     };
   };
 
-  const theme = (spec: ThemeSpec): StatTheme | null => {
+  const theme = (
+    spec: ThemeSpec,
+    colour: string
+  ): Omit<StatTheme, 'colour'> | null => {
     if (spec.id === 'crops') {
       if (!cropSeries.length) return null;
       const series = cropSeries.filter(item => item.carriedFrom === null);
       const last = series[series.length - 1];
-      const shown = cropSeries.find(item => item.year === timelineYear) ?? last;
       return {
         id: spec.id,
         label: spec.label,
@@ -779,7 +769,6 @@ export function buildPlaceStats(
         share: last.share,
         kinds: [],
         series,
-        year: shown.carriedFrom ?? shown.year,
         seriesNote: null,
       };
     }
@@ -788,13 +777,12 @@ export function buildPlaceStats(
       const km2 = [...loss.values()].reduce((sum, value) => sum + value, 0);
       return {
         id: spec.id,
-        label: `${spec.label} since ${TREE_LOSS_YEARS.first}`,
+        label: spec.label,
         km2,
         share: ofPlace(km2),
         kinds: [],
         series: lossSeries,
-        year: null,
-        seriesNote: `Since ${TREE_LOSS_YEARS.first}`,
+        seriesNote: null,
       };
     }
     if (spec.stat) {
@@ -832,15 +820,34 @@ export function buildPlaceStats(
     };
   };
 
-  const sections = SECTIONS.map(section => ({
-    id: section.id,
-    label: section.label,
-    themes: section.themes
-      .map(theme)
-      .filter(
-        (item): item is StatTheme => item !== null && item.km2 >= NOTHING_KM2
-      ),
-  })).filter(section => section.themes.length > 0);
+  // The rows follow the legend: its pressures by size, then any section the
+  // dominant pressure does not show, by size. Within a section, by size.
+  const legendOrder = (dominant?.legend ?? []).map(part => part.id);
+  const placeOf = (id: string) => {
+    const index = legendOrder.indexOf(id);
+    return index < 0 ? legendOrder.length : index;
+  };
+  const total = (section: StatSection) =>
+    section.themes.reduce((sum, item) => sum + item.km2, 0);
+  const sections = SECTIONS.map(section => {
+    const colour =
+      DOMINANT_SEGMENTS.find(spec => spec.id === section.id)?.colour ??
+      'var(--foreground)';
+    return {
+      id: section.id,
+      label: section.label,
+      themes: section.themes
+        .map(spec => theme(spec, colour))
+        .filter(
+          (item): item is Omit<StatTheme, 'colour'> =>
+            item !== null && item.km2 >= NOTHING_KM2
+        )
+        .map(item => ({ ...item, colour }))
+        .sort((a, b) => b.km2 - a.km2),
+    };
+  })
+    .filter(section => section.themes.length > 0)
+    .sort((a, b) => placeOf(a.id) - placeOf(b.id) || total(b) - total(a));
 
   const charts: StatChart[] = [];
   const mapped = (years: StatYear[]) =>
@@ -848,7 +855,7 @@ export function buildPlaceStats(
   if (mapped(cropSeries))
     charts.push({
       id: 'crops',
-      label: 'Crops',
+      label: 'Cropland',
       colour: CROPS_COLOUR,
       years: cropSeries,
     });
@@ -874,6 +881,20 @@ export function formatStatHa(km2: number): string {
   if (ha < 0.1) return '< 0.1';
   if (ha < 10) return ha.toFixed(1);
   return Math.round(ha).toLocaleString('en-GB');
+}
+
+/**
+ * Hectares for a row's narrow columns: as `formatStatHa`, but from 100,000 ha
+ * in three figures, such as "1.89m".
+ * @param km2 - A stored or summed area, in km².
+ */
+export function formatStatHaShort(km2: number): string {
+  const ha = km2 * 100;
+  if (ha < 100_000) return formatStatHa(km2);
+  return new Intl.NumberFormat('en-GB', {
+    notation: 'compact',
+    maximumSignificantDigits: 3,
+  }).format(ha);
 }
 
 /**

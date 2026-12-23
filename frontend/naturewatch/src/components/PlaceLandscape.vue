@@ -14,9 +14,8 @@ import { STATS_NOT_CALCULATED } from '@/places/display';
 import {
   buildPlaceStats,
   INTACT_COLOUR,
-  THEME_COLOURS,
   formatShare,
-  formatStatHa,
+  formatStatHaShort,
   loadPlaceStats,
   statCredits,
   statMethods,
@@ -24,6 +23,20 @@ import {
   type StatSprout,
   type StatYear,
 } from '@/places/stats';
+
+/** One row of the list: a layer, or a kind under it. */
+interface LandscapeRow {
+  key: string;
+  label: string;
+  /** Its part's colour; a kind has none. */
+  colour: string | null;
+  /** km² by year, for the line, or null for one figure. */
+  series: StatYear[] | null;
+  km2: number;
+  share: number | null;
+  note: string | null;
+  kind: boolean;
+}
 
 const props = defineProps<{
   placeId: string;
@@ -53,12 +66,7 @@ async function load(id: string) {
 watch(() => props.placeId, load, { immediate: true });
 
 const stats = computed(() =>
-  buildPlaceStats(
-    rows.value,
-    props.areaKm2,
-    timeline.activeYear,
-    timelineRange.max
-  )
+  buildPlaceStats(rows.value, props.areaKm2, timelineRange.max)
 );
 const credits = computed(() => statCredits(sprouts.value));
 const methods = computed(() => statMethods(rows.value));
@@ -66,26 +74,53 @@ const methods = computed(() => statMethods(rows.value));
 const hasTreeLoss = computed(() =>
   rows.value.some(row => row.statId === 'tree_loss_area')
 );
-/** The map's colour for a theme with a sparkline. */
-const colourOf = (themeId: string) =>
-  THEME_COLOURS[themeId] ?? 'var(--foreground)';
-
-/** The first and last years of a sparkline, shown before and after it. */
-function ends(series: StatYear[] | null) {
-  if (!series || series.length < 2) return null;
-  return { first: series[0], last: series[series.length - 1] };
-}
-
-/** Intact by year, with the timeline's year marked. The token shows its share. */
-const intact = computed(() => {
-  const years = stats.value?.dominant?.intact ?? [];
-  const line = ends(years);
-  if (!line) return null;
-  const year = Math.min(
-    Math.max(timeline.activeYear, line.first.year),
-    line.last.year
-  );
-  return { years, year, ...line };
+/**
+ * The rows: Intact first, then the layers in the legend's order, each with
+ * its kinds. A row with years shows its first and last; Intact leaves its
+ * share to the ring by the place's name.
+ */
+const list = computed<LandscapeRow[]>(() => {
+  const out: LandscapeRow[] = [];
+  const intact = stats.value?.dominant?.intact ?? [];
+  if (intact.length > 1)
+    out.push({
+      key: 'intact',
+      label: 'Intact',
+      colour: INTACT_COLOUR,
+      series: intact,
+      km2: intact[intact.length - 1].km2,
+      share: null,
+      note: null,
+      kind: false,
+    });
+  for (const section of stats.value?.sections ?? [])
+    for (const theme of section.themes) {
+      const series =
+        theme.series && theme.series.length > 1 ? theme.series : null;
+      const last = series?.[series.length - 1];
+      out.push({
+        key: theme.id,
+        label: theme.label,
+        colour: theme.colour,
+        series,
+        km2: last ? last.km2 : theme.km2,
+        share: last ? last.share : theme.share,
+        note: theme.seriesNote,
+        kind: false,
+      });
+      for (const kind of theme.kinds)
+        out.push({
+          key: `${theme.id}-${kind.id}`,
+          label: kind.label,
+          colour: null,
+          series: null,
+          km2: kind.km2,
+          share: null,
+          note: null,
+          kind: true,
+        });
+    }
+  return out;
 });
 </script>
 
@@ -108,78 +143,50 @@ const intact = computed(() => {
         :mark-year="timeline.activeYear"
       />
 
-      <dl class="landscape-rows">
-        <div v-if="intact" class="landscape-theme">
-          <div class="landscape-row">
-            <dt>Intact</dt>
-            <span class="landscape-start" :title="String(intact.first.year)">
-              {{ formatStatHa(intact.first.km2) }}
-            </span>
-            <PlaceSparkline
-              :years="intact.years"
-              :mark-year="intact.year"
-              :colour="INTACT_COLOUR"
-            />
+      <div class="landscape-list">
+        <div class="landscape-row landscape-head" aria-hidden="true">
+          <span />
+          <span class="landscape-start">First</span>
+          <span class="landscape-line" />
+          <span class="landscape-end">Latest</span>
+          <span class="landscape-share">Share</span>
+        </div>
+        <dl class="landscape-rows">
+          <div
+            v-for="row in list"
+            :key="row.key"
+            class="landscape-row"
+            :class="{ 'landscape-kind': row.kind }"
+          >
+            <dt>
+              <span
+                v-if="row.colour"
+                class="landscape-swatch"
+                :style="{ background: row.colour }"
+              />
+              {{ row.label }}
+            </dt>
             <dd>
-              <span :title="String(intact.last.year)">
-                {{ formatStatHa(intact.last.km2) }} ha
+              <span v-if="row.series" class="landscape-start">
+                {{ formatStatHaShort(row.series[0].km2) }}
               </span>
-              <span class="landscape-share" />
+              <PlaceSparkline
+                v-if="row.series"
+                class="landscape-line"
+                :years="row.series"
+                :colour="row.colour ?? 'var(--foreground)'"
+                :note="row.note"
+              />
+              <span class="landscape-end">
+                {{ formatStatHaShort(row.km2) }} ha
+              </span>
+              <span v-if="row.share !== null" class="landscape-share">
+                {{ formatShare(row.share) }}%
+              </span>
             </dd>
           </div>
-        </div>
-        <template v-for="section in stats.sections" :key="section.id">
-          <div
-            v-for="theme in section.themes"
-            :key="theme.id"
-            class="landscape-theme"
-          >
-            <div class="landscape-row">
-              <dt>{{ theme.label }}</dt>
-              <template v-if="ends(theme.series)">
-                <span
-                  class="landscape-start"
-                  :title="String(ends(theme.series)?.first.year)"
-                >
-                  {{ formatStatHa(ends(theme.series)?.first.km2 ?? 0) }}
-                </span>
-                <PlaceSparkline
-                  :years="theme.series ?? []"
-                  :mark-year="theme.year"
-                  :colour="colourOf(theme.id)"
-                  :note="theme.seriesNote"
-                />
-                <dd>
-                  <span :title="String(ends(theme.series)?.last.year)">
-                    {{ formatStatHa(ends(theme.series)?.last.km2 ?? 0) }} ha
-                  </span>
-                  <span class="landscape-share">
-                    <template v-if="ends(theme.series)?.last.share != null">
-                      {{ formatShare(ends(theme.series)?.last.share ?? 0) }}%
-                    </template>
-                  </span>
-                </dd>
-              </template>
-              <dd v-else>
-                {{ formatStatHa(theme.km2) }} ha
-                <span class="landscape-share">
-                  <template v-if="theme.share !== null">
-                    {{ formatShare(theme.share) }}%
-                  </template>
-                </span>
-              </dd>
-            </div>
-            <div
-              v-for="kind in theme.kinds"
-              :key="kind.id"
-              class="landscape-row landscape-kind"
-            >
-              <dt>{{ kind.label }}</dt>
-              <dd>{{ formatStatHa(kind.km2) }} ha</dd>
-            </div>
-          </div>
-        </template>
-      </dl>
+        </dl>
+      </div>
 
       <Popover>
         <PopoverTrigger as-child>
@@ -281,65 +288,107 @@ const intact = computed(() => {
   background: var(--on);
 }
 
+/*
+ * One grid for the whole list: every row takes its columns, so the starts,
+ * lines, ends and shares line up and each column fits its widest figure.
+ */
+.landscape-list {
+  display: grid;
+  grid-template-columns: minmax(72px, 1fr) auto 64px auto auto;
+  column-gap: 8px;
+}
+
+.landscape-rows,
+.landscape-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
 .landscape-rows {
   margin: 0;
 }
 
-.landscape-theme + .landscape-theme {
+.landscape-row {
+  align-items: center;
+  padding: 6px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.landscape-row:not(.landscape-kind) + .landscape-row:not(.landscape-kind) {
   border-top: 1px solid var(--border);
 }
 
-.landscape-row {
+.landscape-row dt {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  font-size: 13px;
-}
-
-.landscape-row dt {
-  flex: 1 1 auto;
+  gap: 6px;
   min-width: 0;
   color: var(--foreground);
 }
 
+.landscape-swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
 .landscape-row dd {
-  margin: 0;
+  display: contents;
+}
+
+.landscape-start {
+  grid-column: 2;
+  text-align: right;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.landscape-line {
+  grid-column: 3;
+}
+
+.landscape-end {
+  grid-column: 4;
   text-align: right;
   color: var(--foreground);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .landscape-share {
-  display: inline-block;
-  min-width: 48px;
+  grid-column: 5;
+  text-align: right;
   color: var(--muted-foreground);
-}
-
-.landscape-start {
-  flex: none;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+.landscape-head {
+  padding: 0 0 2px;
+  font-size: 11px;
+}
+
+.landscape-head .landscape-end {
+  color: var(--muted-foreground);
+}
+
+.landscape-rows {
+  border-top: 1px solid var(--border);
+}
+
 .landscape-kind {
-  padding: 2px 0 2px 12px;
+  padding: 1px 0;
   font-size: 12px;
 }
 
+.landscape-kind dt {
+  padding-left: 14px;
+}
+
 .landscape-kind dt,
-.landscape-kind dd {
-  color: var(--muted-foreground) !important;
-}
-
-.landscape-kind dd {
-  padding-right: 48px;
-}
-
-.landscape-kind:last-child {
-  padding-bottom: 6px;
+.landscape-kind .landscape-end {
+  color: var(--muted-foreground);
 }
 </style>
 

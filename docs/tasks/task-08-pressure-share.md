@@ -63,6 +63,13 @@ After the first preview, the user chose these on 23 December 2026:
 - **Rows.** No group headers. A row with a line shows its first year's area before it and its latest year's area and share after it; the timeline's year is a dot. The Intact row comes first, without its share.
 - **Intact ring.** A ring by the place's name gives Intact's share in 2025. The list's cards get it in task 10, from that task's one row a place.
 
+**After the third preview, the user chose these on 23 December 2026:**
+
+- **No table.** It was too busy.
+- **Order.** Intact first, then the pressures by size, in the stack, the legend, the hover and the rows.
+- **Legend.** Every chip is a button in both views: it draws its part alone on a fitted axis. Intact is not a chip under Pressures only.
+- **Rows.** One grid for the list, with column heads First, Latest and Share. A line has a dot at each end, and its hover gives the year and area. Labels carry no years, and one name is used throughout: Tree loss, Cropland.
+
 ## Do not
 
 - Do not add a chart library, a migration or a new stat.
