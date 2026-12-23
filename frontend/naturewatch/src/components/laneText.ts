@@ -96,40 +96,64 @@ export function layersWithoutYear(layers: MapLayer[], year: number): number {
     .length;
 }
 
-/** Width of the slider in px. Its first and last year marks sit MARK_INSET in from each end. */
+/** Width of the slider in px on a wide screen. Its first and last year marks sit MARK_INSET in from each end. */
 export const SLIDER_WIDTH = 300;
 export const MARK_INSET = 8;
-const MARK_SPAN = SLIDER_WIDTH - 2 * MARK_INSET;
+
+/** The distance from the first year mark to the last, for a slider this wide. */
+function markSpan(width: number): number {
+  return Math.max(0, width - 2 * MARK_INSET);
+}
 
 /**
  * Where a year's mark sits, in whole px from the first mark.
  * Whole pixels keep the marks, the dots, the lines and the hover line in the same columns.
  * @param year - The year.
  * @param years - Timeline years, in order.
+ * @param width - The slider's width in px.
  */
-export function yearOffset(year: number, years: number[]): number {
+export function yearOffset(
+  year: number,
+  years: number[],
+  width = SLIDER_WIDTH
+): number {
+  const span = markSpan(width);
   const first = years[0];
   const last = years[years.length - 1];
-  if (last === first) return Math.round(MARK_SPAN / 2);
-  return Math.round(((year - first) / (last - first)) * MARK_SPAN);
+  if (last === first) return Math.round(span / 2);
+  return Math.round(((year - first) / (last - first)) * span);
 }
 
 /**
  * CSS left of a mark's centre: the middle of its pixel, so a 1px line and odd-sized dots stay sharp.
+ * @param year - The year.
+ * @param years - Timeline years, in order.
+ * @param width - The slider's width in px.
  */
-export function markLeft(year: number, years: number[]): string {
-  return `${yearOffset(year, years) + 0.5}px`;
+export function markLeft(
+  year: number,
+  years: number[],
+  width = SLIDER_WIDTH
+): string {
+  return `${yearOffset(year, years, width) + 0.5}px`;
 }
 
 /**
  * The year whose mark is nearest a point.
  * @param x - Distance in px from the first mark.
  * @param years - Timeline years, in order.
+ * @param width - The slider's width in px.
  */
-export function nearestYear(x: number, years: number[]): number {
+export function nearestYear(
+  x: number,
+  years: number[],
+  width = SLIDER_WIDTH
+): number {
+  const span = markSpan(width);
   const first = years[0];
   const last = years[years.length - 1];
-  const step = Math.round((x / MARK_SPAN) * (last - first));
+  if (span === 0) return first;
+  const step = Math.round((x / span) * (last - first));
   return first + Math.min(last - first, Math.max(0, step));
 }
 
