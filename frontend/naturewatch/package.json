@@ -81,7 +81,7 @@
     "prettier": "^3.10.1",
     "rimraf": "^6.1.4",
     "rollup-plugin-visualizer": "^7.3.0",
-    "sass": "^1.108.2",
+    "sass": "^2.1.0",
     "stylelint": "^17.16.0",
     "stylelint-config-html": "^2.0.0",
     "stylelint-config-recommended-scss": "^17.0.1",
