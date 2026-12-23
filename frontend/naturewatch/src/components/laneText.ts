@@ -29,9 +29,11 @@ export function laneRuns(coverage: YearCoverage[]): LaneRun[] {
   return runs;
 }
 
-/** "carried from 2024", or "carried back from 2023" for a year before the one shown. */
+/** "carried forward from 2024", or "carried back from 2023" for a year before the one shown. */
 function carried(year: number, from: number): string {
-  return from > year ? `carried back from ${from}` : `carried from ${from}`;
+  return from > year
+    ? `carried back from ${from}`
+    : `carried forward from ${from}`;
 }
 
 /** "2015–2024", or one year. */
@@ -41,10 +43,21 @@ function span(first: number, last: number, dash = '–'): string {
 
 /**
  * Hover text for one year of a lane.
- * @returns For example "Crops 2025 · carried from 2024".
+ * @param title - The layer's title.
+ * @param entry - What the layer shows that year.
+ * @param since - The year the data starts, said on the first year's dot when it is earlier.
+ * @returns For example "Crops 2025 · carried forward from 2024".
  */
-export function yearText(title: string, entry: YearCoverage): string {
-  if (entry.kind === 'data') return `${title} ${entry.year} · data`;
+export function yearText(
+  title: string,
+  entry: YearCoverage,
+  since?: number
+): string {
+  if (entry.kind === 'data') {
+    return since === undefined
+      ? `${title} ${entry.year}`
+      : `${title} ${entry.year} · since ${since}`;
+  }
   if (entry.kind === 'carried') {
     return `${title} ${entry.year} · ${carried(entry.year, entry.from)}`;
   }
@@ -52,21 +65,8 @@ export function yearText(title: string, entry: YearCoverage): string {
 }
 
 /**
- * Hover text for a run of a lane.
- * @returns For example "Crops · data 2015–2024".
- */
-export function runText(title: string, run: LaneRun): string {
-  if (run.kind === 'data')
-    return `${title} · data ${span(run.first, run.last)}`;
-  if (run.kind === 'carried' && run.from !== undefined) {
-    return `${title} · ${carried(run.first, run.from)}`;
-  }
-  return `${title} · not drawn`;
-}
-
-/**
  * A lane in words, for screen readers.
- * @returns For example "Crops: data 2015 to 2024, 2025 carried from 2024."
+ * @returns For example "Crops: data 2015 to 2024, 2025 carried forward from 2024."
  */
 export function laneSummary(
   title: string,
@@ -96,27 +96,68 @@ export function layersWithoutYear(layers: MapLayer[], year: number): number {
     .length;
 }
 
+/** Width of the slider in px. Its first and last year marks sit MARK_INSET in from each end. */
+export const SLIDER_WIDTH = 300;
+export const MARK_INSET = 8;
+const MARK_SPAN = SLIDER_WIDTH - 2 * MARK_INSET;
+
 /**
- * Where a year sits along the slider, in percent.
+ * Where a year's mark sits, in whole px from the first mark.
+ * Whole pixels keep the marks, the dots, the lines and the hover line in the same columns.
  * @param year - The year.
  * @param years - Timeline years, in order.
  */
-export function yearPercent(year: number, years: number[]): number {
+export function yearOffset(year: number, years: number[]): number {
   const first = years[0];
   const last = years[years.length - 1];
-  if (last === first) return 50;
-  return ((year - first) / (last - first)) * 100;
+  if (last === first) return Math.round(MARK_SPAN / 2);
+  return Math.round(((year - first) / (last - first)) * MARK_SPAN);
 }
 
 /**
- * Where a run's line starts and how wide it is, in percent: half a year either side, kept on the slider.
+ * CSS left of a mark's centre: the middle of its pixel, so a 1px line and odd-sized dots stay sharp.
  */
-export function runExtent(
-  run: LaneRun,
-  years: number[]
-): { left: number; width: number; middle: number } {
-  const half = years.length > 1 ? 50 / (years.length - 1) : 50;
-  const left = Math.max(0, yearPercent(run.first, years) - half);
-  const right = Math.min(100, yearPercent(run.last, years) + half);
-  return { left, width: right - left, middle: (left + right) / 2 };
+export function markLeft(year: number, years: number[]): string {
+  return `${yearOffset(year, years) + 0.5}px`;
+}
+
+/**
+ * The year whose mark is nearest a point.
+ * @param x - Distance in px from the first mark.
+ * @param years - Timeline years, in order.
+ */
+export function nearestYear(x: number, years: number[]): number {
+  const first = years[0];
+  const last = years[years.length - 1];
+  const step = Math.round((x / MARK_SPAN) * (last - first));
+  return first + Math.min(last - first, Math.max(0, step));
+}
+
+/** A line between two drawn years: solid between years with data, dotted where either is carried. */
+export interface LaneSegment {
+  first: number;
+  last: number;
+  style: 'solid' | 'dotted';
+}
+
+/**
+ * The lines of a lane, from dot to dot. Neighbouring years of the same style join into one line.
+ * @param coverage - The layer's coverage, in year order.
+ */
+export function laneSegments(coverage: YearCoverage[]): LaneSegment[] {
+  const segments: LaneSegment[] = [];
+  for (let i = 1; i < coverage.length; i += 1) {
+    const before = coverage[i - 1];
+    const after = coverage[i];
+    if (before.kind === 'none' || after.kind === 'none') continue;
+    const style =
+      before.kind === 'data' && after.kind === 'data' ? 'solid' : 'dotted';
+    const last = segments[segments.length - 1];
+    if (last && last.style === style && last.last === before.year) {
+      last.last = after.year;
+      continue;
+    }
+    segments.push({ first: before.year, last: after.year, style });
+  }
+  return segments;
 }

@@ -6,8 +6,10 @@ import useMapLayerStore from '@/store/MapLayerStore';
 import useTimelineStore from '@/store/TimelineStore';
 import {
   laneRuns,
+  laneSegments,
   laneSummary,
-  runText,
+  nearestYear,
+  yearOffset,
   yearText,
 } from '@/components/laneText';
 import { buildMapLayers, catalog, layerCoverage } from '@/catalog';
@@ -38,14 +40,45 @@ describe('timeline lane text', () => {
     expect(yearText('Built', built[3])).toBe(
       'Built 2018 · carried back from 2023'
     );
-    expect(yearText('Built', built[10])).toBe('Built 2025 · carried from 2023');
-    expect(runText('Built', laneRuns(built)[1])).toBe('Built · data 2023');
+    expect(yearText('Built', built[10])).toBe(
+      'Built 2025 · carried forward from 2023'
+    );
+    expect(yearText('Built', built[8])).toBe('Built 2023');
+    const loss = layerCoverage(mapLayer('Treeloss'), years);
+    expect(yearText('Treeloss', loss[0], 2001)).toBe(
+      'Treeloss 2015 · since 2001'
+    );
+  });
+
+  it('joins years with solid lines for data and dotted ones for carried years', () => {
+    const crops = layerCoverage(mapLayer('Crops'), years);
+    expect(laneSegments(crops)).toEqual([
+      { first: 2015, last: 2024, style: 'solid' },
+      { first: 2024, last: 2025, style: 'dotted' },
+    ]);
+    const built = layerCoverage(mapLayer('Built'), years);
+    expect(laneSegments(built)).toEqual([
+      { first: 2015, last: 2025, style: 'dotted' },
+    ]);
+    const fire = layerCoverage(mapLayer('Fire'), years);
+    expect(laneSegments(fire)).toEqual([
+      { first: 2016, last: 2025, style: 'solid' },
+    ]);
+  });
+
+  it('puts every year on a whole pixel and finds the nearest year', () => {
+    expect(years.map(year => yearOffset(year, years))).toEqual([
+      0, 28, 57, 85, 114, 142, 170, 199, 227, 256, 284,
+    ]);
+    expect(nearestYear(-20, years)).toBe(2015);
+    expect(nearestYear(130, years)).toBe(2020);
+    expect(nearestYear(400, years)).toBe(2025);
   });
 
   it('sums a lane up for screen readers', () => {
     const crops = layerCoverage(mapLayer('Crops'), years);
     expect(laneSummary('Crops', crops)).toBe(
-      'Crops: data 2015 to 2024, 2025 carried from 2024.'
+      'Crops: data 2015 to 2024, 2025 carried forward from 2024.'
     );
     const fire = layerCoverage(mapLayer('Fire'), years);
     expect(laneSummary('Fire', fire)).toBe(
@@ -68,6 +101,16 @@ describe('TimelineComponent lanes', () => {
     titles.forEach(title => store.toggleLayerVisibility(title));
     const wrapper = mount(TimelineComponent);
     await wrapper.vm.$nextTick();
+    // jsdom has no layout: the slider's column is 0–300 px.
+    wrapper.get('.timeline-container').element.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        right: 300,
+        top: 0,
+        bottom: 44,
+        width: 300,
+        height: 44,
+      }) as DOMRect;
     return wrapper;
   };
 
@@ -86,7 +129,11 @@ describe('TimelineComponent lanes', () => {
       'Crops',
     ]);
     expect(lanes[1].findAll('.lane-since')).toHaveLength(1);
-    expect(lanes[0].findAll('.lane-run.is-carried')).toHaveLength(2);
+    expect(lanes[0].findAll('.lane-line.is-dotted')).toHaveLength(1);
+    expect(lanes[0].findAll('.lane-line.is-solid')).toHaveLength(0);
+    expect(lanes[0].findAll('.lane-dot')).toHaveLength(11);
+    expect(lanes[2].findAll('.lane-line.is-solid')).toHaveLength(1);
+    expect(lanes[2].findAll('.lane-line.is-dotted')).toHaveLength(1);
   });
 
   it('counts the layers without their own year on the badge', async () => {
@@ -110,15 +157,81 @@ describe('TimelineComponent lanes', () => {
     expect(wrapper.find('.lanes-badge').exists()).toBe(false);
   });
 
-  it('shows the hover text of a dot', async () => {
+  it('shows the text of a dot in place of the year label', async () => {
     const wrapper = await mountWith(['Crops']);
     await wrapper.get('.lanes-toggle').trigger('click');
-    const dots = wrapper.findAll('.lane-dot');
-    await dots[dots.length - 1].trigger('pointerenter');
-    expect(wrapper.get('.lane-tip').text()).toBe(
-      'Crops 2025 · carried from 2024'
+    const dot = wrapper.findAll('.lane-dot').at(-1)!;
+    await dot.trigger('pointermove', { clientX: 8 + 284 });
+    expect(wrapper.get('.year-hover').text()).toBe('2025');
+    await dot.trigger('pointerenter');
+    expect(wrapper.findAll('.year-hover')).toHaveLength(1);
+    expect(wrapper.get('.year-hover').text()).toBe(
+      'Crops 2025 · carried forward from 2024'
     );
-    await wrapper.get('.lane-track').trigger('pointerleave');
-    expect(wrapper.find('.lane-tip').exists()).toBe(false);
+    await dot.trigger('pointerleave');
+    expect(wrapper.get('.year-hover').text()).toBe('2025');
+  });
+
+  it('follows the pointer over the slider and the lanes as one column', async () => {
+    const wrapper = await mountWith(['Crops']);
+    const box = wrapper.get('.timeline-box');
+    await wrapper
+      .get('.timeline-container')
+      .trigger('pointermove', { clientX: 8 + 142 });
+    expect(wrapper.get('.year-hover').text()).toBe('2020');
+    expect(wrapper.find('.year-guide').exists()).toBe(false);
+
+    await wrapper.get('.lanes-toggle').trigger('click');
+    // The gap between the lanes and the slider counts too
+    await wrapper.get('.lanes').trigger('pointermove', { clientX: 8 + 57 });
+    expect(wrapper.get('.year-hover').text()).toBe('2017');
+    expect(wrapper.find('.year-guide').exists()).toBe(true);
+    // Beside the column, under the names, there is no year
+    await box.trigger('pointermove', { clientX: -20 });
+    expect(wrapper.find('.year-hover').exists()).toBe(false);
+    await box.trigger('pointermove', { clientX: 8 + 57 });
+    await box.trigger('pointerleave');
+    expect(wrapper.find('.year-hover').exists()).toBe(false);
+  });
+
+  it('picks the year nearest a click above the slider', async () => {
+    const wrapper = await mountWith(['Crops']);
+    await wrapper.get('.lanes-toggle').trigger('click');
+    await wrapper.get('.lane-track').trigger('click', { clientX: 8 + 85 });
+    expect(wrapper.get('.year-readout').text()).toBe('2018');
+    expect(useTimelineStore().lastActiveYear).toBe(2025);
+    await wrapper.get('.lanes').trigger('click', { clientX: 8 + 114 });
+    expect(wrapper.get('.year-readout').text()).toBe('2019');
+  });
+
+  it('moves the map a frame after the slider', async () => {
+    const timeline = useTimelineStore();
+    const wrapper = await mountWith(['Crops']);
+    await wrapper.get('.lanes-toggle').trigger('click');
+    await wrapper.get('.lane-track').trigger('click', { clientX: 8 });
+    expect(wrapper.get('.year-readout').text()).toBe('2015');
+    expect(timeline.activeYear).toBe(2025);
+    await new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    );
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(timeline.activeYear).toBe(2015);
+  });
+
+  it('shows the finger cursor only over the slider column', async () => {
+    const wrapper = await mountWith(['Crops']);
+    const box = wrapper.get('.timeline-box');
+    await box.trigger('pointermove', { clientX: 8 + 57 });
+    expect(box.classes()).toContain('is-pointing');
+    await box.trigger('pointermove', { clientX: -20 });
+    expect(box.classes()).not.toContain('is-pointing');
+  });
+
+  it('picks a year from a click beside the slider in its row', async () => {
+    const wrapper = await mountWith(['Crops']);
+    await wrapper
+      .get('.timeline-container')
+      .trigger('click', { clientX: 8 + 28 });
+    expect(wrapper.get('.year-readout').text()).toBe('2016');
   });
 });

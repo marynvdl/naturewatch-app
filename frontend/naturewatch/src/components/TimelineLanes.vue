@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import LayerIcon from '@/components/LayerIcon.vue';
 import { layerCoverage } from '@/catalog';
 import type MapLayer from '@/interfaces/MapLayerInterface';
 import {
-  laneRuns,
+  laneSegments,
   laneSummary,
-  runExtent,
-  runText,
-  yearPercent,
+  markLeft,
+  yearOffset,
   yearText,
 } from './laneText';
 
@@ -21,8 +20,10 @@ const props = defineProps<{
   years: number[];
 }>();
 
-/** The hover text, on one lane at a time. */
-const tip = ref<{ lane: string; left: number; text: string } | null>(null);
+const emit = defineEmits<{
+  /** The hover text of the dot under the pointer, or null when it leaves. */
+  dot: [text: string | null];
+}>();
 
 const lanes = computed(() =>
   props.layers.map(layer => {
@@ -36,39 +37,31 @@ const lanes = computed(() =>
       icon: layer.icon,
       color: layer.button_color ?? '#3a3935',
       since,
-      sinceText: `${layer.title} · data since ${since}`,
       summary: laneSummary(layer.title, coverage, since),
-      runs: laneRuns(coverage)
-        .filter(run => run.kind !== 'none')
-        .map(run => ({
-          ...runExtent(run, props.years),
-          key: run.first,
-          kind: run.kind,
-          text: runText(layer.title, run),
-        })),
+      segments: laneSegments(coverage).map(segment => {
+        const left = yearOffset(segment.first, props.years);
+        return {
+          key: segment.first,
+          style: segment.style,
+          left: `${left}px`,
+          width: `${yearOffset(segment.last, props.years) - left + 1}px`,
+        };
+      }),
       dots: coverage
         .filter(entry => entry.kind !== 'none')
         .map(entry => ({
           year: entry.year,
-          left: yearPercent(entry.year, props.years),
+          left: markLeft(entry.year, props.years),
           data: entry.kind === 'data',
-          text: yearText(layer.title, entry),
+          text: yearText(
+            layer.title,
+            entry,
+            entry.year === props.years[0] ? since : undefined
+          ),
         })),
     };
   })
 );
-
-/** Show hover text on a lane. A tap does the same on a touch screen. */
-function show(lane: string, left: number, text: string) {
-  tip.value = { lane, left, text };
-}
-
-/**
- *
- */
-function hide() {
-  tip.value = null;
-}
 </script>
 
 <template>
@@ -80,43 +73,30 @@ function hide() {
       :style="{ '--lane': lane.color }"
     >
       <span class="nw:sr-only">{{ lane.summary }}</span>
-      <span class="lane-name" aria-hidden="true" :title="lane.title">
+      <span class="lane-name" aria-hidden="true">
         <LayerIcon :name="lane.icon" :size="12" />
         <span class="lane-title">{{ lane.title }}</span>
       </span>
-      <div class="lane-track" aria-hidden="true" @pointerleave="hide">
+      <div class="lane-track" aria-hidden="true">
         <div class="lane-years">
+          <span v-if="lane.since !== undefined" class="lane-since" />
           <span
-            v-if="lane.since !== undefined"
-            class="lane-since"
-            @pointerenter="show(lane.title, 0, lane.sinceText)"
-            @pointerdown="show(lane.title, 0, lane.sinceText)"
-          />
-          <span
-            v-for="run in lane.runs"
-            :key="run.key"
-            class="lane-run"
-            :class="`is-${run.kind}`"
-            :style="{ left: `${run.left}%`, width: `${run.width}%` }"
-            @pointerenter="show(lane.title, run.middle, run.text)"
-            @pointerdown="show(lane.title, run.middle, run.text)"
+            v-for="segment in lane.segments"
+            :key="segment.key"
+            class="lane-line"
+            :class="`is-${segment.style}`"
+            :style="{ left: segment.left, width: segment.width }"
           />
           <span
             v-for="dot in lane.dots"
             :key="dot.year"
             class="lane-dot"
             :class="{ 'is-data': dot.data, 'is-year': dot.year === year }"
-            :style="{ left: `${dot.left}%` }"
-            @pointerenter="show(lane.title, dot.left, dot.text)"
-            @pointerdown="show(lane.title, dot.left, dot.text)"
+            :style="{ left: dot.left }"
+            @pointerenter="emit('dot', dot.text)"
+            @pointerdown="emit('dot', dot.text)"
+            @pointerleave="emit('dot', null)"
           />
-          <span
-            v-if="tip && tip.lane === lane.title"
-            class="lane-tip"
-            :style="{ left: `${tip.left}%` }"
-          >
-            {{ tip.text }}
-          </span>
         </div>
       </div>
     </li>
@@ -125,6 +105,8 @@ function hide() {
 
 <style scoped>
 .lanes {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -145,7 +127,7 @@ function hide() {
   display: flex;
   align-items: center;
   gap: 4px;
-  width: calc(2.6rem + 36px);
+  width: 78px;
   flex: none;
   color: var(--lane);
 }
@@ -174,48 +156,37 @@ function hide() {
   inset: 0 8px;
 }
 
-.lane-run,
+/* Lines and dots share one centre row, 8.5px down: the middle of a pixel. */
+.lane-line,
 .lane-since {
   position: absolute;
-  top: 0;
-  bottom: 0;
-}
-
-.lane-run::before,
-.lane-since::before {
-  position: absolute;
-  top: 8.5px;
-  right: 0;
-  left: 0;
+  top: 8px;
   height: 1px;
-  content: '';
+  pointer-events: none;
 }
 
-.lane-run.is-data::before {
+.lane-line.is-solid {
   background: var(--lane);
 }
 
-.lane-run.is-carried::before {
+.lane-line.is-dotted {
   background: repeating-linear-gradient(
     90deg,
-    var(--lane) 0 4px,
-    transparent 4px 7px
+    var(--lane) 0 1px,
+    transparent 1px 3px
   );
 }
 
 .lane-since {
   left: -14px;
   width: 14px;
-}
-
-.lane-since::before {
   background: linear-gradient(90deg, transparent, var(--lane));
 }
 
 /* A 14px target around a 7px dot. */
 .lane-dot {
   position: absolute;
-  top: 2px;
+  top: 1.5px;
   width: 14px;
   height: 14px;
   transform: translateX(-50%);
@@ -240,22 +211,7 @@ function hide() {
 }
 
 .lane-dot.is-year::before {
-  width: 10px;
-  height: 10px;
-}
-
-.lane-tip {
-  position: absolute;
-  bottom: calc(100% + 2px);
-  z-index: 5;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: #1f1f1d;
-  color: #fff;
-  font-size: 12px;
-  line-height: 1.3;
-  pointer-events: none;
-  transform: translateX(-50%);
-  white-space: nowrap;
+  width: 11px;
+  height: 11px;
 }
 </style>

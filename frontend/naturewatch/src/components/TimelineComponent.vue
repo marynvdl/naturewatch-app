@@ -11,7 +11,13 @@ import { ChartNoAxesGantt, Hourglass, Pause, Play, Timer } from '@lucide/vue';
 import useTimelineStore from '@/store/TimelineStore';
 import useMapLayerStore from '@/store/MapLayerStore';
 import TimelineLanes from '@/components/TimelineLanes.vue';
-import { layersWithoutYear } from '@/components/laneText';
+import {
+  MARK_INSET,
+  layersWithoutYear,
+  markLeft,
+  nearestYear,
+  yearOffset,
+} from '@/components/laneText';
 import { timelineRange } from '@/catalog';
 import { Slider } from '@/components/ui/slider';
 
@@ -20,6 +26,49 @@ const mapLayerStore = useMapLayerStore();
 const row = ref<HTMLElement | null>(null);
 /** The lanes above the slider. Closed until asked for. */
 const lanesOpen = ref(false);
+/** The slider's box, for placing the hover line. */
+const container = ref<HTMLElement | null>(null);
+/** The year under the pointer, anywhere in the slider's column. */
+const hoverYear = ref<number | null>(null);
+/** The hover text of the dot under the pointer. It takes the place of the year label. */
+const dotText = ref<string | null>(null);
+
+/** The year nearest the pointer, while it is over the slider's column. */
+function yearUnder(event: MouseEvent): number | null {
+  const slider = container.value;
+  if (!slider) return null;
+  const box = slider.getBoundingClientRect();
+  if (event.clientX < box.left || event.clientX > box.right) return null;
+  return nearestYear(event.clientX - box.left - MARK_INSET, years.value);
+}
+
+/** Follow the pointer over the lanes and the slider as one column, gaps included. */
+function onBoxMove(event: PointerEvent) {
+  hoverYear.value = yearUnder(event);
+  if (hoverYear.value === null) dotText.value = null;
+}
+
+/** Clear the hover year and text when the pointer leaves the timeline. */
+function clearHover() {
+  hoverYear.value = null;
+  dotText.value = null;
+}
+
+/** A click anywhere in the slider's column picks the nearest year. The slider and the buttons handle their own clicks. */
+function onBoxClick(event: MouseEvent) {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  if (target.closest('.timeline-slider, button')) return;
+  const year = yearUnder(event);
+  if (year !== null) pickYear(year);
+}
+
+/** Where the hover line and year sit in the timeline box: the middle of the year mark's pixel. */
+const hoverLeft = computed(() => {
+  if (hoverYear.value === null || !container.value) return null;
+  const mark = yearOffset(hoverYear.value, years.value);
+  return `${container.value.offsetLeft + MARK_INSET + mark + 0.5}px`;
+});
 
 const selectedYear = ref(timelineStore.activeYear);
 const jumpYearIcon = ref<'rest' | 'moved'>('rest');
@@ -98,7 +147,7 @@ function endGesture() {
     if (pendingPrevious !== origin) return;
     pendingPrevious = null;
     const year = selectedYear.value;
-    timelineStore.previewActiveYear(year);
+    void sendYear(year);
     if (origin !== null && origin !== year) {
       timelineStore.setPreviousYear(origin);
     }
@@ -112,7 +161,6 @@ function jumpToPreviousYear() {
   if (previous === current) return;
   pendingPrevious = null;
   timelineStore.setPreviousYear(current);
-  timelineStore.previewActiveYear(previous);
   selectedYear.value = previous;
   jumpYearIcon.value = jumpYearIcon.value === 'rest' ? 'moved' : 'rest';
 }
@@ -124,9 +172,45 @@ function onSlider(value: number[] | undefined) {
   selectedYear.value = year;
 }
 
+/** A year waiting to reach the map, and a promise that settles once it has. */
+let queuedYear: number | null = null;
+let yearSent: Promise<void> = Promise.resolve();
+
+/**
+ * Send a year to the map once the slider has painted it.
+ * The map swaps its layers in the same task, which would otherwise hold the thumb back.
+ * Years sent in the meantime collapse into the last one.
+ */
+function sendYear(year: number): Promise<void> {
+  const waiting = queuedYear !== null;
+  queuedYear = year;
+  if (!waiting) {
+    yearSent = new Promise(resolve => {
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const next = queuedYear;
+          queuedYear = null;
+          if (next !== null) timelineStore.previewActiveYear(next);
+          resolve();
+        })
+      );
+    });
+  }
+  return yearSent;
+}
+
 watch(selectedYear, year => {
-  timelineStore.previewActiveYear(year);
+  void sendYear(year);
 });
+
+/** Choose a year from a click along a lane. */
+function pickYear(year: number) {
+  stopPlay();
+  if (year === selectedYear.value) return;
+  pendingPrevious = null;
+  timelineStore.setPreviousYear(selectedYear.value);
+  selectedYear.value = year;
+}
 
 /** Stop the automatic year steps. */
 function stopPlay() {
@@ -144,10 +228,14 @@ function stepPlay() {
 
 /** Hold at least this long, and until the tiles in view have loaded. */
 function pauseForTiles(): Promise<void> {
-  return Promise.all([
-    timelineStore.waitForTiles(),
-    new Promise(resolve => window.setTimeout(resolve, 800)),
-  ]).then(() => undefined);
+  return yearSent
+    .then(() =>
+      Promise.all([
+        timelineStore.waitForTiles(),
+        new Promise(resolve => window.setTimeout(resolve, 800)),
+      ])
+    )
+    .then(() => undefined);
 }
 
 /** Step through the years once each year's tiles are on the map. */
@@ -220,12 +308,32 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="timeline-box">
+  <!-- The lanes and the slider are one column for hover and clicks. The slider stays the keyboard control. -->
+  <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
+  <div
+    class="timeline-box"
+    :class="{ 'is-pointing': hoverYear !== null }"
+    @pointermove="onBoxMove"
+    @pointerleave="clearHover"
+    @click="onBoxClick"
+  >
+    <template v-if="hoverLeft">
+      <span
+        v-if="lanesOpen"
+        class="year-guide"
+        :style="{ left: hoverLeft }"
+        aria-hidden="true"
+      />
+      <span class="year-hover" :style="{ left: hoverLeft }" aria-hidden="true">
+        {{ dotText ?? hoverYear }}
+      </span>
+    </template>
     <TimelineLanes
       v-if="lanesOpen"
       :layers="layersOn"
       :year="selectedYear"
       :years="years"
+      @dot="text => (dotText = text)"
     />
     <div ref="row" class="timelineRow">
       <span class="year-readout">{{ selectedYear }}</span>
@@ -239,15 +347,13 @@ onBeforeUnmount(() => {
         <Pause v-if="playing" :size="16" />
         <Play v-else :size="16" />
       </button>
-      <div class="timeline-container">
+      <div ref="container" class="timeline-container">
         <div class="timeline-ticks" aria-hidden="true">
           <span
             v-for="year in years"
             :key="year"
             class="tick"
-            :style="{
-              left: `${((year - timelineRange.min) / (timelineRange.max - timelineRange.min)) * 100}%`,
-            }"
+            :style="{ left: markLeft(year, years) }"
           />
         </div>
         <Slider
@@ -288,8 +394,15 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* A click does something anywhere in the slider's column. */
+.timeline-box.is-pointing {
+  cursor: pointer;
+}
+
 /* The box grows upward when the lanes open: the map anchors it at the bottom. */
 .timeline-box {
+  position: relative;
+  cursor: default;
   padding: 0 8px 0 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -305,7 +418,8 @@ onBeforeUnmount(() => {
 }
 
 .year-readout {
-  min-width: 2.6rem;
+  width: 42px;
+  flex: none;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   color: #3a3935;
@@ -328,6 +442,34 @@ onBeforeUnmount(() => {
   position: relative;
 }
 
+/* From the top of the lanes down to the slider's middle. */
+/* Under the dots and the slider: 3px, centred on the middle of the year mark's pixel. */
+.year-guide {
+  position: absolute;
+  top: 0;
+  bottom: 22px;
+  z-index: 0;
+  width: 3px;
+  background: rgba(58, 57, 53, 0.3);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.year-hover {
+  position: absolute;
+  white-space: nowrap;
+  bottom: calc(100% + 4px);
+  z-index: 6;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #1f1f1d;
+  color: #fff;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
 .lanes-toggle.is-open {
   background: #e6e6e2;
 }
@@ -341,7 +483,7 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   padding: 0 3px;
   border-radius: 8px;
-  background: #c2410c;
+  background: #6b6a66;
   color: #fff;
   font-size: 10px;
   font-weight: 600;
@@ -354,9 +496,14 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
+/* The full row height, so the column takes clicks above and below the slider too. */
 .timeline-container {
   position: relative;
+  z-index: 1;
+  display: flex;
   width: 300px;
+  height: 44px;
+  align-items: center;
 }
 
 .timeline-ticks {

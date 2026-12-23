@@ -39,6 +39,14 @@ The user chose these on 23 December 2026, from the [mockup](https://claude.ai/ar
 - **Snapshot layers carry backwards.** The user chose this on 23 December 2026. Before its first year, a `snapshot` layer shows its first year, so Built, Roads and Energy are drawn in every year. Its lane is dashed with hollow dots before that year, as for a year carried forward, and the hover says "Built 2018 · carried back from 2023". The badge counts it.
 - **The Years line leaves the settings card.** The lanes show it, and a screen shows each fact once.
 
+**Changed during review**, by the user on 23 December 2026, after trying it locally:
+
+- A solid line joins years with data and a dotted line leads to and from a carried year. There are no dashed lines.
+- Only dots have hover text, and it drops the word "data", such as "Crops 2024", "Crops 2025 · carried forward from 2024" or "Treeloss 2015 · since 2001". It shows in one label above the timeline, which otherwise shows the year under the pointer.
+- The lanes and the slider are one column for hover and clicks: a 3px line under the dots marks the year under the pointer, and a click anywhere in the column picks the nearest year. The finger cursor shows only there and on the buttons.
+- Each lane's icon and name are on the left. The badge is grey.
+- Marks, dots and lines sit on whole pixels, and the map takes a new year a frame after the slider has painted it.
+
 ## Do this
 
 1. **Carry snapshots backwards.** In `resolveLayerYear()`, a `snapshot` layer before its first year returns its first year. Update its doc comment.
