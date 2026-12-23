@@ -90,19 +90,24 @@ From the files and the hosted database (read-only), on 23 December 2026:
    - Apply `make_valid(method="structure")`.
    - Drop parts under 0.01 km² and holes under 0.001 km².
    - Keep the polygonal result.
-4. **Clean.** Run `coverage_clean` once per set over the kept and the left-out features together, with `gap_width=500`, `snapping_distance=500` and `merge_strategy="longest_border"`. Then drop the left-out features. Check the kept result with `coverage_is_valid(gap_width=500)`, and check that every shape is valid.
+4. **Clean.** Once per set, over the kept and the left-out features together:
+   - First, cut the kept units out of the left-out zones. A left-out zone only reserves gap space; it never takes land from a unit.
+   - `coverage_clean` with `gap_width=500`, GEOS's minimal snapping and `merge_strategy="longest_border"`. A trial snapping at 250 m and at 500 m collapsed narrow parts of units: a 1.8 km strip of the Likame hunting domain, and long stretches of the Mbomou river DFC. This step removes the overlaps and fills the gaps under 500 m that units enclose.
+   - Close the open gaps under 500 m between two or more units, which `coverage_clean` leaves. These are found by a morphological closing of the union (mitred, 250 m out and in). A piece that touches only one unit is a notch in its own edge and stays. Each piece goes to the neighbour with the longest border along it.
+   - Run `coverage_clean` once more, to make the shared edges exact, then drop the left-out zones.
+   - Check that every shape is valid and that no units overlap. Report the length of the near-miss edges that remain at 500 m. These are edges of a unit near another unit with open land between them, such as an artefact arm along a neighbour on the outer edge.
 5. **Report.** Write `report.tsv`, one row per kept feature, with:
    - the record id and name
    - the area before and after, in km², and the change in %
-   - the Hausdorff distance in metres
+   - how far the edge moved: the width of the widest piece gained or lost, in metres
    - the parts and holes dropped
-   - a flag when the change is over 1% or the distance over 500 m
+   - a flag when the change is over 1%, the edge moved more than 500 m, or more than 1 km of livestock corridor lies inside the unit's filled gaps
 
    Print the set's total change, and every flagged unit.
 6. **Outputs**, in WGS84, 7 decimals:
    - `cleaned/<set>.geojson`
    - `changes/<set>.geojson`, the pieces added and removed, for checking in QGIS
-   - `match/<set>.json`, each feature with: record id, decision, place id, designation, French designation, IUCN category, legal status, status year, proposed name, the source file's name, area and Hausdorff distance, and for `replaced` rows the place and the units that replace it
+   - `match/<set>.json`, each feature with: record id, decision, place id, designation, French designation, IUCN category, legal status, status year, proposed name, the source file's name, area and edge move, and for `replaced` rows the place and the units that replace it
 7. **Tests.** Add `supabase/tests/test_clean_contributed.py` (unit tests, no database):
    - a bow-tie becomes valid with its area kept
    - a 300 m gap between two squares closes
@@ -123,7 +128,7 @@ From the files and the hosted database (read-only), on 23 December 2026:
 
 ## Done when
 
-- Both sets are cleaned, every shape is valid, and each coverage is valid at 500 m.
+- Both sets are cleaned, every shape is valid, no units overlap, and the open gaps under 500 m between neighbours are closed.
 - Each set's total area changes by less than 0.5%. Every flagged unit has been shown to the user.
 - The user has confirmed the match files, names, designations, statuses and both sources, and the match files are committed.
 - The tests pass.
