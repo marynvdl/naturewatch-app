@@ -1286,16 +1286,28 @@ function addSourceAndLayer(
     margin-bottom: 276px;
   }
 
-  /* Above the zoom, compass and locate controls, 136px over their foot. */
+  /* The circles take less of a phone: 64px, the size beside an open column. */
+  .blob-places,
+  .blob-layers,
+  .blob-measure {
+    --blob-size: 64px;
+    --blob-label: 11px;
+  }
+
+  /* 8px above the zoom, compass and locate column, which is 140px tall. */
   .blob-measure {
     right: 12px;
-    bottom: calc(max(56px, calc(var(--timeline-clearance) + 40px)) + 136px);
+    bottom: calc(max(56px, calc(var(--timeline-clearance) + 40px)) + 148px);
+  }
+
+  /* Under the smaller Landscape circle. */
+  .map-sets {
+    top: 204px;
   }
 
   /* The strip beside an open column fits only the chips' buttons. */
   .has-list .map-sets,
   .has-place .map-sets {
-    top: 204px;
     right: 4px;
     z-index: 15;
   }
@@ -1314,9 +1326,6 @@ function addSourceAndLayer(
   .has-place .blob-layers,
   .has-list .blob-measure,
   .has-place .blob-measure {
-    --blob-size: 64px;
-    --blob-label: 11px;
-
     right: 4px;
   }
 }
