@@ -36,6 +36,8 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 - Warming the list after a load. Refreshing `place_crops_percent` reads about 800 MB, and the first list call after it went past the anonymous 3 s limit (task 05). The load could run one list call after the refresh.
 - Re-tallying the cells that a new cropland or mines corrections snapshot touches. The tallies of task 04 use the snapshots of 16 and 19 December 2026.
 - Applying the mines corrections to the mines tiles. The tallies apply them; the map does not yet.
+- Temporal built and roads. Built (2023) and the Overture layers (October 2026) are snapshots, so the dominant pressure carries them into every year from 2015 (task 07).
+- A reservoir filling over the years, such as Julius Nyerere. Global Surface Water's first flooded year per pixel (sampled in Dam Years task 01, `dams/gsw.py`) would give one dam record that grows year by year on the map, and a dams sprout v5 that counts each reservoir pixel from that year rather than the dam's year.
 
 ## Tasks
 
@@ -56,7 +58,11 @@ Do one task at a time, in this order. Start a task only after the one above it h
 - [ ] [Task 07 — Dominant pressure](../tasks/task-07-dominant-pressure.md) — naturewatch-analysis, with an app migration
   - *Goal:* On sample windows, build the dominant-pressure sprout for 2015–2025 in the order of the Design, and check it against the sprouts. Write the expected cost and stop for approval. Then build it, tally it and count it as a ledger column on Batch, register its stats, load it, and record the cost.
 - [ ] Task 08 — Pressure share on the profile — naturewatch-app
-  - *Goal:* The profile's chart gets a first button, All: a 100% stacked bar a year, 2015–2025, of every dominant pressure with the remainder as Old-growth, and an Old-growth sparkline.
+  - *Goal:* The profile's chart gets a first button, All: a 100% stacked bar a year, 2015–2025, of every dominant pressure with the remainder as Old-growth, and an Old-growth sparkline. A year a class carries from a snapshot has its own shading and says "Carried from <year>", as cropland 2025 does. Tree loss on the chart is cumulative, each bar the loss since 2001, as in the dominant pressure.
+- [ ] Task 09 — Design of the stats — naturewatch-app
+  - *Goal:* A careful design of how the profile shows the ledger and dominant-pressure stats, with the user, then the change and a browser check.
+- [ ] Task 10 — Filter places by pressure — both repos
+  - *Goal:* One materialized row a place with its dominant-pressure class shares for the latest year, refreshed by the load, and a filter on the places list, such as Old-growth at least 80%. A weighted score, the sum of a weight per class times its share, with the weights in a small table. It is a first proxy for intactness until the weighted, smoothed pressure of [Pressure and Cores](pressure-and-cores.md) replaces it.
 
 ## Done when
 
