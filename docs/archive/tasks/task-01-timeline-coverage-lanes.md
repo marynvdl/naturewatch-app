@@ -1,6 +1,6 @@
 # Task 01 — Timeline coverage lanes
 
-Parcel: [Timeline](../parcels/timeline.md).
+Parcel: [Timeline](../../parcels/timeline.md).
 
 Repository: naturewatch-app. Branch `feat/task-01-timeline-coverage-lanes` from `develop`, and open one pull request into `develop`.
 
