@@ -18,6 +18,8 @@ const props = defineProps<{
   year: number;
   /** Timeline years, in order. */
   years: number[];
+  /** The slider's width in px. Each lane's years are as wide, so they line up with its marks. */
+  width: number;
 }>();
 
 const emit = defineEmits<{
@@ -39,19 +41,19 @@ const lanes = computed(() =>
       since,
       summary: laneSummary(layer.title, coverage, since),
       segments: laneSegments(coverage).map(segment => {
-        const left = yearOffset(segment.first, props.years);
+        const left = yearOffset(segment.first, props.years, props.width);
         return {
           key: segment.first,
           style: segment.style,
           left: `${left}px`,
-          width: `${yearOffset(segment.last, props.years) - left + 1}px`,
+          width: `${yearOffset(segment.last, props.years, props.width) - left + 1}px`,
         };
       }),
       dots: coverage
         .filter(entry => entry.kind !== 'none')
         .map(entry => ({
           year: entry.year,
-          left: markLeft(entry.year, props.years),
+          left: markLeft(entry.year, props.years, props.width),
           data: entry.kind === 'data',
           text: yearText(
             layer.title,
@@ -77,7 +79,11 @@ const lanes = computed(() =>
         <LayerIcon :name="lane.icon" :size="12" />
         <span class="lane-title">{{ lane.title }}</span>
       </span>
-      <div class="lane-track" aria-hidden="true">
+      <div
+        class="lane-track"
+        :style="{ width: `${width}px` }"
+        aria-hidden="true"
+      >
         <div class="lane-years">
           <span v-if="lane.since !== undefined" class="lane-since" />
           <span
@@ -146,7 +152,6 @@ const lanes = computed(() =>
 
 .lane-track {
   position: relative;
-  width: 300px;
   height: 18px;
   flex: none;
 }

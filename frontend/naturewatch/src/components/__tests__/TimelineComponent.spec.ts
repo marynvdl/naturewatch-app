@@ -8,6 +8,7 @@ import {
   laneRuns,
   laneSegments,
   laneSummary,
+  markLeft,
   nearestYear,
   yearOffset,
   yearText,
@@ -73,6 +74,16 @@ describe('timeline lane text', () => {
     expect(nearestYear(-20, years)).toBe(2015);
     expect(nearestYear(130, years)).toBe(2020);
     expect(nearestYear(400, years)).toBe(2025);
+  });
+
+  it('places the years along a narrower slider', () => {
+    // A 390px phone leaves the slider 194px: 178px from the first mark to the last
+    expect(years.map(year => yearOffset(year, years, 194))).toEqual([
+      0, 18, 36, 53, 71, 89, 107, 125, 142, 160, 178,
+    ]);
+    expect(markLeft(2025, years, 194)).toBe('178.5px');
+    expect(nearestYear(89, years, 194)).toBe(2020);
+    expect(nearestYear(500, years, 194)).toBe(2025);
   });
 
   it('sums a lane up for screen readers', () => {
@@ -233,5 +244,25 @@ describe('TimelineComponent lanes', () => {
       .get('.timeline-container')
       .trigger('click', { clientX: 8 + 28 });
     expect(wrapper.get('.year-readout').text()).toBe('2016');
+  });
+
+  it('fits the marks, the lanes and the hover line to a narrow slider', async () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockReturnValue(194);
+    const wrapper = await mountWith(['Crops']);
+    width.mockRestore();
+    await wrapper.get('.lanes-toggle').trigger('click');
+    expect(wrapper.findAll('.tick').at(-1)!.attributes('style')).toContain(
+      'left: 178.5px'
+    );
+    expect(wrapper.get('.lane-track').attributes('style')).toContain(
+      'width: 194px'
+    );
+    expect(wrapper.findAll('.lane-dot').at(-1)!.attributes('style')).toContain(
+      'left: 178.5px'
+    );
+    await wrapper.get('.lanes').trigger('pointermove', { clientX: 8 + 89 });
+    expect(wrapper.get('.year-hover').text()).toBe('2020');
   });
 });

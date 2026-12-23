@@ -13,6 +13,7 @@ import useMapLayerStore from '@/store/MapLayerStore';
 import TimelineLanes from '@/components/TimelineLanes.vue';
 import {
   MARK_INSET,
+  SLIDER_WIDTH,
   layersWithoutYear,
   markLeft,
   nearestYear,
@@ -28,6 +29,16 @@ const row = ref<HTMLElement | null>(null);
 const lanesOpen = ref(false);
 /** The slider's box, for placing the hover line. */
 const container = ref<HTMLElement | null>(null);
+/** The slider's width in px: 300 on a wide screen, what is left of the row on a narrow one. */
+const sliderWidth = ref(SLIDER_WIDTH);
+let sliderObserver: ResizeObserver | null = null;
+
+/** Read the slider's width. The lanes, the marks and the hover line follow it. */
+function measureSlider() {
+  const width = container.value?.clientWidth ?? 0;
+  if (width > 0) sliderWidth.value = width;
+}
+
 /** The year under the pointer, anywhere in the slider's column. */
 const hoverYear = ref<number | null>(null);
 /** The hover text of the dot under the pointer. It takes the place of the year label. */
@@ -39,7 +50,11 @@ function yearUnder(event: MouseEvent): number | null {
   if (!slider) return null;
   const box = slider.getBoundingClientRect();
   if (event.clientX < box.left || event.clientX > box.right) return null;
-  return nearestYear(event.clientX - box.left - MARK_INSET, years.value);
+  return nearestYear(
+    event.clientX - box.left - MARK_INSET,
+    years.value,
+    sliderWidth.value
+  );
 }
 
 /** Follow the pointer over the lanes and the slider as one column, gaps included. */
@@ -66,7 +81,7 @@ function onBoxClick(event: MouseEvent) {
 /** Where the hover line and year sit in the timeline box: the middle of the year mark's pixel. */
 const hoverLeft = computed(() => {
   if (hoverYear.value === null || !container.value) return null;
-  const mark = yearOffset(hoverYear.value, years.value);
+  const mark = yearOffset(hoverYear.value, years.value, sliderWidth.value);
   return `${container.value.offsetLeft + MARK_INSET + mark + 0.5}px`;
 });
 
@@ -290,6 +305,11 @@ function onKeyUp(event: Event) {
 }
 
 onMounted(() => {
+  measureSlider();
+  if (typeof ResizeObserver !== 'undefined' && container.value) {
+    sliderObserver = new ResizeObserver(measureSlider);
+    sliderObserver.observe(container.value);
+  }
   const el = row.value;
   if (!el) return;
   el.addEventListener('pointerdown', onPointerDown, true);
@@ -299,6 +319,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   stopPlay();
+  sliderObserver?.disconnect();
   const el = row.value;
   if (!el) return;
   el.removeEventListener('pointerdown', onPointerDown, true);
@@ -333,6 +354,7 @@ onBeforeUnmount(() => {
       :layers="layersOn"
       :year="selectedYear"
       :years="years"
+      :width="sliderWidth"
       @dot="text => (dotText = text)"
     />
     <div ref="row" class="timelineRow">
@@ -353,7 +375,7 @@ onBeforeUnmount(() => {
             v-for="year in years"
             :key="year"
             class="tick"
-            :style="{ left: markLeft(year, years) }"
+            :style="{ left: markLeft(year, years, sliderWidth) }"
           />
         </div>
         <Slider
@@ -434,15 +456,12 @@ onBeforeUnmount(() => {
   border: 0;
   border-radius: 6px;
   background: transparent;
+  position: relative;
+  flex: none;
   color: #3a3935;
   cursor: pointer;
 }
 
-.timeline-icon {
-  position: relative;
-}
-
-/* From the top of the lanes down to the slider's middle. */
 /* Under the dots and the slider: 3px, centred on the middle of the year mark's pixel. */
 .year-guide {
   position: absolute;
@@ -489,6 +508,15 @@ onBeforeUnmount(() => {
   font-weight: 600;
   line-height: 15px;
   text-align: center;
+}
+
+/* On a narrow screen the timeline spans the map, and the slider takes the width left over. */
+@media (max-width: 720px) {
+  .timeline-container {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
 }
 
 .timeline-icon:focus-visible {

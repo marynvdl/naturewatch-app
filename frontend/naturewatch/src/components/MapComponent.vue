@@ -152,7 +152,16 @@ const placesParkedWidth = computed(() =>
  */
 const timelineRoom = ref(true);
 
-/** Compare the drawn timeline with the map beside the place columns. */
+/** The narrowest slider worth showing. Beside an open column on a phone the strip is narrower. */
+const MIN_SLIDER_WIDTH = 180;
+
+/**
+ * Space the timeline takes at the bottom of the map, in px, or 0 while it is hidden.
+ * On a narrow screen the corner controls sit above it.
+ */
+const timelineClearance = ref(0);
+
+/** Compare the drawn timeline with the map beside the place columns, and note how tall it stands. */
 function measureTimelineRoom() {
   const frame = document.querySelector('.map-frame');
   const timeline = document.querySelector('.timeline');
@@ -160,21 +169,29 @@ function measureTimelineRoom() {
     return;
   }
   const box = timeline.getBoundingClientRect();
-  if (!box.width) return;
+  if (!box.width) {
+    timelineClearance.value = 0;
+    return;
+  }
+  const frameBox = frame.getBoundingClientRect();
   const columns = [
     placesOpen.value ? document.querySelector('.places-bar') : null,
     placesStore.selectedId ? document.querySelector('.map-place') : null,
   ].filter(column => column !== null);
-  if (!columns.length) {
-    timelineRoom.value = true;
-    return;
-  }
   const mapLeft = Math.max(
-    frame.getBoundingClientRect().left,
+    frameBox.left,
     ...columns.map(column => column.getBoundingClientRect().right)
   );
+  const slider = timeline.querySelector('.timeline-container');
+  const sliderWide =
+    !(slider instanceof HTMLElement) ||
+    slider.getBoundingClientRect().width >= MIN_SLIDER_WIDTH;
   timelineRoom.value =
-    box.left >= mapLeft && box.right <= frame.getBoundingClientRect().right;
+    !columns.length ||
+    (box.left >= mapLeft && box.right <= frameBox.right && sliderWide);
+  timelineClearance.value = timelineRoom.value
+    ? Math.ceil(frameBox.bottom - box.top) + 8
+    : 0;
 }
 
 /** Follow the profile as it opens, closes, or the window changes. */
@@ -884,6 +901,7 @@ function addSourceAndLayer(
   <div class="map-parent">
     <div
       class="map-frame"
+      :style="{ '--timeline-clearance': `${timelineClearance}px` }"
       :class="{
         'has-list': placesOpen,
         'has-place': !!placesStore.selectedId,
@@ -1239,9 +1257,27 @@ function addSourceAndLayer(
     height: 50dvh;
   }
 
+  /* The timeline spans the map beside any open column, above the Mapbox logo and the attribution line. */
+  .timeline {
+    right: 8px;
+    bottom: 30px;
+    left: calc(var(--places-offset) + 8px);
+    transform: none;
+  }
+
+  /* The corner controls sit above the timeline, and rise with its lanes. */
   .basemap-button {
     grid-column: 2;
-    margin-bottom: 100px;
+    margin-bottom: max(100px, var(--timeline-clearance));
+  }
+
+  /* Info first, then the zoom, compass and locate controls 40px over it. */
+  .map-frame :deep(.info-button-container) {
+    bottom: max(16px, var(--timeline-clearance));
+  }
+
+  .map-container :deep(.mapboxgl-ctrl-bottom-right) {
+    bottom: max(56px, calc(var(--timeline-clearance) + 40px));
   }
 
   /* The strip beside an open column holds the map controls, then Measure, then these. */
@@ -1250,9 +1286,10 @@ function addSourceAndLayer(
     margin-bottom: 276px;
   }
 
+  /* Above the zoom, compass and locate controls, 136px over their foot. */
   .blob-measure {
     right: 12px;
-    bottom: 192px;
+    bottom: calc(max(56px, calc(var(--timeline-clearance) + 40px)) + 136px);
   }
 
   /* The strip beside an open column fits only the chips' buttons. */
