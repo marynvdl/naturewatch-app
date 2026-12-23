@@ -1907,11 +1907,19 @@ describe('Place profile', () => {
     expect(loadPlaceStats).toHaveBeenCalledWith(kruger.id);
     const panel = wrapper.get('[role="tabpanel"]').text();
     expect(panel).toContain('Cropland, 2024');
-    expect(panel).toContain('11.46 km²');
+    expect(panel).toContain('1,146 ha');
     expect(panel).toContain('< 0.1%');
     expect(panel).toContain('Tracks');
     expect(panel).not.toContain('Main roads');
-    expect(panel).toContain('GLAD annual cropland 2024');
+    // The sources open from their button.
+    expect(panel).not.toContain('GLAD annual cropland 2024');
+    const sources = wrapper.get('.landscape-sources-toggle');
+    expect(sources.attributes('aria-expanded')).toBe('false');
+    await sources.trigger('click');
+    expect(sources.attributes('aria-expanded')).toBe('true');
+    expect(wrapper.get('[role="tabpanel"]').text()).toContain(
+      'GLAD annual cropland 2024'
+    );
   });
 
   it('says the landscape has not been calculated when no stat is stored', async () => {

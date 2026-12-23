@@ -1,22 +1,46 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { formatShare, formatStatKm2, type StatChart } from '@/places/stats';
+import PlaceDominantChart from '@/components/PlaceDominantChart.vue';
+import { columnAt, columnCentre, tipPlacement } from '@/places/chartGeometry';
+import {
+  OLD_GROWTH_COLOUR,
+  formatShare,
+  formatStatHa,
+  type DominantChart,
+  type StatChart,
+} from '@/places/stats';
 
 const props = defineProps<{
   charts: StatChart[];
+  /** The All chart, first when the place has dominant-pressure rows. */
+  dominant: DominantChart | null;
   /** The timeline's year, marked on the chart. */
   markYear: number;
 }>();
 
-const chosenId = ref(props.charts[0]?.id ?? '');
-const chart = computed(
-  () => props.charts.find(item => item.id === chosenId.value) ?? props.charts[0]
+/** The id of the All button. */
+const ALL = 'all';
+
+/** The buttons: All first, then each type with years. */
+const types = computed(() => [
+  ...(props.dominant
+    ? [{ id: ALL, label: 'All', colour: OLD_GROWTH_COLOUR }]
+    : []),
+  ...props.charts,
+]);
+
+const chosenId = ref(types.value[0]?.id ?? '');
+const chart = computed(() =>
+  chosenId.value === ALL
+    ? undefined
+    : (props.charts.find(item => item.id === chosenId.value) ??
+      (props.dominant ? undefined : props.charts[0]))
 );
 watch(
-  () => props.charts.map(item => item.id).join(),
+  () => types.value.map(item => item.id).join(),
   () => {
-    if (!props.charts.some(item => item.id === chosenId.value))
-      chosenId.value = props.charts[0]?.id ?? '';
+    if (!types.value.some(item => item.id === chosenId.value))
+      chosenId.value = types.value[0]?.id ?? '';
   }
 );
 
@@ -53,25 +77,19 @@ const valueText = computed(() => {
 /** The bar under the pointer: the plot is split into one column a year. */
 function onPointer(event: PointerEvent) {
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  if (!box.width || !bars.value.length) return;
-  const at = Math.floor(
-    ((event.clientX - box.left) / box.width) * bars.value.length
-  );
-  active.value = Math.min(bars.value.length - 1, Math.max(0, at));
+  const at = columnAt(event.clientX - box.left, box.width, bars.value.length);
+  if (at !== null) active.value = at;
 }
 
 /** Where a bar's centre is, in percent of the plot's width. */
 function centre(index: number): number {
-  return ((index + 0.5) * 100) / Math.max(bars.value.length, 1);
+  return columnCentre(index, bars.value.length);
 }
 
 /** The hover sits over its bar, kept inside the plot at the edges. */
-const tipStyle = computed(() => {
-  if (active.value === null) return {};
-  const at = centre(active.value);
-  const shift = at < 25 ? '-10%' : at > 75 ? '-90%' : '-50%';
-  return { left: `${at}%`, transform: `translateX(${shift})` };
-});
+const tipStyle = computed(() =>
+  active.value === null ? {} : tipPlacement(centre(active.value))
+);
 
 /** The marked year's label, when it is not next to the first or last year. */
 const markLabel = computed(() => {
@@ -102,20 +120,20 @@ function onKey(event: KeyboardEvent) {
 /** Text for one bar, in the hover and for screen readers. */
 function describe(bar: (typeof bars.value)[number]): string {
   const share = bar.share === null ? '' : ` · ${formatShare(bar.share)}%`;
-  return `${formatStatKm2(bar.km2)} km²${share}`;
+  return `${formatStatHa(bar.km2)} ha${share}`;
 }
 </script>
 
 <template>
-  <div v-if="chart" class="stats-chart">
+  <div v-if="types.length" class="stats-chart">
     <div class="stats-chart-types" role="group" aria-label="Chart type">
       <button
-        v-for="item in charts"
+        v-for="item in types"
         :key="item.id"
         type="button"
         class="map-control stats-chart-type"
-        :class="{ 'is-on': item.id === chart.id }"
-        :aria-pressed="item.id === chart.id"
+        :class="{ 'is-on': item.id === (chart?.id ?? ALL) }"
+        :aria-pressed="item.id === (chart?.id ?? ALL)"
         @click="chosenId = item.id"
       >
         <span class="stats-chart-key" :style="{ background: item.colour }" />
@@ -123,8 +141,14 @@ function describe(bar: (typeof bars.value)[number]): string {
       </button>
     </div>
 
-    <div class="stats-chart-plot">
-      <span class="stats-chart-max">{{ formatStatKm2(max) }} km²</span>
+    <PlaceDominantChart
+      v-if="!chart && dominant"
+      :dominant="dominant"
+      :mark-year="markYear"
+    />
+
+    <div v-if="chart" class="stats-chart-plot">
+      <span class="stats-chart-max">{{ formatStatHa(max) }} ha</span>
       <div
         class="stats-chart-bars"
         role="slider"
@@ -150,6 +174,7 @@ function describe(bar: (typeof bars.value)[number]): string {
             :class="{
               'is-marked': bar.marked,
               'is-carried': bar.carriedFrom !== null,
+              'is-zero': bar.km2 <= 0,
             }"
             :style="{
               height: `${bar.height}%`,
@@ -186,7 +211,7 @@ function describe(bar: (typeof bars.value)[number]): string {
       </div>
     </div>
 
-    <table class="sr-only">
+    <table v-if="chart" class="sr-only">
       <caption>
         {{ chart.label }}
         by year
@@ -269,6 +294,12 @@ function describe(bar: (typeof bars.value)[number]): string {
   max-width: 24px;
   border-radius: 4px 4px 0 0;
   opacity: 0.55;
+}
+
+/* A year at 0: a thin line at the baseline, so the plot is not blank. */
+.stats-chart-bar.is-zero {
+  height: 2px !important;
+  border-radius: 0;
 }
 
 .stats-chart-bar.is-marked,

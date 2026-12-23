@@ -37,6 +37,7 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 - Re-tallying the cells that a new cropland or mines corrections snapshot touches. The tallies of task 04 use the snapshots of 16 and 19 December 2026.
 - Applying the mines corrections to the mines tiles. The tallies apply them; the map does not yet.
 - Temporal built and roads. Built (2023) and the Overture layers (October 2026) are snapshots, so the dominant pressure carries them into every year from 2015 (task 07).
+- Mines and dams footprints with years. The ledger's mines and dams columns are one snapshot. Their sparklines on the profile use the dominant-pressure classes, which count from each feature's year but only where it is the first pressure (task 08). A mines column from sprout v1's `since` and a dams column from sprout v4's `since` would give their full footprint each year.
 - A reservoir filling over the years, such as Julius Nyerere. Global Surface Water's first flooded year per pixel (sampled in Dam Years task 01, `dams/gsw.py`) would give one dam record that grows year by year on the map, and a dams sprout v5 that counts each reservoir pixel from that year rather than the dam's year.
 
 ## Tasks

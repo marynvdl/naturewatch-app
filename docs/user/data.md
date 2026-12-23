@@ -185,7 +185,7 @@ The map button is Oil and gas. Catalog layer id `oil-and-gas`.
 
 ## Place stats
 
-The Landscape tab of a place profile shows these. Each place is counted once for every layer below, inside its current boundary, in km². The count adds up the area of the layer's pixels inside the place on the WGS84 spheroid, and a pixel the boundary crosses counts by the part inside. Ground that two places share counts in both. Only places under the boundary vertex cap are counted; the larger ones, mostly ecoregions, say the landscape has not been calculated.
+The Landscape tab of a place profile shows these. Each place is counted once for every layer below, inside its current boundary. The tab shows the figures in hectares. The count adds up the area of the layer's pixels inside the place on the WGS84 spheroid, and a pixel the boundary crosses counts by the part inside. Ground that two places share counts in both. Only places under the boundary vertex cap are counted; the larger ones, mostly ecoregions, say the landscape has not been calculated.
 
 **Layers counted.** GLAD annual cropland for each year 2015–2024, with the approved cropland corrections. Buildings 2023, the cleaned Built layer. Overture release 2026-10-21.0 roads, railways, power lines, power sites, and water works. Dams and reservoirs from Global Dam Watch and Overture. Mines from Tang and Werner 2023, Xu et al. 2026, and Overture, with the approved mines corrections. Pipelines and oil and gas sites from Global Energy Monitor, OGIM, and Overture. Tree loss from Hansen et al. Global Forest Change GFC-2025-v1.13.
 
@@ -195,7 +195,9 @@ The Landscape tab of a place profile shows these. Each place is counted once for
 
 **Tree loss** counts pixels where tree cover was at least 10% in 2000 and loss is mapped in that year. It is mapped loss, not an area estimate: the publisher's maps are not adjusted for their errors. The Tree loss layer on the map is Global Forest Watch's tiles of the same release.
 
-**Years.** Cropland has a figure for each year 2015–2024, and Tree loss for each year 2001–2025. The others are one snapshot each: Buildings 2023, and the other layers their source releases up to October 2026. A year after the last stored one shows the last one.
+**Years.** Cropland has a figure for each year 2015–2024, and Tree loss for each year 2001–2025. Its chart adds them up, so each year is the loss since 2001. The others are one snapshot each: Buildings 2023, and the other layers their source releases up to October 2026. A year after the last stored one shows the last one.
+
+**First pressure (All).** Pressures overlap, so each pixel is given only its first pressure, for each year 2015–2025. The order is built, mines, oil and gas sites, power sites, dams and reservoirs, roads, railways, power lines, pipelines, water works, cropland, then tree loss since 2001. A pixel with none of them is Old-growth on land, or water on Hansen's water. These parts add up to the ground of the place where Hansen has data. Built counts a pixel with a building share of at least 0.2, the map's floor, so its first-pressure figure can differ from Built's own row. Mines, oil and gas sites, pipelines, and dams count from their own year where a source dates them. Built (2023), the Overture layers (2026) and cropland in 2025 (2024) come from one year and are carried into the others. Old-growth here only means none of these pressures is mapped. It is not a measure of how intact the land is.
 
 ## Layers that are not data
 

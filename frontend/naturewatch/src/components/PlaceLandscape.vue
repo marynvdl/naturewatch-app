@@ -1,5 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { ChevronDown } from '@lucide/vue';
+import {
+  CollapsibleContent,
+  CollapsibleRoot,
+  CollapsibleTrigger,
+} from 'reka-ui';
 import PlaceSparkline from '@/components/PlaceSparkline.vue';
 import PlaceStatsChart from '@/components/PlaceStatsChart.vue';
 import { timelineRange } from '@/catalog';
@@ -7,9 +13,9 @@ import useTimelineStore from '@/store/TimelineStore';
 import { STATS_NOT_CALCULATED } from '@/places/display';
 import {
   buildPlaceStats,
+  THEME_COLOURS,
   formatShare,
-  formatStatKm2,
-  isNothing,
+  formatStatHa,
   loadPlaceStats,
   statCredits,
   statMethods,
@@ -60,8 +66,7 @@ const hasTreeLoss = computed(() =>
 );
 /** The map's colour for a theme with a sparkline. */
 const colourOf = (themeId: string) =>
-  stats.value?.charts.find(chart => chart.id === themeId)?.colour ??
-  'var(--foreground)';
+  THEME_COLOURS[themeId] ?? 'var(--foreground)';
 </script>
 
 <template>
@@ -77,8 +82,9 @@ const colourOf = (themeId: string) =>
 
     <template v-else>
       <PlaceStatsChart
-        v-if="stats.charts.length"
+        v-if="stats.charts.length || stats.dominant"
         :charts="stats.charts"
+        :dominant="stats.dominant"
         :mark-year="timeline.activeYear"
       />
 
@@ -98,18 +104,14 @@ const colourOf = (themeId: string) =>
             <div class="landscape-row">
               <dt>{{ theme.label }}</dt>
               <PlaceSparkline
-                v-if="
-                  theme.series && theme.series.length > 1 && !isNothing(theme)
-                "
+                v-if="theme.series && theme.series.length > 1"
                 :years="theme.series"
                 :mark-year="theme.year"
                 :colour="colourOf(theme.id)"
+                :note="theme.seriesNote"
               />
-              <dd v-if="isNothing(theme)" class="landscape-none">
-                None mapped
-              </dd>
-              <dd v-else>
-                {{ formatStatKm2(theme.km2) }} km²
+              <dd>
+                {{ formatStatHa(theme.km2) }} ha
                 <span v-if="theme.share !== null" class="landscape-share">
                   {{ formatShare(theme.share) }}%
                 </span>
@@ -121,50 +123,63 @@ const colourOf = (themeId: string) =>
               class="landscape-row landscape-kind"
             >
               <dt>{{ kind.label }}</dt>
-              <dd>{{ formatStatKm2(kind.km2) }} km²</dd>
+              <dd>{{ formatStatHa(kind.km2) }} ha</dd>
             </div>
           </div>
         </dl>
       </section>
 
-      <p class="landscape-note">
-        Lines and points are counted as the ground of the map’s 28 m pixels they
-        cross, not as a length or a number of sites. A share is of the place’s
-        area, or of the ground the layer covers for cropland and built.
-      </p>
-
-      <section class="landscape-sources" aria-label="Sources">
-        <p class="map-section">Sources</p>
-        <ul>
-          <li v-for="credit in credits" :key="credit.title">
-            {{ credit.title }}
-            <template v-if="credit.sources.length">
-              —
-              <template
-                v-for="(source, index) in credit.sources"
-                :key="source.title"
-              >
-                {{ index ? ', ' : '' }}
-                <a
-                  v-if="source.url"
-                  :href="source.url"
-                  target="_blank"
-                  rel="noopener noreferrer"
+      <CollapsibleRoot v-slot="{ open }" class="landscape-sources">
+        <CollapsibleTrigger class="map-control landscape-sources-toggle">
+          Sources and method
+          <ChevronDown
+            :size="14"
+            aria-hidden="true"
+            class="landscape-chevron"
+            :class="{ 'is-open': open }"
+          />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <p class="landscape-note landscape-lines">
+            Lines and points are counted as the ground of the map’s 28 m pixels
+            they cross, not as a length or a number of sites. A share is of the
+            place’s area, or of the ground the layer covers for cropland and
+            built. All is each pixel’s first pressure, in this order: built,
+            mines, oil and gas sites, power sites, dams, roads, railways, power
+            lines, pipelines, water works, cropland, tree loss since 2001. A
+            pixel with none of them is Old-growth, or water.
+          </p>
+          <ul>
+            <li v-for="credit in credits" :key="credit.title">
+              {{ credit.title }}
+              <template v-if="credit.sources.length">
+                —
+                <template
+                  v-for="(source, index) in credit.sources"
+                  :key="source.title"
                 >
-                  {{ source.title }}
-                </a>
-                <template v-else>{{ source.title }}</template>
+                  {{ index ? ', ' : '' }}
+                  <a
+                    v-if="source.url"
+                    :href="source.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {{ source.title }}
+                  </a>
+                  <template v-else>{{ source.title }}</template>
+                </template>
               </template>
-            </template>
-          </li>
-          <li v-if="hasTreeLoss">
-            Tree loss is the loss Hansen et al. map, not an area estimate.
-          </li>
-          <li v-for="method in methods" :key="method.id">
-            Method {{ method.id }}. {{ method.text }}
-          </li>
-        </ul>
-      </section>
+            </li>
+            <li v-if="hasTreeLoss">
+              Tree loss is the loss Hansen et al. map, not an area estimate.
+            </li>
+            <li v-for="method in methods" :key="method.id">
+              Method {{ method.id }}. {{ method.text }}
+            </li>
+          </ul>
+        </CollapsibleContent>
+      </CollapsibleRoot>
     </template>
   </div>
 </template>
@@ -189,9 +204,27 @@ const colourOf = (themeId: string) =>
   gap: 6px;
 }
 
-.landscape-section > .map-section,
-.landscape-sources > .map-section {
+.landscape-section > .map-section {
   margin: 0;
+}
+
+.landscape-sources-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.landscape-chevron {
+  transition: transform 150ms;
+}
+
+.landscape-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.landscape-lines {
+  margin-top: 8px;
+  font-size: 11px;
 }
 
 .landscape-rows {
@@ -236,8 +269,7 @@ const colourOf = (themeId: string) =>
 }
 
 .landscape-kind dt,
-.landscape-kind dd,
-.landscape-none {
+.landscape-kind dd {
   color: var(--muted-foreground) !important;
 }
 

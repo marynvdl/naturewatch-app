@@ -38,7 +38,7 @@ The user chose these on 23 December 2026:
    - Themes, kinds and sections with nothing are left out. Drop "None mapped", and drop a chart button whose years are all 0.
    - Hectares: every figure on the tab is in ha (km² × 100), with thousands separators and no decimals from 10 ha up (`< 0.1 ha`, then one decimal below 10). `formatStatKm2` becomes `formatStatHa`.
 2. **The All chart**, in `PlaceStatsChart.vue`. All is the first button when the place has dominant rows. It has a two-way toggle, *Whole place* and *Pressures only*, in the panel style, with Whole place the default.
-   - Whole place stacks the sections in the Design's order from the bottom, then water and Old-growth. Old-growth is a pale green and water a pale blue-grey.
+   - Whole place stacks the sections from the bottom in the map's Pressures order, with Dams before Oil and gas so that Energy and Oil and gas are not neighbours (they failed the dataviz validator side by side), then water and Old-growth. Old-growth is a pale green and water a pale blue-grey.
    - Pressures only stacks the sections alone. The axis top is the largest year's pressure share, rounded up, labelled in % of the place.
    - Carried segments take the existing hatched shading. The hover shows the year, then each section's ha and share with its classes, and "Carried from <year>" where carried.
    - An Old-growth sparkline with its latest share sits beside the chart's title row.

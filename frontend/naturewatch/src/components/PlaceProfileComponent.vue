@@ -422,7 +422,10 @@ function onTabKey(event: KeyboardEvent, index: number) {
     class="place-profile"
     :class="{
       'is-list-tab':
-        relatedList || activeTab === 'photos' || activeTab === 'status',
+        relatedList ||
+        activeTab === 'photos' ||
+        activeTab === 'status' ||
+        activeTab === 'landscape',
     }"
     aria-label="Place"
   >
@@ -1044,7 +1047,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
 }
 
 /*
- * On the Related, Photos, and Status tabs only the tab's content scrolls. The
+ * On the Related, Photos, Status and Landscape tabs only the tab's content scrolls. The
  * header, the tabs, and the source line stay where they are. A narrow screen
  * scrolls as one.
  */
@@ -1060,7 +1063,8 @@ function onTabKey(event: KeyboardEvent, index: number) {
   }
 
   .place-profile.is-list-tab .place-related,
-  .place-profile.is-list-tab .status {
+  .place-profile.is-list-tab .status,
+  .place-profile.is-list-tab .landscape {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;

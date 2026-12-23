@@ -111,6 +111,8 @@ export interface StatTheme {
   series: StatYear[] | null;
   /** The year the row's figure is for, marked on the sparkline. */
   year: number | null;
+  /** What the sparkline shows, when it is not the row's own figure. */
+  seriesNote: string | null;
 }
 
 /** The themes under one of the map's Pressures buttons. */
@@ -130,10 +132,58 @@ export interface StatChart {
   years: StatYear[];
 }
 
+/** One class within a segment of the All chart, such as roads in Transport. */
+export interface DominantClass {
+  id: string;
+  label: string;
+  km2: number;
+  /** The year its data comes from, when it is not the bar's year. */
+  carriedFrom: number | null;
+}
+
+/** One block of a year's bar in the All chart. */
+export interface DominantSegment {
+  /** A Pressures section id, `water` or `none`. */
+  id: string;
+  label: string;
+  colour: string;
+  /** Whether it is a pressure, not water or Old-growth. */
+  pressure: boolean;
+  km2: number;
+  /** Percent of the counted ground. */
+  share: number;
+  /** Its classes with area. */
+  classes: DominantClass[];
+  /** The year its data comes from, when every class with area is carried from one year. */
+  carriedFrom: number | null;
+}
+
+/** One year of the All chart. */
+export interface DominantYear {
+  year: number;
+  /** The counted ground: every class, water and Old-growth. */
+  totalKm2: number;
+  /** The segments with area, in stack order from the bottom. */
+  segments: DominantSegment[];
+  /** Percent of the ground under a pressure. */
+  pressureShare: number;
+}
+
+/** The All chart: the dominant pressure of each year. */
+export interface DominantChart {
+  years: DominantYear[];
+  /** Old-growth by year, for its sparkline. */
+  oldGrowth: StatYear[];
+  /** The segments that have area in any year, in stack order, for the legend. */
+  legend: { id: string; label: string; colour: string; pressure: boolean }[];
+}
+
 /** The Landscape tab of one place. */
 export interface PlaceStats {
   sections: StatSection[];
   charts: StatChart[];
+  /** Nothing when the place has no dominant-pressure rows. */
+  dominant: DominantChart | null;
 }
 
 /** A value below this, in km², counts as 0: a pixel is about 0.0008 km². */
@@ -284,6 +334,134 @@ const SECTIONS: { id: string; label: string; themes: ThemeSpec[] }[] = [
 const CROPS_COLOUR = '#e59139';
 const TREE_LOSS_COLOUR = '#d487a4';
 
+/** Old-growth in the All chart, and its sparkline's mark. */
+export const OLD_GROWTH_COLOUR = '#9cbf86';
+
+/** The segments of the All chart that are not a pressure. */
+const NOT_PRESSURE = new Set(['open-water', 'none']);
+
+/** The map's colour of each theme with a sparkline. */
+export const THEME_COLOURS: Record<string, string> = {
+  crops: CROPS_COLOUR,
+  tree_loss: TREE_LOSS_COLOUR,
+  mines: '#9c3d26',
+  dams: '#3182bd',
+};
+
+/** The years of the dominant pressure. */
+const DOMINANT_YEARS = { first: 2015, last: 2025 };
+
+/**
+ * The All chart's segments, in stack order from the bottom, each with its
+ * dominant-pressure classes (`dominant_<class>_area`). The colours are the
+ * map's, with Built and Transport as two greys that can be told apart. The
+ * order is the map's Pressures order with Dams before Oil and gas, so that no
+ * two neighbours are hard to tell apart (checked with the dataviz validator).
+ */
+const DOMINANT_SEGMENTS: {
+  id: string;
+  label: string;
+  colour: string;
+  classes: [string, string][];
+}[] = [
+  {
+    id: 'built',
+    label: 'Built',
+    colour: '#2b2b2b',
+    classes: [['built', 'Built']],
+  },
+  {
+    id: 'treeloss',
+    label: 'Tree loss',
+    colour: TREE_LOSS_COLOUR,
+    classes: [['tree_loss', 'Tree loss since 2001']],
+  },
+  {
+    id: 'mines',
+    label: 'Mines',
+    colour: '#9c3d26',
+    classes: [['mines', 'Mines']],
+  },
+  {
+    id: 'cropland',
+    label: 'Crops',
+    colour: CROPS_COLOUR,
+    classes: [['cropland', 'Cropland']],
+  },
+  {
+    id: 'roads',
+    label: 'Transport',
+    colour: '#8a8a8a',
+    classes: [
+      ['roads', 'Roads'],
+      ['railways', 'Railways'],
+    ],
+  },
+  {
+    id: 'energy',
+    label: 'Energy',
+    colour: '#7a4a1e',
+    classes: [
+      ['power_sites', 'Power sites'],
+      ['power_lines', 'Power lines'],
+    ],
+  },
+  {
+    id: 'water',
+    label: 'Dams',
+    colour: '#3182bd',
+    classes: [
+      ['dams', 'Dams and reservoirs'],
+      ['water_works', 'Water works'],
+    ],
+  },
+  {
+    id: 'oil-and-gas',
+    label: 'Oil and gas',
+    colour: '#3e5566',
+    classes: [
+      ['oil_gas_sites', 'Oil and gas sites'],
+      ['pipelines', 'Pipelines'],
+    ],
+  },
+  {
+    id: 'open-water',
+    label: 'Water',
+    colour: '#c3dbee',
+    classes: [['water', 'Water']],
+  },
+  {
+    id: 'none',
+    label: 'Old-growth',
+    colour: OLD_GROWTH_COLOUR,
+    classes: [['none', 'Old-growth']],
+  },
+];
+
+/**
+ * The year a class's data comes from in a year of the dominant pressure
+ * (recipe `pressure-2015-2025-v1.yaml` in naturewatch-analysis). Built is
+ * Buildings 2023 and the Overture layers are the release of October 2026, in
+ * every year. Cropland 2025 is 2024. The other classes count from their own
+ * year, so they are never carried.
+ */
+export function classDataYear(classId: string, year: number): number {
+  switch (classId) {
+    case 'built':
+      return 2023;
+    case 'roads':
+    case 'railways':
+    case 'power_lines':
+    case 'power_sites':
+    case 'water_works':
+      return 2026;
+    case 'cropland':
+      return Math.min(year, 2024);
+    default:
+      return year;
+  }
+}
+
 /**
  * The values of one stat by year.
  * @param rows - The place's rows.
@@ -323,6 +501,110 @@ export function fillYears(
 }
 
 /**
+ * The All chart: each year's dominant pressure, summed into the map's sections.
+ * A class with no row in a year is 0, as the run leaves zero rows out.
+ * @param rows - The place's rows.
+ * @returns Nothing when the place has no dominant-pressure rows.
+ */
+export function buildDominant(rows: PlaceStatRow[]): DominantChart | null {
+  const values = new Map<string, number>();
+  for (const row of rows) {
+    const match = row.statId.match(/^dominant_(.+)_area$/);
+    if (match) values.set(`${match[1]}|${row.year}`, row.value);
+  }
+  if (!values.size) return null;
+  const years: DominantYear[] = [];
+  const seen = new Set<string>();
+  for (let year = DOMINANT_YEARS.first; year <= DOMINANT_YEARS.last; year++) {
+    const parts = DOMINANT_SEGMENTS.map(spec => {
+      const classes = spec.classes
+        .map(([id, label]) => {
+          const dataYear = classDataYear(id, year);
+          return {
+            id,
+            label,
+            km2: values.get(`${id}|${year}`) ?? 0,
+            carriedFrom: dataYear === year ? null : dataYear,
+          };
+        })
+        .filter(item => item.km2 >= NOTHING_KM2);
+      const carried = [...new Set(classes.map(item => item.carriedFrom))];
+      return {
+        spec,
+        classes,
+        km2: classes.reduce((sum, item) => sum + item.km2, 0),
+        carriedFrom: carried.length === 1 ? carried[0] : null,
+      };
+    });
+    const totalKm2 = parts.reduce((sum, part) => sum + part.km2, 0);
+    const share = (km2: number) => (totalKm2 > 0 ? (100 * km2) / totalKm2 : 0);
+    const segments = parts
+      .filter(part => part.km2 >= NOTHING_KM2)
+      .map(part => {
+        seen.add(part.spec.id);
+        return {
+          id: part.spec.id,
+          label: part.spec.label,
+          colour: part.spec.colour,
+          pressure: !NOT_PRESSURE.has(part.spec.id),
+          km2: part.km2,
+          share: share(part.km2),
+          classes: part.classes,
+          carriedFrom: part.carriedFrom,
+        };
+      });
+    years.push({
+      year,
+      totalKm2,
+      segments,
+      pressureShare: segments
+        .filter(segment => segment.pressure)
+        .reduce((sum, segment) => sum + segment.share, 0),
+    });
+  }
+  return {
+    years,
+    oldGrowth: years.map(item => {
+      const km2 =
+        item.segments.find(segment => segment.id === 'none')?.km2 ?? 0;
+      return {
+        year: item.year,
+        km2,
+        share: item.totalKm2 > 0 ? (100 * km2) / item.totalKm2 : null,
+        carriedFrom: null,
+      };
+    }),
+    legend: DOMINANT_SEGMENTS.filter(spec => seen.has(spec.id)).map(spec => ({
+      id: spec.id,
+      label: spec.label,
+      colour: spec.colour,
+      pressure: !NOT_PRESSURE.has(spec.id),
+    })),
+  };
+}
+
+/**
+ * One class of the dominant pressure by year, for a row's sparkline.
+ * @param dominant - The All chart.
+ * @param classId - Such as `mines`.
+ * @returns km² by year, 0 where the class has no area.
+ */
+function dominantSeries(dominant: DominantChart, classId: string): StatYear[] {
+  return dominant.years.map(item => {
+    const km2 =
+      item.segments
+        .flatMap(segment => segment.classes)
+        .find(cls => cls.id === classId)?.km2 ?? 0;
+    return {
+      year: item.year,
+      km2,
+      share: item.totalKm2 > 0 ? (100 * km2) / item.totalKm2 : null,
+      carriedFrom: null,
+    };
+  });
+}
+
+/**
  * The Landscape tab of one place.
  * @param rows - Its rows from `loadPlaceStats()`.
  * @param areaKm2 - The place's area, the share's whole where a sprout has no valid area.
@@ -354,11 +636,47 @@ export function buildPlaceStats(
       )
     : [];
   const loss = byYear(rows, 'tree_loss_area');
-  const lossSeries = loss.size
-    ? fillYears(loss, TREE_LOSS_YEARS.first, TREE_LOSS_YEARS.last, (_, km2) =>
-        ofPlace(km2)
-      )
-    : [];
+  // Tree loss on the chart is cumulative, each year the loss since 2001, as
+  // in the dominant pressure. A year with no row has no loss.
+  const lossSeries: StatYear[] = [];
+  if (loss.size) {
+    let since = 0;
+    for (
+      let year = TREE_LOSS_YEARS.first;
+      year <= TREE_LOSS_YEARS.last;
+      year++
+    ) {
+      since += loss.get(year) ?? 0;
+      lossSeries.push({
+        year,
+        km2: since,
+        share: ofPlace(since),
+        carriedFrom: null,
+      });
+    }
+  }
+  const dominant = buildDominant(rows);
+  /** The sparkline of a snapshot theme whose class has years in the dominant pressure. */
+  const DATED: Record<string, [string, string]> = {
+    mines: ['mines', 'mines'],
+    dams: ['dams', 'dams and reservoirs'],
+  };
+
+  const datedSeries = (
+    themeId: string
+  ): Pick<StatTheme, 'series' | 'year' | 'seriesNote'> => {
+    const dated = DATED[themeId];
+    if (!dated || !dominant)
+      return { series: null, year: null, seriesNote: null };
+    return {
+      series: dominantSeries(dominant, dated[0]),
+      year: Math.min(
+        Math.max(timelineYear, DOMINANT_YEARS.first),
+        DOMINANT_YEARS.last
+      ),
+      seriesNote: `Ground where ${dated[1]} are the first pressure, ${DOMINANT_YEARS.first}–${DOMINANT_YEARS.last}`,
+    };
+  };
 
   const theme = (spec: ThemeSpec): StatTheme | null => {
     if (spec.id === 'crops') {
@@ -375,6 +693,7 @@ export function buildPlaceStats(
         kinds: [],
         series: cropSeries.filter(item => item.carriedFrom === null),
         year: from,
+        seriesNote: null,
       };
     }
     if (spec.id === 'tree_loss') {
@@ -388,6 +707,7 @@ export function buildPlaceStats(
         kinds: [],
         series: lossSeries,
         year: null,
+        seriesNote: 'Tree loss since 2001, by year',
       };
     }
     if (spec.stat) {
@@ -401,8 +721,7 @@ export function buildPlaceStats(
         share:
           valid !== null ? (valid > 0 ? (100 * km2) / valid : 0) : ofPlace(km2),
         kinds: [],
-        series: null,
-        year: null,
+        ...datedSeries(spec.id),
       };
     }
     const kinds = (spec.kinds ?? [])
@@ -420,8 +739,7 @@ export function buildPlaceStats(
       km2,
       share: ofPlace(km2),
       kinds: kinds.filter(kind => kind.km2 >= NOTHING_KM2),
-      series: null,
-      year: null,
+      ...datedSeries(spec.id),
     };
   };
 
@@ -430,7 +748,9 @@ export function buildPlaceStats(
     label: section.label,
     themes: section.themes
       .map(theme)
-      .filter((item): item is StatTheme => item !== null),
+      .filter(
+        (item): item is StatTheme => item !== null && item.km2 >= NOTHING_KM2
+      ),
   })).filter(section => section.themes.length > 0);
 
   const charts: StatChart[] = [];
@@ -450,30 +770,21 @@ export function buildPlaceStats(
       colour: TREE_LOSS_COLOUR,
       years: lossSeries,
     });
-  return { sections, charts };
+  return { sections, charts, dominant };
 }
 
 /**
- * Whether a theme has nothing mapped in the place.
- * @param theme - A row of the tab.
- * @returns True when its total is 0.
+ * Hectares for the Landscape tab.
+ * @param km2 - A stored or summed area, in km².
+ * @returns "0", "< 0.1", one decimal place below 10 ha, else whole hectares
+ *   with thousands separators.
  */
-export function isNothing(theme: StatTheme): boolean {
-  return theme.km2 < NOTHING_KM2;
-}
-
-/**
- * Square kilometres for the Landscape tab.
- * @param km2 - A stored or summed area.
- * @returns "0", "< 0.01", or two decimal places with thousands separators.
- */
-export function formatStatKm2(km2: number): string {
+export function formatStatHa(km2: number): string {
   if (km2 < NOTHING_KM2) return '0';
-  if (km2 < 0.01) return '< 0.01';
-  return km2.toLocaleString('en-GB', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const ha = km2 * 100;
+  if (ha < 0.1) return '< 0.1';
+  if (ha < 10) return ha.toFixed(1);
+  return Math.round(ha).toLocaleString('en-GB');
 }
 
 /**

@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  buildDominant,
   buildPlaceStats,
+  classDataYear,
   croplandIn,
   formatShare,
-  formatStatKm2,
-  isNothing,
+  formatStatHa,
   loadPlaceStats,
   statCredits,
   statMethods,
@@ -166,19 +167,24 @@ describe('buildPlaceStats', () => {
     ]);
   });
 
-  it('marks a theme with nothing as none mapped', () => {
+  it('leaves out a theme, and a section, with nothing', () => {
     const stats = buildPlaceStats(
       rows([
         ['oil_gas_sites_well_area', 2026, 0],
         ['oil_gas_sites_flare_area', 2026, 0],
+        ['pipelines_area', 2026, 1],
+        ['mines_area', 2026, 0],
       ]),
       100,
       2024,
       2025
     );
-    const sites = stats?.sections[0].themes[0];
-    expect(sites?.kinds).toEqual([]);
-    expect(sites && isNothing(sites)).toBe(true);
+    expect(stats?.sections.map(section => section.label)).toEqual([
+      'Oil and gas',
+    ]);
+    expect(stats?.sections[0].themes.map(theme => theme.label)).toEqual([
+      'Pipelines',
+    ]);
   });
 
   it('shares built of its valid area and cropland by its stored percent', () => {
@@ -243,7 +249,7 @@ describe('buildPlaceStats', () => {
     );
   });
 
-  it('totals tree loss for 2001–2025 and charts each year', () => {
+  it('totals tree loss for 2001–2025 and charts the loss since 2001', () => {
     const stats = buildPlaceStats(
       rows([
         ['tree_loss_area', 2001, 1],
@@ -261,12 +267,12 @@ describe('buildPlaceStats', () => {
     });
     const loss = stats?.charts.find(chart => chart.id === 'tree_loss');
     expect(loss?.years).toHaveLength(25);
-    expect(loss?.years[2]).toEqual({
-      year: 2003,
-      km2: 2,
-      share: 2,
-      carriedFrom: 2002,
-    });
+    expect(loss?.years.slice(0, 3)).toEqual([
+      { year: 2001, km2: 1, share: 1, carriedFrom: null },
+      { year: 2002, km2: 3, share: 3, carriedFrom: null },
+      { year: 2003, km2: 3, share: 3, carriedFrom: null },
+    ]);
+    expect(loss?.years[24].km2).toBe(6);
   });
 
   it('has no chart for a type with nothing in any year', () => {
@@ -294,11 +300,118 @@ describe('buildPlaceStats', () => {
   });
 });
 
+describe('buildDominant', () => {
+  const dominantRows = rows([
+    ['dominant_none_area', 2015, 80],
+    ['dominant_water_area', 2015, 5],
+    ['dominant_roads_area', 2015, 3],
+    ['dominant_railways_area', 2015, 1],
+    ['dominant_dams_area', 2015, 2],
+    ['dominant_water_works_area', 2015, 1],
+    ['dominant_built_area', 2015, 4],
+    ['dominant_cropland_area', 2025, 4],
+    ['dominant_none_area', 2025, 96],
+  ]);
+
+  it('has nothing for a place with no dominant rows', () => {
+    expect(buildDominant(rows([['crops_area', 2024, 1]]))).toBeNull();
+  });
+
+  it('sums classes into sections, in stack order, each a share of the ground', () => {
+    const chart = buildDominant(dominantRows)!;
+    expect(chart.years.map(item => item.year)).toEqual([
+      2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025,
+    ]);
+    const first = chart.years[0];
+    expect(first.totalKm2).toBe(96);
+    expect(first.segments.map(segment => [segment.label, segment.km2])).toEqual(
+      [
+        ['Built', 4],
+        ['Transport', 4],
+        ['Dams', 3],
+        ['Water', 5],
+        ['Old-growth', 80],
+      ]
+    );
+    expect(first.pressureShare).toBeCloseTo((100 * 11) / 96);
+    expect(chart.oldGrowth[0].share).toBeCloseTo((100 * 80) / 96);
+  });
+
+  it('fills a year with no rows as 0', () => {
+    const chart = buildDominant(dominantRows)!;
+    expect(chart.years[1]).toMatchObject({
+      year: 2016,
+      totalKm2: 0,
+      segments: [],
+      pressureShare: 0,
+    });
+  });
+
+  it('marks a segment carried only when all its classes are', () => {
+    const [first] = buildDominant(dominantRows)!.years;
+    const of = (label: string) =>
+      first.segments.find(segment => segment.label === label)!;
+    expect(of('Built').carriedFrom).toBe(2023);
+    expect(of('Transport').carriedFrom).toBe(2026);
+    // Dams count from their own year; water works are carried.
+    expect(of('Dams').carriedFrom).toBeNull();
+    expect(of('Dams').classes.map(cls => cls.carriedFrom)).toEqual([
+      null,
+      2026,
+    ]);
+    const last = buildDominant(dominantRows)!.years[10];
+    expect(last.segments[0]).toMatchObject({
+      label: 'Crops',
+      carriedFrom: 2024,
+    });
+  });
+
+  it('names the data year of each class', () => {
+    expect(classDataYear('cropland', 2020)).toBe(2020);
+    expect(classDataYear('cropland', 2025)).toBe(2024);
+    expect(classDataYear('built', 2015)).toBe(2023);
+    expect(classDataYear('power_lines', 2015)).toBe(2026);
+    expect(classDataYear('mines', 2015)).toBe(2015);
+  });
+
+  it('lists in the legend only the segments with area', () => {
+    expect(buildDominant(dominantRows)!.legend.map(item => item.label)).toEqual(
+      ['Built', 'Crops', 'Transport', 'Dams', 'Water', 'Old-growth']
+    );
+  });
+
+  it('gives mines and dams a sparkline of their dominant ground', () => {
+    const stats = buildPlaceStats(
+      [
+        ...dominantRows,
+        ...rows([
+          ['dams_dam_area', 2026, 2.5],
+          ['dams_reservoir_area', 2026, 1],
+          ['mines_area', 2026, 1],
+        ]),
+      ],
+      100,
+      2020,
+      2025
+    )!;
+    const dams = stats.sections.find(section => section.label === 'Dams')!
+      .themes[0];
+    expect(dams.km2).toBe(3.5);
+    expect(dams.series?.map(item => item.km2).slice(0, 2)).toEqual([2, 0]);
+    expect(dams.year).toBe(2020);
+    expect(dams.seriesNote).toContain('first pressure');
+    const mines = stats.sections.find(section => section.label === 'Mines')!
+      .themes[0];
+    expect(mines.series?.every(item => item.km2 === 0)).toBe(true);
+  });
+});
+
 describe('formats', () => {
   it('writes small areas and shares without a row of zeros', () => {
-    expect(formatStatKm2(0)).toBe('0');
-    expect(formatStatKm2(0.0008)).toBe('< 0.01');
-    expect(formatStatKm2(1538.284)).toBe('1,538.28');
+    expect(formatStatHa(0)).toBe('0');
+    expect(formatStatHa(0.0008)).toBe('< 0.1');
+    expect(formatStatHa(0.05)).toBe('5.0');
+    expect(formatStatHa(1538.284)).toBe('153,828');
     expect(formatShare(0)).toBe('0');
     expect(formatShare(0.04)).toBe('< 0.1');
     expect(formatShare(12.34)).toBe('12.3');
