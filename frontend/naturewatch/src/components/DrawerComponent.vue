@@ -182,21 +182,6 @@ function hideAll() {
   toggleTimelineVisibility(false);
 }
 
-/**
- * Years the catalog lists for a layer.
- * A continuous run is written as a span.
- */
-function yearsCovered(years: number[]): string {
-  if (years.length === 0) return 'None published';
-  const sorted = [...years].sort((a, b) => a - b);
-  if (sorted.length === 1) return String(sorted[0]);
-  const contiguous = sorted.every(
-    (year, index) => index === 0 || year === sorted[index - 1] + 1
-  );
-  if (contiguous) return `${sorted[0]}–${sorted[sorted.length - 1]}`;
-  return sorted.join(', ');
-}
-
 /** Keep the map opacity in step with the settings slider. */
 function onOpacity(title: string, value: unknown) {
   if (!Array.isArray(value)) return;
@@ -336,12 +321,6 @@ function onOpacity(title: string, value: unknown) {
                         {{ option.label }}
                       </button>
                     </div>
-                  </div>
-                  <div class="nw:flex nw:flex-col nw:gap-1">
-                    <p class="nw:text-xs nw:text-muted-foreground">Years</p>
-                    <p class="nw:text-sm">
-                      {{ yearsCovered(item.years_available) }}
-                    </p>
                   </div>
                   <div
                     v-if="infoTitle === item.title"

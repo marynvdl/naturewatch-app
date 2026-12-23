@@ -27,7 +27,7 @@ export function getTimelineRange(source: Catalog): {
 /**
  * Year to request for a layer.
  * A missing later year falls back to the latest earlier year.
- * A static layer also stays on the map when every listed year is later, using its latest year.
+ * When every listed year is later, a static layer uses its latest year and a snapshot layer its first year, so both stay on the map.
  * @param available - Years the layer publishes.
  * @param selected - Year chosen on the timeline.
  * @param meaning - Catalog year meaning, when set.
@@ -41,10 +41,39 @@ export function resolveLayerYear(
   if (available.includes(selected)) return selected;
   const earlier = available.filter(year => year < selected);
   if (earlier.length > 0) return Math.max(...earlier);
-  if (meaning === 'static' && available.length > 0) {
-    return Math.max(...available);
-  }
+  if (available.length === 0) return null;
+  if (meaning === 'static') return Math.max(...available);
+  if (meaning === 'snapshot') return Math.min(...available);
   return null;
+}
+
+/** What a layer shows in one timeline year. */
+export type YearCoverage =
+  | { year: number; kind: 'data' }
+  | { year: number; kind: 'carried'; from: number }
+  | { year: number; kind: 'none' };
+
+/**
+ * What a layer shows in each timeline year, by the same rule that picks its tiles.
+ * @param layer - The map layer.
+ * @param years - Timeline years.
+ * @returns Per year: its own data, a year carried from another year, or nothing drawn.
+ */
+export function layerCoverage(
+  layer: Pick<MapLayer, 'years_available' | 'year_meaning'>,
+  years: number[]
+): YearCoverage[] {
+  return years.map((year): YearCoverage => {
+    if (layer.years_available.length === 0) return { year, kind: 'data' };
+    const shown = resolveLayerYear(
+      layer.years_available,
+      year,
+      layer.year_meaning
+    );
+    if (shown === null) return { year, kind: 'none' };
+    if (shown === year) return { year, kind: 'data' };
+    return { year, kind: 'carried', from: shown };
+  });
 }
 
 /**
@@ -91,6 +120,7 @@ export function buildMapLayers(source: Catalog): MapLayer[] {
     if (display.color) mapLayer.button_color = display.color;
     if (display.tooltip) mapLayer.tooltip = display.tooltip;
     if (years.meaning) mapLayer.year_meaning = years.meaning;
+    if (years.since !== undefined) mapLayer.years_since = years.since;
     if (display.images) {
       mapLayer.image_visible = resolveCatalogImage(display.images.visible);
       mapLayer.image_notvisible = resolveCatalogImage(display.images.hidden);

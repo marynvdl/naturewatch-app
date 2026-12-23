@@ -7,13 +7,19 @@ import {
   ref,
   watch,
 } from 'vue';
-import { Hourglass, Pause, Play, Timer } from '@lucide/vue';
+import { ChartNoAxesGantt, Hourglass, Pause, Play, Timer } from '@lucide/vue';
 import useTimelineStore from '@/store/TimelineStore';
+import useMapLayerStore from '@/store/MapLayerStore';
+import TimelineLanes from '@/components/TimelineLanes.vue';
+import { layersWithoutYear } from '@/components/laneText';
 import { timelineRange } from '@/catalog';
 import { Slider } from '@/components/ui/slider';
 
 const timelineStore = useTimelineStore();
+const mapLayerStore = useMapLayerStore();
 const row = ref<HTMLElement | null>(null);
+/** The lanes above the slider. Closed until asked for. */
+const lanesOpen = ref(false);
 
 const selectedYear = ref(timelineStore.activeYear);
 const jumpYearIcon = ref<'rest' | 'moved'>('rest');
@@ -26,6 +32,23 @@ const years = computed(() => {
   return marks;
 });
 let playGeneration = 0;
+
+const layersOn = computed(() => mapLayerStore.getVisibleLayers());
+
+/** Layers that are on and show another year, or nothing, in the selected year. */
+const badge = computed(() =>
+  layersWithoutYear(layersOn.value, selectedYear.value)
+);
+
+const lanesLabel = computed(() => {
+  const action = lanesOpen.value
+    ? 'Hide the years each layer covers'
+    : 'Show the years each layer covers';
+  if (badge.value === 0) return action;
+  const layers =
+    badge.value === 1 ? '1 layer shows' : `${badge.value} layers show`;
+  return `${action}. ${layers} another year, or none, in ${selectedYear.value}.`;
+});
 
 const yearKeys = new Set([
   'ArrowLeft',
@@ -197,62 +220,87 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="row" class="timelineRow">
-    <span class="year-readout">{{ selectedYear }}</span>
-    <button
-      type="button"
-      class="timeline-icon"
-      :aria-label="playing ? 'Pause the years' : 'Play the years'"
-      :aria-pressed="playing"
-      @click="togglePlay"
-    >
-      <Pause v-if="playing" :size="16" />
-      <Play v-else :size="16" />
-    </button>
-    <div class="timeline-container">
-      <div class="timeline-ticks" aria-hidden="true">
-        <span
-          v-for="year in years"
-          :key="year"
-          class="tick"
-          :style="{
-            left: `${((year - timelineRange.min) / (timelineRange.max - timelineRange.min)) * 100}%`,
-          }"
+  <div class="timeline-box">
+    <TimelineLanes
+      v-if="lanesOpen"
+      :layers="layersOn"
+      :year="selectedYear"
+      :years="years"
+    />
+    <div ref="row" class="timelineRow">
+      <span class="year-readout">{{ selectedYear }}</span>
+      <button
+        type="button"
+        class="timeline-icon"
+        :aria-label="playing ? 'Pause the years' : 'Play the years'"
+        :aria-pressed="playing"
+        @click="togglePlay"
+      >
+        <Pause v-if="playing" :size="16" />
+        <Play v-else :size="16" />
+      </button>
+      <div class="timeline-container">
+        <div class="timeline-ticks" aria-hidden="true">
+          <span
+            v-for="year in years"
+            :key="year"
+            class="tick"
+            :style="{
+              left: `${((year - timelineRange.min) / (timelineRange.max - timelineRange.min)) * 100}%`,
+            }"
+          />
+        </div>
+        <Slider
+          class="timeline-slider"
+          :model-value="[selectedYear]"
+          :min="timelineRange.min"
+          :max="timelineRange.max"
+          :step="1"
+          aria-label="Year"
+          @update:model-value="onSlider"
+          @value-commit="endGesture"
         />
       </div>
-      <Slider
-        class="timeline-slider"
-        :model-value="[selectedYear]"
-        :min="timelineRange.min"
-        :max="timelineRange.max"
-        :step="1"
-        aria-label="Year"
-        @update:model-value="onSlider"
-        @value-commit="endGesture"
-      />
+      <button
+        type="button"
+        class="timeline-icon"
+        aria-label="Jump between this year and the previous year"
+        @click="jumpToPreviousYear"
+      >
+        <Hourglass v-if="jumpYearIcon === 'rest'" :size="16" />
+        <Timer v-else :size="16" />
+      </button>
+      <button
+        type="button"
+        class="timeline-icon lanes-toggle"
+        :class="{ 'is-open': lanesOpen }"
+        :aria-label="lanesLabel"
+        :aria-pressed="lanesOpen"
+        @click="lanesOpen = !lanesOpen"
+      >
+        <ChartNoAxesGantt :size="16" />
+        <span v-if="badge > 0" class="lanes-badge" aria-hidden="true">
+          {{ badge }}
+        </span>
+      </button>
     </div>
-    <button
-      type="button"
-      class="timeline-icon"
-      aria-label="Jump between this year and the previous year"
-      @click="jumpToPreviousYear"
-    >
-      <Hourglass v-if="jumpYearIcon === 'rest'" :size="16" />
-      <Timer v-else :size="16" />
-    </button>
   </div>
 </template>
 
 <style scoped>
+/* The box grows upward when the lanes open: the map anchors it at the bottom. */
+.timeline-box {
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f8f9f9;
+}
+
 .timelineRow {
   display: flex;
   align-items: center;
   gap: 8px;
   height: 44px;
-  padding: 0 8px 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #f8f9f9;
   flex-wrap: nowrap;
 }
 
@@ -274,6 +322,31 @@ onBeforeUnmount(() => {
   background: transparent;
   color: #3a3935;
   cursor: pointer;
+}
+
+.timeline-icon {
+  position: relative;
+}
+
+.lanes-toggle.is-open {
+  background: #e6e6e2;
+}
+
+.lanes-badge {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 15px;
+  height: 15px;
+  box-sizing: border-box;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: #c2410c;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
 }
 
 .timeline-icon:focus-visible {
