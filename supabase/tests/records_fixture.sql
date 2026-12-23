@@ -1198,7 +1198,7 @@ begin
     raise exception 'service_role can change place_stats, or cannot add to it';
   end if;
 
-  if (select count(*) from public.stats) <> 3 + 44
+  if (select count(*) from public.stats) <> 3 + 44 + 14  -- the backfill, task 05 and task 07 (dominant pressure)
     or (select count(*) from public.stat_selections
         where sprout_id = 'cropland-2024-v1' and period_start = date '2024-01-01') <> 3
     or (select array_agg(source_id) from public.sprout_sources where sprout_id = 'cropland-2024-v1')
@@ -1331,7 +1331,7 @@ begin
   -- Visitors read the definitions and the values, and write nothing.
   foreach role_name in array array['anon', 'authenticated'] loop
     perform set_config('role', role_name, true);
-    if (select count(*) from public.stats) <> 3 + 44
+    if (select count(*) from public.stats) <> 3 + 44 + 14  -- the backfill, task 05 and task 07 (dominant pressure)
       or (select count(*) from public.stat_selections) <> 3
       or not exists (select 1 from public.sprouts)
       or not exists (select 1 from public.stat_runs)
@@ -1381,7 +1381,8 @@ begin
     select 1 from public.sprouts as s
     where s.id <> 'cropland-2024-v9'
       and not exists (select 1 from public.sprout_sources as ss where ss.sprout_id = s.id)
-  ) or (select count(*) from public.sprouts where id <> 'cropland-2024-v9') <> 22
+  ) or (select count(*) from public.sprouts
+        where id <> 'cropland-2024-v9' and id not like 'pressure-%') <> 22
     or (select count(*) from public.sprout_sources where sprout_id = 'mines-2026-10-v1') <> 3 then
     raise exception 'a sprout has no source, or the ledger sprouts are not all registered';
   end if;
@@ -1934,6 +1935,57 @@ begin
   perform set_config('role', 'anon', true);
   if exists (select 1 from public.ecoregion_details where place_id = eco) then
     raise exception 'anon read the details of a draft ecoregion';
+  end if;
+  perform set_config('role', 'postgres', true);
+end $$;
+
+-- Stats Ledger task 07: the dominant-pressure sprouts and stats ----------------------
+
+do $$
+declare
+  pilot uuid := pg_temp.fixture_id('fixture-pilot');
+  current_boundary uuid;
+  pressure_run uuid;
+begin
+  if (select count(*) from public.sprouts where id like 'pressure-%') <> 11
+    or exists (
+      select 1 from public.sprouts as s
+      where s.id like 'pressure-%'
+        and (select count(*) from public.sprout_sources as ss where ss.sprout_id = s.id) <> 14
+    )
+    or (select period_start from public.sprouts where id = 'pressure-2019-v1') <> date '2019-01-01'
+    or (select count(*) from public.stats where id like 'dominant\_%\_area') <> 14
+    or exists (select 1 from public.stats where id like 'dominant\_%' and unit <> 'km2') then
+    raise exception 'the dominant-pressure sprouts, their sources or the 14 stats are not registered';
+  end if;
+
+  select id into current_boundary
+  from public.place_boundaries where place_id = pilot and is_current;
+
+  -- As the run's load does: one run a year, the non-zero rows, the selections.
+  insert into public.stat_runs (
+    sprout_id, stat_method_id, selection, boundary_count, status, started_at, finished_at
+  ) values (
+    'pressure-2019-v1', 'area-weighted-ledger-v1', '{}', 1, 'succeeded', now(), now()
+  ) returning id into pressure_run;
+  insert into public.place_stats (
+    stat_run_id, sprout_id, stat_method_id, place_id, boundary_id, stat_id,
+    period_start, period_end, value, calculated_at
+  ) values
+    (pressure_run, 'pressure-2019-v1', 'area-weighted-ledger-v1', pilot, current_boundary,
+     'dominant_roads_area', date '2019-01-01', date '2019-12-31', 2.5, now()),
+    (pressure_run, 'pressure-2019-v1', 'area-weighted-ledger-v1', pilot, current_boundary,
+     'dominant_none_area', date '2019-01-01', date '2019-12-31', 97.5, now());
+  insert into public.stat_selections (stat_id, period_start, sprout_id, stat_method_id)
+  select id, date '2019-01-01', 'pressure-2019-v1', 'area-weighted-ledger-v1'
+  from public.stats where id like 'dominant\_%\_area';
+
+  perform set_config('role', 'anon', true);
+  if (select count(*) from public.place_stats_preferred
+      where place_id = pilot and stat_id like 'dominant\_%') <> 2
+    or (select value from public.place_stats_preferred
+        where place_id = pilot and stat_id = 'dominant_roads_area') <> 2.5 then
+    raise exception 'anon does not read the stored dominant-pressure rows of a place';
   end if;
   perform set_config('role', 'postgres', true);
 end $$;
