@@ -73,7 +73,12 @@ From the files and the hosted database (read-only), on 23 December 2026:
   - Manovo-Gounda has been on the map as a World Heritage Site and is *Designated*, with no year.
   - The Nord-Ubangi parks are *Proposed*.
   - The Nord-Ubangi faunal reserves and hunting domains are *Designated* in 2008 (décret 08/08).
-- **The source** of each file: its publisher and citation, which the user gives at the stop.
+- **The source** of each file. The user gave these on 23 December 2026, and confirmed the names and the match decisions:
+  - `chinko.kml`:
+    1. Decree no. 5 of the government of the Central African Republic: "ARRETE_05-MEFCP-DIRCAB-DGEFCP-DFAP-26_DFC-ZCV-SDC-ZTB_14-JAN-2026".
+    2. The draft law "PORTANT-CREATION-DU-PARC-NATIONAL-CHINKO_2025-12-23_VF_2026".
+    3. The proposed land-use plan of AP-RCA, "SDAT_Chinko_V2_2023-06-30".
+  - `nordubangi.geojson`: a proposal by the local NGO SSD-NUF/ADD-FNU.
 
 ## Do this
 
