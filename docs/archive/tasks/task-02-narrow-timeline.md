@@ -1,6 +1,6 @@
 # Task 02 — Narrow timeline
 
-Parcel: [Timeline](../parcels/timeline.md).
+Parcel: [Timeline](../../parcels/timeline.md).
 
 Repository: naturewatch-app. Branch `fix/task-02-narrow-timeline` from `develop`, and open one pull request into `develop`. Task 01 merged in #563.
 
