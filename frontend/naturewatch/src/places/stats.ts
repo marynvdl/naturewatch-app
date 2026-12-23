@@ -1,3 +1,4 @@
+import { catalog } from '@/catalog';
 import { placesClient } from '@/places/api';
 
 /** One stored stat of a place, from `place_stats_preferred`. */
@@ -143,11 +144,11 @@ export interface DominantClass {
 
 /** One block of a year's bar in the All chart. */
 export interface DominantSegment {
-  /** A Pressures section id, `water` or `none`. */
+  /** A Pressures section id, or `intact`. */
   id: string;
   label: string;
   colour: string;
-  /** Whether it is a pressure, not water or Old-growth. */
+  /** Whether it is a pressure, not Intact. */
   pressure: boolean;
   km2: number;
   /** Percent of the counted ground. */
@@ -161,21 +162,31 @@ export interface DominantSegment {
 /** One year of the All chart. */
 export interface DominantYear {
   year: number;
-  /** The counted ground: every class, water and Old-growth. */
+  /** The counted ground: every class and Intact. */
   totalKm2: number;
-  /** The segments with area, in stack order from the bottom. */
+  /** The segments with area, biggest first, which is the bottom of the bar. */
   segments: DominantSegment[];
   /** Percent of the ground under a pressure. */
   pressureShare: number;
 }
 
+/** One part of the All chart in its legend. */
+export interface DominantPart {
+  id: string;
+  label: string;
+  colour: string;
+  pressure: boolean;
+  /** The map layer's icon name, for a pressure. */
+  icon: string | null;
+}
+
 /** The All chart: the dominant pressure of each year. */
 export interface DominantChart {
   years: DominantYear[];
-  /** Old-growth by year, for its sparkline. */
-  oldGrowth: StatYear[];
-  /** The segments that have area in any year, in stack order, for the legend. */
-  legend: { id: string; label: string; colour: string; pressure: boolean }[];
+  /** Intact by year, for its row. */
+  intact: StatYear[];
+  /** The parts with area in any year, in stack order, for the legend. */
+  legend: DominantPart[];
 }
 
 /** The Landscape tab of one place. */
@@ -337,11 +348,11 @@ const SECTIONS: { id: string; label: string; themes: ThemeSpec[] }[] = [
 const CROPS_COLOUR = '#e59139';
 const TREE_LOSS_COLOUR = '#d487a4';
 
-/** Old-growth in the All chart, and its sparkline's mark. */
-export const OLD_GROWTH_COLOUR = '#9cbf86';
+/** Intact in the All chart, its row and its token. */
+export const INTACT_COLOUR = '#9cbf86';
 
-/** The segments of the All chart that are not a pressure. */
-const NOT_PRESSURE = new Set(['open-water', 'none']);
+/** The segment of the All chart that is not a pressure. */
+const INTACT = 'intact';
 
 /** The map's colour of each theme with a sparkline. */
 export const THEME_COLOURS: Record<string, string> = {
@@ -355,17 +366,19 @@ export const THEME_COLOURS: Record<string, string> = {
 const DOMINANT_YEARS = { first: 2015, last: 2025 };
 
 /**
- * The All chart's segments, in stack order from the bottom, each with its
- * dominant-pressure classes (`dominant_<class>_area`). The colours are the
- * map's, with Built and Transport as two greys that can be told apart. The
- * order is the map's Pressures order with Dams before Oil and gas, so that no
- * two neighbours are hard to tell apart (checked with the dataviz validator).
+ * The All chart's segments, each with its dominant-pressure classes
+ * (`dominant_<class>_area`). The colours are the map's, with Built and
+ * Transport as two greys that can be told apart. A place's bars stack them
+ * by size; this order breaks ties. Intact is every pixel with no pressure,
+ * open water included, and sums its classes into one.
  */
 const DOMINANT_SEGMENTS: {
   id: string;
   label: string;
   colour: string;
   classes: [string, string][];
+  /** Sum the classes into one, named as the segment. */
+  merge?: boolean;
 }[] = [
   {
     id: 'built',
@@ -428,18 +441,21 @@ const DOMINANT_SEGMENTS: {
     ],
   },
   {
-    id: 'open-water',
-    label: 'Water',
-    colour: '#c3dbee',
-    classes: [['water', 'Water']],
-  },
-  {
-    id: 'none',
-    label: 'Old-growth',
-    colour: OLD_GROWTH_COLOUR,
-    classes: [['none', 'Old-growth']],
+    id: INTACT,
+    label: 'Intact',
+    colour: INTACT_COLOUR,
+    classes: [
+      ['none', 'No pressure'],
+      ['water', 'Water'],
+    ],
+    merge: true,
   },
 ];
+
+/** A Pressures section's map icon, from the catalog. */
+function sectionIcon(id: string): string | null {
+  return catalog.layers.find(layer => layer.id === id)?.display?.icon ?? null;
+}
 
 /**
  * The year a class's data comes from in a year of the dominant pressure
@@ -516,11 +532,9 @@ export function buildDominant(rows: PlaceStatRow[]): DominantChart | null {
     if (match) values.set(`${match[1]}|${row.year}`, row.value);
   }
   if (!values.size) return null;
-  const years: DominantYear[] = [];
-  const seen = new Set<string>();
-  for (let year = DOMINANT_YEARS.first; year <= DOMINANT_YEARS.last; year++) {
-    const parts = DOMINANT_SEGMENTS.map(spec => {
-      const classes = spec.classes
+  const parts = (year: number) =>
+    DOMINANT_SEGMENTS.map(spec => {
+      let classes: DominantClass[] = spec.classes
         .map(([id, label]) => {
           const dataYear = classDataYear(id, year);
           return {
@@ -531,6 +545,15 @@ export function buildDominant(rows: PlaceStatRow[]): DominantChart | null {
           };
         })
         .filter(item => item.km2 >= NOTHING_KM2);
+      if (spec.merge && classes.length)
+        classes = [
+          {
+            id: spec.id,
+            label: spec.label,
+            km2: classes.reduce((sum, item) => sum + item.km2, 0),
+            carriedFrom: null,
+          },
+        ];
       const carried = [...new Set(classes.map(item => item.carriedFrom))];
       return {
         spec,
@@ -539,37 +562,48 @@ export function buildDominant(rows: PlaceStatRow[]): DominantChart | null {
         carriedFrom: carried.length === 1 ? carried[0] : null,
       };
     });
-    const totalKm2 = parts.reduce((sum, part) => sum + part.km2, 0);
+  const perYear: { year: number; parts: ReturnType<typeof parts> }[] = [];
+  for (let year = DOMINANT_YEARS.first; year <= DOMINANT_YEARS.last; year++)
+    perYear.push({ year, parts: parts(year) });
+  // Stack by size: the part with the most ground over the years first.
+  const totals = new Map<string, number>();
+  for (const { parts: list } of perYear)
+    for (const part of list)
+      totals.set(part.spec.id, (totals.get(part.spec.id) ?? 0) + part.km2);
+  const rank = DOMINANT_SEGMENTS.map(spec => spec.id).sort(
+    (a, b) => (totals.get(b) ?? 0) - (totals.get(a) ?? 0)
+  );
+  const order = (id: string) => rank.indexOf(id);
+  const years: DominantYear[] = perYear.map(({ year, parts: list }) => {
+    const totalKm2 = list.reduce((sum, part) => sum + part.km2, 0);
     const share = (km2: number) => (totalKm2 > 0 ? (100 * km2) / totalKm2 : 0);
-    const segments = parts
+    const segments = list
       .filter(part => part.km2 >= NOTHING_KM2)
-      .map(part => {
-        seen.add(part.spec.id);
-        return {
-          id: part.spec.id,
-          label: part.spec.label,
-          colour: part.spec.colour,
-          pressure: !NOT_PRESSURE.has(part.spec.id),
-          km2: part.km2,
-          share: share(part.km2),
-          classes: part.classes,
-          carriedFrom: part.carriedFrom,
-        };
-      });
-    years.push({
+      .sort((a, b) => order(a.spec.id) - order(b.spec.id))
+      .map(part => ({
+        id: part.spec.id,
+        label: part.spec.label,
+        colour: part.spec.colour,
+        pressure: part.spec.id !== INTACT,
+        km2: part.km2,
+        share: share(part.km2),
+        classes: part.classes,
+        carriedFrom: part.carriedFrom,
+      }));
+    return {
       year,
       totalKm2,
       segments,
       pressureShare: segments
         .filter(segment => segment.pressure)
         .reduce((sum, segment) => sum + segment.share, 0),
-    });
-  }
+    };
+  });
   return {
     years,
-    oldGrowth: years.map(item => {
+    intact: years.map(item => {
       const km2 =
-        item.segments.find(segment => segment.id === 'none')?.km2 ?? 0;
+        item.segments.find(segment => segment.id === INTACT)?.km2 ?? 0;
       return {
         year: item.year,
         km2,
@@ -577,13 +611,67 @@ export function buildDominant(rows: PlaceStatRow[]): DominantChart | null {
         carriedFrom: null,
       };
     }),
-    legend: DOMINANT_SEGMENTS.filter(spec => seen.has(spec.id)).map(spec => ({
-      id: spec.id,
-      label: spec.label,
-      colour: spec.colour,
-      pressure: !NOT_PRESSURE.has(spec.id),
-    })),
+    legend: DOMINANT_SEGMENTS.filter(
+      spec => (totals.get(spec.id) ?? 0) >= NOTHING_KM2
+    )
+      .sort((a, b) => order(a.id) - order(b.id))
+      .map(spec => ({
+        id: spec.id,
+        label: spec.label,
+        colour: spec.colour,
+        pressure: spec.id !== INTACT,
+        icon: spec.id === INTACT ? null : sectionIcon(spec.id),
+      })),
   };
+}
+
+/**
+ * The share of a place that is Intact in the latest year of the dominant
+ * pressure, for the place's token.
+ * @param placeId - `places.id`.
+ * @returns The year and percent, or null when it is not counted or not read.
+ */
+export async function loadIntactShare(
+  placeId: string
+): Promise<{ year: number; share: number } | null> {
+  const supabase = placesClient();
+  if (!supabase) return null;
+  const year = DOMINANT_YEARS.last;
+  const { data, error } = await supabase
+    .from('place_stats_preferred')
+    .select('stat_id, value')
+    .eq('place_id', placeId)
+    .like('stat_id', 'dominant_%')
+    .eq('period_start', `${year}-01-01`);
+  if (error || !data?.length) return null;
+  return intactShare(
+    (data as { stat_id: string; value: number }[]).map(row => ({
+      statId: row.stat_id,
+      value: Number(row.value),
+    })),
+    year
+  );
+}
+
+/**
+ * Intact as a percent of the counted ground: no pressure and water.
+ * @param rows - One year's `dominant_<class>_area` rows.
+ * @param year - Their year.
+ * @returns Nothing when the rows count no ground.
+ */
+export function intactShare(
+  rows: { statId: string; value: number }[],
+  year: number
+): { year: number; share: number } | null {
+  let total = 0;
+  let intact = 0;
+  for (const row of rows) {
+    const match = row.statId.match(/^dominant_(.+)_area$/);
+    if (!match) continue;
+    total += row.value;
+    if (match[1] === 'none' || match[1] === 'water') intact += row.value;
+  }
+  return total > 0 ? { year, share: (100 * intact) / total } : null;
 }
 
 /**
@@ -681,18 +769,17 @@ export function buildPlaceStats(
   const theme = (spec: ThemeSpec): StatTheme | null => {
     if (spec.id === 'crops') {
       if (!cropSeries.length) return null;
-      const shown =
-        cropSeries.find(item => item.year === timelineYear) ??
-        cropSeries[cropSeries.length - 1];
-      const from = shown.carriedFrom ?? shown.year;
+      const series = cropSeries.filter(item => item.carriedFrom === null);
+      const last = series[series.length - 1];
+      const shown = cropSeries.find(item => item.year === timelineYear) ?? last;
       return {
         id: spec.id,
-        label: `${spec.label}, ${from}`,
-        km2: shown.km2,
-        share: shown.share,
+        label: spec.label,
+        km2: last.km2,
+        share: last.share,
         kinds: [],
-        series: cropSeries.filter(item => item.carriedFrom === null),
-        year: from,
+        series,
+        year: shown.carriedFrom ?? shown.year,
         seriesNote: null,
       };
     }

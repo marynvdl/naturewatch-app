@@ -63,7 +63,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
 - [ ] Task 09 — Design of the stats — naturewatch-app
   - *Goal:* A careful design of how the profile shows the ledger and dominant-pressure stats, with the user, then the change and a browser check.
 - [ ] Task 10 — Filter places by pressure — both repos
-  - *Goal:* One materialized row a place with its dominant-pressure class shares for the latest year, refreshed by the load, and a filter on the places list, such as Old-growth at least 80%. A weighted score, the sum of a weight per class times its share, with the weights in a small table. It is a first proxy for intactness until the weighted, smoothed pressure of [Pressure and Cores](pressure-and-cores.md) replaces it.
+  - *Goal:* One materialized row a place with its dominant-pressure class shares for the latest year, refreshed by the load, and a filter on the places list, such as Intact at least 80%. The cards on the list show the place's Intact ring, as the profile does (task 08). A weighted score, the sum of a weight per class times its share, with the weights in a small table. It is a first proxy for intactness until the weighted, smoothed pressure of [Pressure and Cores](pressure-and-cores.md) replaces it.
 
 ## Done when
 

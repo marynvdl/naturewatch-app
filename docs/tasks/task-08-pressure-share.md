@@ -55,6 +55,14 @@ After the first preview, the user chose these on 23 December 2026:
 7. **Docs.** `docs/user/using-the-map.md`: the All button, its toggle and hover, the Sources button. `docs/user/data.md`: what the dominant pressure is, its order, Old-growth and water, carried years, cumulative tree loss, and figures in ha. `docs/blueprint.md`: the profile reads the `dominant_*` rows with the rest. In the parcel's Deferred section: mines and dams footprint columns with years.
 8. **Browser check** on `localhost:5173` against the hosted database, wide and narrow: Kruger, a farmed place, and a small place. Check All with both toggles, the hover, the carried shading, the zero line, cumulative tree loss, the hidden empty rows, the Sources button, and that only the content scrolls on a wide screen. Report any console errors.
 
+**After the second preview, the user chose these on 23 December 2026:**
+
+- **Intact.** Old-growth is renamed Intact and holds open water, so the bar still sums to the whole place.
+- **Order.** The parts stack by size, the most ground over 2015–2025 at the bottom, the same in every year and in the legend. Colours stay with their part.
+- **Legend as the filter.** One row of chips with the map's icon and no amounts. Under Pressures only a pressure's chip draws it alone. The separate pressure buttons and the Crops and Tree loss bar charts go; those charts stay only for a place with no dominant-pressure rows. A table button swaps the chart for a table of years by parts, in ha and %.
+- **Rows.** No group headers. A row with a line shows its first year's area before it and its latest year's area and share after it; the timeline's year is a dot. The Intact row comes first, without its share.
+- **Intact ring.** A ring by the place's name gives Intact's share in 2025. The list's cards get it in task 10, from that task's one row a place.
+
 ## Do not
 
 - Do not add a chart library, a migration or a new stat.

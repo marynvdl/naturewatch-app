@@ -20,7 +20,18 @@ const props = defineProps<{
   markYear: number;
   /** All: each bar is the whole place. Pressures: the pressures on a fitted axis. */
   scale: 'whole' | 'pressures';
+  /** Under Pressures, the one pressure to draw, or null for them all. */
+  only?: string | null;
 }>();
+
+/** The segments of a year the plot draws, from the bottom. */
+function shownSegments(item: DominantYear): DominantSegment[] {
+  return item.segments.filter(
+    segment =>
+      props.scale === 'whole' ||
+      (segment.pressure && (!props.only || segment.id === props.only))
+  );
+}
 
 /** The plot's height, in px: segments are sized in px so the gaps stay true. */
 const HEIGHT = 96;
@@ -32,15 +43,18 @@ const axisTop = computed(() =>
   props.scale === 'whole'
     ? 100
     : niceCeiling(
-        Math.max(...props.dominant.years.map(item => item.pressureShare), 0)
+        Math.max(
+          ...props.dominant.years.map(item =>
+            shownSegments(item).reduce((sum, segment) => sum + segment.share, 0)
+          ),
+          0
+        )
       )
 );
 
 const bars = computed(() =>
   props.dominant.years.map(item => {
-    const shown = item.segments.filter(
-      segment => props.scale === 'whole' || segment.pressure
-    );
+    const shown = shownSegments(item);
     const blocks = shown.map((segment, index) => {
       const px =
         axisTop.value > 0 ? (segment.share / axisTop.value) * HEIGHT : 0;
@@ -67,10 +81,7 @@ const markedBar = computed(() => bars.value.find(bar => bar.marked) ?? null);
 
 /** The segments of a year in the hover, top first as in the bar. */
 function tipSegments(item: DominantYear): DominantSegment[] {
-  return item.segments
-    .filter(segment => props.scale === 'whole' || segment.pressure)
-    .slice()
-    .reverse();
+  return shownSegments(item).slice().reverse();
 }
 
 /** One segment in words: name, hectares and share. */

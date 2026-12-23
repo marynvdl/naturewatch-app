@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildDominant,
+  intactShare,
   buildPlaceStats,
   classDataYear,
   croplandIn,
@@ -220,7 +221,7 @@ describe('buildPlaceStats', () => {
     expect(crops.share).toBe(7.5);
   });
 
-  it('shows cropland for the timeline’s year, or its last year past it', () => {
+  it('shows cropland’s last year, with the timeline’s year marked', () => {
     const cropRows = rows([
       ['crops_area', 2015, 1],
       ['crops_percent', 2015, 0.1],
@@ -229,13 +230,13 @@ describe('buildPlaceStats', () => {
     ]);
     const in2015 = buildPlaceStats(cropRows, 1000, 2015, 2025);
     expect(in2015?.sections[0].themes[0]).toMatchObject({
-      label: 'Cropland, 2015',
-      km2: 1,
+      label: 'Cropland',
+      km2: 4,
+      share: 0.4,
       year: 2015,
     });
     const in2025 = buildPlaceStats(cropRows, 1000, 2025, 2025);
     expect(in2025?.sections[0].themes[0]).toMatchObject({
-      label: 'Cropland, 2024',
       km2: 4,
       year: 2024,
     });
@@ -333,7 +334,7 @@ describe('buildDominant', () => {
     expect(buildDominant(rows([['crops_area', 2024, 1]]))).toBeNull();
   });
 
-  it('sums classes into sections, in stack order, each a share of the ground', () => {
+  it('sums classes into sections, biggest first, each a share of the ground', () => {
     const chart = buildDominant(dominantRows)!;
     expect(chart.years.map(item => item.year)).toEqual([
       2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025,
@@ -342,15 +343,18 @@ describe('buildDominant', () => {
     expect(first.totalKm2).toBe(96);
     expect(first.segments.map(segment => [segment.label, segment.km2])).toEqual(
       [
+        // Intact holds open water; ties keep the map's order.
+        ['Intact', 85],
         ['Built', 4],
         ['Transport', 4],
         ['Dams', 3],
-        ['Water', 5],
-        ['Old-growth', 80],
       ]
     );
+    expect(first.segments[0].classes).toEqual([
+      { id: 'intact', label: 'Intact', km2: 85, carriedFrom: null },
+    ]);
     expect(first.pressureShare).toBeCloseTo((100 * 11) / 96);
-    expect(chart.oldGrowth[0].share).toBeCloseTo((100 * 80) / 96);
+    expect(chart.intact[0].share).toBeCloseTo((100 * 85) / 96);
   });
 
   it('fills a year with no rows as 0', () => {
@@ -376,7 +380,7 @@ describe('buildDominant', () => {
       2026,
     ]);
     const last = buildDominant(dominantRows)!.years[10];
-    expect(last.segments[0]).toMatchObject({
+    expect(last.segments[1]).toMatchObject({
       label: 'Crops',
       carriedFrom: 2024,
     });
@@ -392,8 +396,25 @@ describe('buildDominant', () => {
 
   it('lists in the legend only the segments with area', () => {
     expect(buildDominant(dominantRows)!.legend.map(item => item.label)).toEqual(
-      ['Built', 'Crops', 'Transport', 'Dams', 'Water', 'Old-growth']
+      ['Intact', 'Built', 'Crops', 'Transport', 'Dams']
     );
+    const [intact, built] = buildDominant(dominantRows)!.legend;
+    expect(intact.icon).toBeNull();
+    expect(built.icon).toBe('mdi-office-building');
+  });
+
+  it('reads Intact as no pressure and water, of the counted ground', () => {
+    expect(
+      intactShare(
+        [
+          { statId: 'dominant_none_area', value: 70 },
+          { statId: 'dominant_water_area', value: 10 },
+          { statId: 'dominant_cropland_area', value: 20 },
+        ],
+        2025
+      )
+    ).toEqual({ year: 2025, share: 80 });
+    expect(intactShare([], 2025)).toBeNull();
   });
 
   it('gives mines and dams a sparkline of their dominant ground', () => {

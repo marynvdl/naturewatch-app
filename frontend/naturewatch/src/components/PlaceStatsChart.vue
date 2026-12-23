@@ -1,21 +1,19 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { Table2 } from '@lucide/vue';
+import LayerIcon from '@/components/LayerIcon.vue';
 import PlaceDominantChart from '@/components/PlaceDominantChart.vue';
-import PlaceSparkline from '@/components/PlaceSparkline.vue';
+import PlaceDominantTable from '@/components/PlaceDominantTable.vue';
 import PlaceYearChart from '@/components/PlaceYearChart.vue';
 import {
   SegmentedControl,
   SegmentedControlItem,
 } from '@/components/ui/segmented-control';
-import {
-  OLD_GROWTH_COLOUR,
-  formatShare,
-  type DominantChart,
-  type StatChart,
-} from '@/places/stats';
+import { Toggle } from '@/components/ui/toggle';
+import type { DominantChart, StatChart } from '@/places/stats';
 
 const props = defineProps<{
-  /** The pressures with years, such as Crops and Tree loss. */
+  /** The pressures with years, shown when the place has no dominant pressure. */
   charts: StatChart[];
   /** The dominant pressure, when the place has its rows. */
   dominant: DominantChart | null;
@@ -23,11 +21,7 @@ const props = defineProps<{
   markYear: number;
 }>();
 
-/**
- * All: the whole place by first pressure. Pressures: the pressures only, or
- * one of them when its button is on. Without dominant-pressure rows there is
- * no All, and one pressure is always shown.
- */
+/** All: the whole place by first pressure. Pressures: the pressures only. */
 const view = ref<'all' | 'pressures'>('all');
 /** Clicking the chosen view again keeps it: one view is always chosen. */
 const viewModel = computed({
@@ -37,155 +31,157 @@ const viewModel = computed({
   },
 });
 
-/** The pressure whose own chart is shown, or null for them all together. */
-const focusId = ref<string | null>(
-  props.dominant ? null : (props.charts[0]?.id ?? null)
-);
-const focused = computed(
-  () => props.charts.find(item => item.id === focusId.value) ?? null
-);
+/** The table in place of the plot. */
+const table = ref(false);
+
+/**
+ * Under Pressures only, the pressure whose legend chip is on: the plot shows
+ * it alone. Null shows them all.
+ */
+const focusId = ref<string | null>(null);
+watch(view, () => {
+  focusId.value = null;
+});
 watch(
-  () => props.charts.map(item => item.id).join(),
+  () => props.dominant?.legend.map(item => item.id).join(),
   () => {
-    if (focusId.value && !focused.value)
-      focusId.value = props.dominant ? null : (props.charts[0]?.id ?? null);
+    if (!props.dominant?.legend.some(item => item.id === focusId.value))
+      focusId.value = null;
   }
 );
 
-/** A pressure's button turns its chart on, or off again to show them all. */
+/** A pressure's chip turns it on, or off again to show them all. */
 function toggle(id: string) {
-  focusId.value = focusId.value === id && props.dominant ? null : id;
+  focusId.value = focusId.value === id ? null : id;
 }
 
-/** What the plot shows. */
-const shown = computed<
-  | { kind: 'dominant'; scale: 'whole' | 'pressures' }
-  | { kind: 'year'; chart: StatChart }
-  | null
->(() => {
-  if (props.dominant && view.value === 'all')
-    return { kind: 'dominant', scale: 'whole' };
-  if (focused.value) return { kind: 'year', chart: focused.value };
-  if (props.dominant) return { kind: 'dominant', scale: 'pressures' };
-  return null;
-});
-
-/** The pressure buttons show in Pressures only, or always without All. */
-const buttonsShown = computed(
-  () => !props.dominant || view.value === 'pressures'
+/** Without the dominant pressure, the chosen chart of years. */
+const yearId = ref<string | null>(props.charts[0]?.id ?? null);
+const yearChart = computed(
+  () =>
+    props.charts.find(item => item.id === yearId.value) ??
+    props.charts[0] ??
+    null
 );
 
-/** A pressure chart's id as the dominant pressure's segment id. */
-const SEGMENT_OF: Record<string, string> = {
-  crops: 'cropland',
-  tree_loss: 'treeloss',
-};
+const scale = computed(() => (view.value === 'all' ? 'whole' : 'pressures'));
+const filtering = computed(() => view.value === 'pressures');
 
 /**
- * The legend lists every part the place has, so it keeps its height. The parts
- * the plot does not draw are faint.
+ * The legend lists every part the place has, in both views, so it keeps its
+ * place. A part the plot does not draw is faint.
  */
 const legend = computed(() =>
   (props.dominant?.legend ?? []).map(item => ({
     ...item,
     drawn:
-      shown.value?.kind === 'year'
-        ? SEGMENT_OF[shown.value.chart.id] === item.id
-        : shown.value?.kind === 'dominant' &&
-          (shown.value.scale === 'whole' || item.pressure),
+      view.value === 'all' ||
+      (item.pressure && (focusId.value === null || focusId.value === item.id)),
   }))
 );
-
-/** Old-growth in the timeline's year, or the nearest year with data. */
-const oldGrowthYear = computed(() => {
-  const years = props.dominant?.oldGrowth ?? [];
-  if (!years.length) return null;
-  return (
-    years.find(item => item.year === props.markYear) ??
-    (props.markYear < years[0].year ? years[0] : years[years.length - 1])
-  );
-});
 </script>
 
 <template>
   <div v-if="dominant || charts.length" class="stats-chart">
-    <SegmentedControl
-      v-if="dominant"
-      v-model="viewModel"
-      type="single"
-      variant="outline"
-      size="sm"
-      aria-label="Chart"
-      class="stats-chart-view"
-    >
-      <SegmentedControlItem value="all">All</SegmentedControlItem>
-      <SegmentedControlItem value="pressures">
-        Pressures only
-      </SegmentedControlItem>
-    </SegmentedControl>
-
-    <!-- The row keeps its height when hidden, so the plot does not move. -->
-    <div
-      v-if="charts.length"
-      class="stats-chart-types"
-      :class="{ 'is-hidden': !buttonsShown }"
-      role="group"
-      aria-label="Pressure"
-      :aria-hidden="!buttonsShown"
-    >
-      <button
-        v-for="item in charts"
-        :key="item.id"
-        type="button"
-        class="map-control stats-chart-type"
-        :class="{ 'is-on': item.id === focusId }"
-        :aria-pressed="item.id === focusId"
-        :tabindex="buttonsShown ? undefined : -1"
-        @click="toggle(item.id)"
+    <div v-if="dominant" class="stats-chart-head">
+      <SegmentedControl
+        v-model="viewModel"
+        type="single"
+        variant="outline"
+        size="sm"
+        aria-label="Chart"
+        class="stats-chart-view"
       >
-        <span class="stats-chart-key" :style="{ background: item.colour }" />
-        {{ item.label }}
-      </button>
+        <SegmentedControlItem value="all">All</SegmentedControlItem>
+        <SegmentedControlItem value="pressures">
+          Pressures only
+        </SegmentedControlItem>
+      </SegmentedControl>
+      <Toggle
+        v-model="table"
+        variant="outline"
+        size="sm"
+        aria-label="Table"
+        title="Table"
+      >
+        <Table2 aria-hidden="true" />
+      </Toggle>
     </div>
 
-    <PlaceDominantChart
-      v-if="shown?.kind === 'dominant' && dominant"
-      :dominant="dominant"
-      :mark-year="markYear"
-      :scale="shown.scale"
-    />
-    <PlaceYearChart
-      v-else-if="shown?.kind === 'year'"
-      :chart="shown.chart"
-      :mark-year="markYear"
-    />
-
-    <ul v-if="dominant" class="stats-chart-legend" aria-label="Legend">
-      <li
-        v-for="item in legend"
-        :key="item.id"
-        :class="{ 'is-faint': !item.drawn }"
-      >
-        <span class="stats-chart-swatch" :style="{ background: item.colour }" />
-        {{ item.label }}
-      </li>
-      <li>
-        <span class="stats-chart-swatch is-carried-key" />
-        Carried from another year
-      </li>
-    </ul>
-
-    <p v-if="oldGrowthYear" class="stats-chart-old-growth">
-      Old-growth
-      <PlaceSparkline
-        :years="dominant?.oldGrowth ?? []"
-        :mark-year="oldGrowthYear.year"
-        :colour="OLD_GROWTH_COLOUR"
+    <template v-if="dominant">
+      <PlaceDominantTable
+        v-if="table"
+        :dominant="dominant"
+        :scale="scale"
+        :only="focusId"
       />
-      <strong v-if="oldGrowthYear.share !== null">
-        {{ formatShare(oldGrowthYear.share) }}%
-      </strong>
-    </p>
+      <PlaceDominantChart
+        v-else
+        :dominant="dominant"
+        :mark-year="markYear"
+        :scale="scale"
+        :only="focusId"
+      />
+
+      <ul class="stats-chart-legend" aria-label="Legend">
+        <li
+          v-for="item in legend"
+          :key="item.id"
+          :class="{ 'is-faint': !item.drawn }"
+        >
+          <button
+            v-if="filtering && item.pressure"
+            type="button"
+            class="stats-chart-chip"
+            :class="{ 'is-on': item.id === focusId }"
+            :aria-pressed="item.id === focusId"
+            @click="toggle(item.id)"
+          >
+            <span
+              class="stats-chart-swatch"
+              :style="{ background: item.colour }"
+            />
+            <LayerIcon v-if="item.icon" :name="item.icon" :size="12" />
+            {{ item.label }}
+          </button>
+          <span v-else class="stats-chart-chip">
+            <span
+              class="stats-chart-swatch"
+              :style="{ background: item.colour }"
+            />
+            <LayerIcon v-if="item.icon" :name="item.icon" :size="12" />
+            {{ item.label }}
+          </span>
+        </li>
+        <li>
+          <span class="stats-chart-chip">
+            <span class="stats-chart-swatch is-carried-key" />
+            Carried from another year
+          </span>
+        </li>
+      </ul>
+    </template>
+
+    <template v-else-if="yearChart">
+      <PlaceYearChart :chart="yearChart" :mark-year="markYear" />
+      <ul class="stats-chart-legend" aria-label="Pressure">
+        <li v-for="item in charts" :key="item.id">
+          <button
+            type="button"
+            class="stats-chart-chip"
+            :class="{ 'is-on': item.id === yearChart.id }"
+            :aria-pressed="item.id === yearChart.id"
+            @click="yearId = item.id"
+          >
+            <span
+              class="stats-chart-swatch"
+              :style="{ background: item.colour }"
+            />
+            {{ item.label }}
+          </button>
+        </li>
+      </ul>
+    </template>
   </div>
 </template>
 
@@ -196,30 +192,17 @@ const oldGrowthYear = computed(() => {
   gap: 12px;
 }
 
-.stats-chart-view {
-  align-self: flex-start;
-}
-
-.stats-chart-types {
+.stats-chart-head {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.stats-chart-types.is-hidden {
-  visibility: hidden;
-}
-
-.stats-chart-key {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .stats-chart-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -229,13 +212,41 @@ const oldGrowthYear = computed(() => {
 
 .stats-chart-legend li {
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
   transition: opacity 150ms;
 }
 
 .stats-chart-legend li.is-faint {
   opacity: 0.35;
+}
+
+/* A chip is the same size as a span and as a button, so nothing moves. */
+.stats-chart-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+button.stats-chart-chip {
+  border-color: var(--border);
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+button.stats-chart-chip:hover {
+  background: var(--muted);
+}
+
+button.stats-chart-chip.is-on {
+  background: var(--on);
+  border-color: var(--on);
 }
 
 .stats-chart-swatch {
@@ -251,20 +262,5 @@ const oldGrowthYear = computed(() => {
     var(--muted-foreground) 0 2px,
     var(--background) 2px 4px
   );
-}
-
-.stats-chart-old-growth {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-}
-
-.stats-chart-old-growth strong {
-  font-weight: 500;
-  color: var(--foreground);
 }
 </style>

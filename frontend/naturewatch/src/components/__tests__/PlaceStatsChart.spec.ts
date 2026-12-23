@@ -132,7 +132,7 @@ describe('PlaceStatsChart', () => {
       .find(button => button.text() === 'Pressures only')!
       .trigger('click');
 
-  it('opens on All: the whole place, with the pressure buttons hidden', () => {
+  it('opens on All: the whole place, with a plain legend', () => {
     const wrapper = mountChart();
     const views = wrapper.findAll('.stats-chart-view button');
     expect(views.map(button => button.text())).toEqual([
@@ -140,37 +140,60 @@ describe('PlaceStatsChart', () => {
       'Pressures only',
     ]);
     expect(wrapper.get('.dominant-max').text()).toBe('100% of place');
-    // Crops, Transport and Old-growth in 2015; Old-growth in 2016.
+    // Intact, Crops and Transport in 2015; Intact in 2016.
     expect(wrapper.findAll('.dominant-segment')).toHaveLength(4);
-    // The buttons keep their room, so the plot does not move.
-    expect(wrapper.get('.stats-chart-types').classes()).toContain('is-hidden');
-    expect(wrapper.get('.stats-chart-old-growth').text()).toContain('90.0%');
+    // Biggest first: Intact, then Crops (6) and Transport (4).
+    expect(
+      wrapper.findAll('.stats-chart-legend li').map(item => item.text())
+    ).toEqual(['Intact', 'Crops', 'Transport', 'Carried from another year']);
+    expect(wrapper.findAll('.stats-chart-legend button')).toHaveLength(0);
   });
 
-  it('shows the pressures on a fitted axis, and one on its button', async () => {
+  it('shows the pressures on a fitted axis, and one on its chip', async () => {
     const wrapper = mountChart();
     await pressuresOnly(wrapper);
-    expect(wrapper.get('.stats-chart-types').classes()).not.toContain(
-      'is-hidden'
-    );
     expect(wrapper.get('.dominant-max').text()).toBe('10% of place');
     expect(wrapper.findAll('.dominant-segment')).toHaveLength(2);
-    // 2016 has only Old-growth; 2017–2025 have no rows.
+    // 2016 has only Intact; 2017–2025 have no rows.
     expect(wrapper.findAll('.dominant-zero')).toHaveLength(10);
-    const faint = wrapper
-      .findAll('.stats-chart-legend li.is-faint')
-      .map(item => item.text());
-    expect(faint).toEqual(['Old-growth']);
+    const faint = () =>
+      wrapper
+        .findAll('.stats-chart-legend li.is-faint')
+        .map(item => item.text());
+    expect(faint()).toEqual(['Intact']);
 
-    const crops = wrapper.findAll('.stats-chart-type')[0];
-    await crops.trigger('click');
-    expect(crops.attributes('aria-pressed')).toBe('true');
+    const chips = wrapper.findAll('.stats-chart-legend button');
+    expect(chips.map(chip => chip.text())).toEqual(['Crops', 'Transport']);
+    await chips[0].trigger('click');
+    expect(chips[0].attributes('aria-pressed')).toBe('true');
+    expect(wrapper.findAll('.dominant-segment')).toHaveLength(1);
+    expect(wrapper.get('.dominant-max').text()).toBe('6% of place');
+    expect(faint()).toEqual(['Intact', 'Transport']);
+
+    // Its chip again shows the pressures together.
+    await chips[0].trigger('click');
+    expect(wrapper.findAll('.dominant-segment')).toHaveLength(2);
+  });
+
+  it('swaps the plot for a table', async () => {
+    const wrapper = mountChart();
+    await wrapper.get('button[aria-label="Table"]').trigger('click');
     expect(wrapper.find('.dominant-bars').exists()).toBe(false);
-    expect(wrapper.findAll('.stats-chart-bar')).toHaveLength(5);
-
-    // Its button again shows the pressures together.
-    await crops.trigger('click');
-    expect(wrapper.find('.dominant-bars').exists()).toBe(true);
+    const table = wrapper.get('.dominant-table');
+    expect(table.findAll('thead th').map(cell => cell.text())).toEqual([
+      'Year',
+      'Intact',
+      'Crops',
+      'Transport',
+    ]);
+    const rows = table.findAll('tbody tr');
+    expect(rows).toHaveLength(11);
+    // Newest first; 2015 is the last row, Transport carried.
+    const cells = rows[10]
+      .findAll('td')
+      .map(cell => cell.text().replace(/\s+/g, ''));
+    expect(cells[0]).toBe('9,00090.0%');
+    expect(cells[2]).toBe('4004.0%*');
   });
 
   it('says a carried segment is carried, on hover', async () => {
@@ -188,7 +211,7 @@ describe('PlaceStatsChart', () => {
   it('without dominant rows, has no All and always shows a pressure', () => {
     const wrapper = mountChart(false);
     expect(wrapper.find('.stats-chart-view').exists()).toBe(false);
-    const buttons = wrapper.findAll('.stats-chart-type');
+    const buttons = wrapper.findAll('.stats-chart-legend button');
     expect(buttons.map(button => button.text())).toEqual([
       'Crops',
       'Tree loss',

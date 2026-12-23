@@ -97,6 +97,7 @@ vi.mock('@/places/stats', async importOriginal => {
   const actual = await importOriginal<typeof import('@/places/stats')>();
   return {
     ...actual,
+    loadIntactShare: vi.fn(async () => ({ year: 2025, share: 98.4 })),
     loadPlaceStats: vi.fn(async () => ({
       status: 'ok',
       rows: [
@@ -1899,6 +1900,15 @@ describe('Place profile', () => {
     expect(wrapper.find('.place-area').exists()).toBe(false);
   });
 
+  it('shows the latest Intact share in a token by the title', async () => {
+    const wrapper = await mountProfile(kruger);
+    const token = wrapper.get('.intact-token');
+    expect(token.text()).toBe('98%Intact');
+    expect(token.attributes('aria-label')).toBe(
+      'Intact in 2025: 98% of the place'
+    );
+  });
+
   it('shows the stored stats under Landscape', async () => {
     const wrapper = await mountProfile(kruger, true);
     await openTab(wrapper, 'Landscape');
@@ -1906,7 +1916,7 @@ describe('Place profile', () => {
 
     expect(loadPlaceStats).toHaveBeenCalledWith(kruger.id);
     const panel = wrapper.get('[role="tabpanel"]').text();
-    expect(panel).toContain('Cropland, 2024');
+    expect(panel).toContain('Cropland');
     expect(panel).toContain('1,146 ha');
     expect(panel).toContain('< 0.1%');
     // Roads are one row, without their kinds.

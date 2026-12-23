@@ -9,6 +9,7 @@ import {
 } from '@lucide/vue';
 import PlaceCard from '@/components/PlaceCard.vue';
 import PlaceLinksEditor from '@/components/PlaceLinksEditor.vue';
+import PlaceIntactToken from '@/components/PlaceIntactToken.vue';
 import PlaceLandscape from '@/components/PlaceLandscape.vue';
 import PlaceEditField, {
   type CuratedValue,
@@ -475,26 +476,29 @@ function onTabKey(event: KeyboardEvent, index: number) {
       <p v-if="auth.editMode && curationStatus === 'error'" class="place-note">
         The curated values could not be read, so editing is off.
       </p>
-      <PlaceEditField
-        :editable="editing"
-        label="Display name"
-        :curated="curation?.display_name ?? null"
-        :source="place?.source.name ?? null"
-        :start="place?.source.name ?? null"
-        :save="value => saveField('display_name', value)"
-      >
-        <!-- The tree stands for this place in the decisions on Related. -->
-        <h2 class="place-title panel-heading">
-          <PlaceMark
-            v-if="editing && activeTab === 'related'"
-            end="open"
-            :name="title"
-            :size="22"
-            aria-hidden="true"
-          />
-          {{ title }}
-        </h2>
-      </PlaceEditField>
+      <div class="place-head">
+        <PlaceEditField
+          :editable="editing"
+          label="Display name"
+          :curated="curation?.display_name ?? null"
+          :source="place?.source.name ?? null"
+          :start="place?.source.name ?? null"
+          :save="value => saveField('display_name', value)"
+        >
+          <!-- The tree stands for this place in the decisions on Related. -->
+          <h2 class="place-title panel-heading">
+            <PlaceMark
+              v-if="editing && activeTab === 'related'"
+              end="open"
+              :name="title"
+              :size="22"
+              aria-hidden="true"
+            />
+            {{ title }}
+          </h2>
+        </PlaceEditField>
+        <PlaceIntactToken v-if="place" :place-id="place.id" />
+      </div>
       <ul
         v-if="
           editing &&
@@ -893,6 +897,17 @@ function onTabKey(event: KeyboardEvent, index: number) {
 .place-description p {
   margin: 0;
   white-space: pre-line;
+}
+
+.place-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.place-head > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .place-title {

@@ -13,6 +13,7 @@ import useTimelineStore from '@/store/TimelineStore';
 import { STATS_NOT_CALCULATED } from '@/places/display';
 import {
   buildPlaceStats,
+  INTACT_COLOUR,
   THEME_COLOURS,
   formatShare,
   formatStatHa,
@@ -21,6 +22,7 @@ import {
   statMethods,
   type PlaceStatRow,
   type StatSprout,
+  type StatYear,
 } from '@/places/stats';
 
 const props = defineProps<{
@@ -67,6 +69,24 @@ const hasTreeLoss = computed(() =>
 /** The map's colour for a theme with a sparkline. */
 const colourOf = (themeId: string) =>
   THEME_COLOURS[themeId] ?? 'var(--foreground)';
+
+/** The first and last years of a sparkline, shown before and after it. */
+function ends(series: StatYear[] | null) {
+  if (!series || series.length < 2) return null;
+  return { first: series[0], last: series[series.length - 1] };
+}
+
+/** Intact by year, with the timeline's year marked. The token shows its share. */
+const intact = computed(() => {
+  const years = stats.value?.dominant?.intact ?? [];
+  const line = ends(years);
+  if (!line) return null;
+  const year = Math.min(
+    Math.max(timeline.activeYear, line.first.year),
+    line.last.year
+  );
+  return { years, year, ...line };
+});
 </script>
 
 <template>
@@ -88,14 +108,27 @@ const colourOf = (themeId: string) =>
         :mark-year="timeline.activeYear"
       />
 
-      <section
-        v-for="section in stats.sections"
-        :key="section.id"
-        class="landscape-section"
-        :aria-label="section.label"
-      >
-        <p class="map-section">{{ section.label }}</p>
-        <dl class="landscape-rows">
+      <dl class="landscape-rows">
+        <div v-if="intact" class="landscape-theme">
+          <div class="landscape-row">
+            <dt>Intact</dt>
+            <span class="landscape-start" :title="String(intact.first.year)">
+              {{ formatStatHa(intact.first.km2) }}
+            </span>
+            <PlaceSparkline
+              :years="intact.years"
+              :mark-year="intact.year"
+              :colour="INTACT_COLOUR"
+            />
+            <dd>
+              <span :title="String(intact.last.year)">
+                {{ formatStatHa(intact.last.km2) }} ha
+              </span>
+              <span class="landscape-share" />
+            </dd>
+          </div>
+        </div>
+        <template v-for="section in stats.sections" :key="section.id">
           <div
             v-for="theme in section.themes"
             :key="theme.id"
@@ -103,17 +136,36 @@ const colourOf = (themeId: string) =>
           >
             <div class="landscape-row">
               <dt>{{ theme.label }}</dt>
-              <PlaceSparkline
-                v-if="theme.series && theme.series.length > 1"
-                :years="theme.series"
-                :mark-year="theme.year"
-                :colour="colourOf(theme.id)"
-                :note="theme.seriesNote"
-              />
-              <dd>
+              <template v-if="ends(theme.series)">
+                <span
+                  class="landscape-start"
+                  :title="String(ends(theme.series)?.first.year)"
+                >
+                  {{ formatStatHa(ends(theme.series)?.first.km2 ?? 0) }}
+                </span>
+                <PlaceSparkline
+                  :years="theme.series ?? []"
+                  :mark-year="theme.year"
+                  :colour="colourOf(theme.id)"
+                  :note="theme.seriesNote"
+                />
+                <dd>
+                  <span :title="String(ends(theme.series)?.last.year)">
+                    {{ formatStatHa(ends(theme.series)?.last.km2 ?? 0) }} ha
+                  </span>
+                  <span class="landscape-share">
+                    <template v-if="ends(theme.series)?.last.share != null">
+                      {{ formatShare(ends(theme.series)?.last.share ?? 0) }}%
+                    </template>
+                  </span>
+                </dd>
+              </template>
+              <dd v-else>
                 {{ formatStatHa(theme.km2) }} ha
-                <span v-if="theme.share !== null" class="landscape-share">
-                  {{ formatShare(theme.share) }}%
+                <span class="landscape-share">
+                  <template v-if="theme.share !== null">
+                    {{ formatShare(theme.share) }}%
+                  </template>
                 </span>
               </dd>
             </div>
@@ -126,8 +178,8 @@ const colourOf = (themeId: string) =>
               <dd>{{ formatStatHa(kind.km2) }} ha</dd>
             </div>
           </div>
-        </dl>
-      </section>
+        </template>
+      </dl>
 
       <Popover>
         <PopoverTrigger as-child>
@@ -154,7 +206,8 @@ const colourOf = (themeId: string) =>
             built. All is each pixel’s first pressure, in this order: built,
             mines, oil and gas sites, power sites, dams, roads, railways, power
             lines, pipelines, water works, cropland, tree loss since 2001. A
-            pixel with none of them is Old-growth, or water.
+            pixel with none of them, open water included, is Intact. A line runs
+            from 2015, or 2001 for tree loss, to the latest year.
           </p>
           <ul>
             <li v-for="credit in credits" :key="credit.title">
@@ -205,16 +258,6 @@ const colourOf = (themeId: string) =>
   color: var(--muted-foreground);
 }
 
-.landscape-section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.landscape-section > .map-section {
-  margin: 0;
-}
-
 .landscape-info {
   align-self: flex-end;
   display: grid;
@@ -249,7 +292,7 @@ const colourOf = (themeId: string) =>
 .landscape-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding: 6px 0;
   font-size: 13px;
 }
@@ -270,8 +313,15 @@ const colourOf = (themeId: string) =>
 
 .landscape-share {
   display: inline-block;
-  min-width: 52px;
+  min-width: 48px;
   color: var(--muted-foreground);
+}
+
+.landscape-start {
+  flex: none;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .landscape-kind {
@@ -285,7 +335,7 @@ const colourOf = (themeId: string) =>
 }
 
 .landscape-kind dd {
-  padding-right: 56px;
+  padding-right: 48px;
 }
 
 .landscape-kind:last-child {
