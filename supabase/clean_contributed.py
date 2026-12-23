@@ -42,6 +42,8 @@ HOLE_M2 = 1_000.0  # 0.001 km², the boundary QC small-hole threshold.
 FLAG_CHANGE = 0.01  # Show the user a unit whose area changes more than 1% ...
 FLAG_SHIFT_M = 500.0  # ... or whose edge moves more than 500 m.
 CORRIDOR_ALONG_M = 1000.0  # ... or whose filled gaps hold more than 1 km of livestock corridor.
+DETAIL_RATIO = 1.5  # Where two edges disagree, one drawn this much more densely stays, and the other gives way,
+DETAIL_MORE = 2.0  # ... if it also has at least this many more vertices per km. Two coarse edges (0.2 and 0.3) tie.
 
 # Chinko KML folders, by the prefix of the innermost folder that names a kind.
 # Kept kinds become units; left-out polygon kinds hold their space while cleaning.
@@ -334,34 +336,111 @@ def widest(pieces) -> float:
     return best
 
 
-def close_open_gaps(geoms: list, gap_m: float = GAP_M) -> list:
-    """Fill the gaps narrower than gap_m that lie between two or more units, also where the gap
-    opens to the outside, which coverage_clean leaves. A morphological closing of the union finds
-    them; a piece that touches only one unit is a notch in its own edge and stays open. Each piece
-    goes to the neighbour with the longest border along it."""
+def facing_detail(geoms: list, reach_m: float = GAP_M):
+    """How carefully each unit's edge is drawn where it faces each neighbour: vertices per km of
+    a's boundary within reach_m of b, for every pair of units within reach_m. Scored once per
+    pair, so a long border costs one cut, not one per piece."""
+    reach = [shapely.buffer(g, reach_m) for g in geoms]
+    tree = shapely.STRtree(geoms)
+    scores: dict[tuple[int, int], float] = {}
+    for a, g in enumerate(geoms):
+        for b in (int(j) for j in tree.query(reach[a], predicate="intersects")):
+            if b == a:
+                continue
+            line = shapely.intersection(g.boundary, reach[b])
+            km = line.length / 1000
+            scores[(a, b)] = len(shapely.get_coordinates(line)) / km if km > 0.01 else 0.0
+    return scores
+
+
+def coarser_of(scores: dict, a: int, b: int) -> int | None:
+    """The unit whose edge gives way between a and b, or None when neither is drawn clearly more
+    densely than the other (DETAIL_RATIO times, and DETAIL_MORE vertices per km more)."""
+    sa, sb = scores.get((a, b), 0.0), scores.get((b, a), 0.0)
+    if min(sa, sb) == 0 or abs(sa - sb) < DETAIL_MORE:
+        return None
+    if sa >= DETAIL_RATIO * sb:
+        return b
+    if sb >= DETAIL_RATIO * sa:
+        return a
+    return None
+
+
+def keep_detailed_edges(geoms: list, gap_m: float = GAP_M) -> list:
+    """Where neighbours disagree and one edge is drawn clearly more carefully (a river traced
+    vertex by vertex against a few straight lines), the border follows the careful edge. An
+    overlap goes to the careful unit; a gap goes to the coarse unit. Pieces between edges of
+    like detail are left to the longest-border rule."""
+    scores = facing_detail(geoms, gap_m)
+    clear = [(a, b) for a, b in {tuple(sorted(pair)) for pair in scores} if coarser_of(scores, a, b) is not None]
+    if not clear:
+        return list(geoms)
+    out = list(geoms)
+    for a, b in clear:
+        loser = coarser_of(scores, a, b)
+        if not out[a].intersects(out[b]):
+            continue
+        overlap = polygonal(shapely.intersection(out[a], out[b]))
+        if overlap.area >= 1.0:
+            out[loser] = polygonal(shapely.difference(out[loser], overlap))
+    taken: dict[int, list] = {}
+    where = shapely.union_all([shapely.intersection(shapely.buffer(geoms[a], gap_m), shapely.buffer(geoms[b], gap_m))
+                               for a, b in clear])
+    for piece, touching, borders in gap_pieces(out, gap_m, where):
+        a, b = sorted(touching, key=lambda i: borders[i], reverse=True)[:2]
+        loser = coarser_of(scores, a, b)
+        if loser is not None:
+            taken.setdefault(loser, []).append(piece)
+    for i, pieces in taken.items():
+        out[i] = polygonal(shapely.union_all([out[i], *pieces]))
+    return out
+
+
+def gap_pieces(geoms: list, gap_m: float, where=None):
+    """The gaps narrower than gap_m that lie between two or more units, also where the gap opens
+    to the outside, which coverage_clean leaves. A morphological closing of the union finds them;
+    a piece that touches only one unit is a notch in its own edge and is skipped. Yields each piece,
+    the units it touches, and their border lengths along it; with where, only the pieces in it."""
     union = shapely.union_all(geoms)
     closed = shapely.buffer(shapely.buffer(union, gap_m / 2, join_style="mitre", mitre_limit=10.0),
                             -gap_m / 2, join_style="mitre", mitre_limit=10.0)
     pieces = [p for p in polygons_of(shapely.difference(closed, union)) if p.area >= 1.0]
-    out = list(geoms)
-    tree = shapely.STRtree(out)
+    if where is not None:
+        shapely.prepare(where)
+        pieces = [p for p in pieces if where.intersects(p)]
+    tree = shapely.STRtree(geoms)
+    rims: dict[int, object] = {}  # each unit's edge widened by 1 m, built once
+
+    def rim(i: int):
+        if i not in rims:
+            rims[i] = shapely.buffer(geoms[i].boundary, 1.0)
+            shapely.prepare(rims[i])
+        return rims[i]
+
     for piece in pieces:
         edge = piece.boundary
         near = [int(i) for i in tree.query(piece, predicate="dwithin", distance=1.0)]
-        borders = {i: shapely.intersection(edge, shapely.buffer(out[i].boundary, 1.0)).length for i in near}
+        borders = {i: shapely.intersection(edge, rim(i)).length for i in near}
         touching = [i for i, length in borders.items() if length > 1.0]
-        if len(touching) < 2:
-            continue
+        if len(touching) >= 2:
+            yield piece, touching, borders
+
+
+def close_open_gaps(geoms: list, gap_m: float = GAP_M) -> list:
+    """Fill the gaps between neighbours (gap_pieces); each goes to the neighbour with the longest
+    border along it."""
+    out = list(geoms)
+    for piece, touching, borders in list(gap_pieces(out, gap_m)):
         winner = max(touching, key=lambda i: borders[i])
         out[winner] = polygonal(shapely.union(out[winner], piece))
     return out
 
 
 def clean_coverage(geoms: list, gap_m: float = GAP_M, snap_m: float = SNAP_M) -> list:
-    """Overlaps to the neighbour with the longest border, enclosed gaps under gap_m filled, edges
-    snapped within snap_m; then the open gaps between neighbours closed, and the coverage made
-    exact again."""
-    first = shapely.coverage_clean(geoms, gap_width=gap_m, snapping_distance=snap_m,
+    """Borders first follow the more carefully drawn edge (keep_detailed_edges). Then overlaps go
+    to the neighbour with the longest border, enclosed gaps under gap_m are filled, edges snapped
+    within snap_m; then the open gaps between neighbours closed, and the coverage made exact again."""
+    first = shapely.coverage_clean(keep_detailed_edges(geoms, gap_m), gap_width=gap_m, snapping_distance=snap_m,
                                    merge_strategy="longest_border")
     closed = close_open_gaps(list(first), gap_m)
     final = shapely.coverage_clean(closed, gap_width=gap_m, snapping_distance=-1,

@@ -69,6 +69,19 @@ class Coverage(unittest.TestCase):
         self.assertLessEqual(out[1].area, 96 * KM * KM + 1)
         self.assertGreaterEqual(out[2].area, 300 * 10 * KM - 1)
 
+    def test_the_border_follows_the_more_carefully_drawn_edge(self):
+        # A river traced every 50 m, swinging 300 m either side of a coarse straight edge: the
+        # river unit keeps its shape, the coarse unit takes the gaps and gives up the overlaps.
+        import math
+        river = [(20 * KM + 300 * math.sin(y / KM), y) for y in range(0, int(10 * KM) + 1, 50)]
+        careful = Polygon(river + [(25 * KM, 10 * KM), (25 * KM, 0)])
+        coarse = box(0, 0, 20 * KM, 10 * KM)
+        out = cc.clean_coverage([coarse, careful])
+        self.assertAlmostEqual(out[1].area, careful.area, delta=0.001 * careful.area)
+        self.assertAlmostEqual(out[0].area, box(0, 0, 25 * KM, 10 * KM).area - careful.area,
+                               delta=0.001 * careful.area)
+        self.assertLess(out[0].intersection(out[1]).area, 1.0)
+
     def test_a_narrow_part_of_one_unit_is_not_collapsed(self):
         # A 300 m wide arm of one unit beside its neighbour stays with it.
         arm = shapely.union_all([box(0, 0, 10 * KM, 10 * KM), box(10 * KM, 0, 10 * KM + 300, 30 * KM)])
