@@ -1101,6 +1101,8 @@ describe('moves beside the open panels', () => {
       photoSuggestions: false,
       boundaryReview: null,
       overlapReview: null,
+      intactMin: null,
+      intactMax: null,
     });
     expect(map.cameraForBounds).toHaveBeenLastCalledWith(
       [

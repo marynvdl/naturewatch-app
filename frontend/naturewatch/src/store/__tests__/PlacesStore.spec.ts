@@ -38,6 +38,8 @@ describe('Places store, Ecoregion filter', () => {
       sizeMax: null,
       cropMin: CROPLAND_FULL[0],
       cropMax: CROPLAND_FULL[1],
+      intactMin: null,
+      intactMax: null,
       ecoregionIds: ['e1', 'e2'],
       countries: [],
       designations: [],

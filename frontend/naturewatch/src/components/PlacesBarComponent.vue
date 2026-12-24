@@ -134,6 +134,7 @@ const storedCount = ref(0);
 const statsKey = ref<string | null>(null);
 const sizeFull = ref<FigureRange>([1, 1]);
 const sizeBins = ref<number[]>([]);
+const intactBins = ref<number[]>([]);
 const query = ref('');
 const resultsList = ref<HTMLElement | null>(null);
 const moreSentinel = ref<HTMLElement | null>(null);
@@ -169,6 +170,8 @@ const allSortOptions: { id: PlaceSort; label: string }[] = [
   { id: 'size-asc', label: 'Size, smallest first' },
   { id: 'cropland-desc', label: 'Cropland %, highest first' },
   { id: 'cropland-asc', label: 'Cropland %, lowest first' },
+  { id: 'intact-desc', label: 'Intact %, highest first' },
+  { id: 'intact-asc', label: 'Intact %, lowest first' },
 ];
 /** Recognition and ecoregion lists sort by name and size only. */
 const sortOptions = computed(() =>
@@ -250,6 +253,8 @@ function listQuery(offset = 0): PlaceWindowQuery {
     sizeMax: placesStore.sizeKept[1],
     cropMin: CROPLAND_FULL[0],
     cropMax: CROPLAND_FULL[1],
+    intactMin: placesStore.intactKept[0],
+    intactMax: placesStore.intactKept[1],
     extent: listExtent.value,
     offset,
     placeTypes: queryTypes.value,
@@ -408,6 +413,7 @@ async function ensureStats() {
   storedCount.value = result.stats.placeCount;
   sizeFull.value = result.stats.sizeFull;
   sizeBins.value = result.stats.sizeBins;
+  intactBins.value = result.stats.intactBins;
 }
 
 /** Load the names that match the current list query. */
@@ -562,6 +568,8 @@ watch(
       placesStore.overlapReview,
       placesStore.countryCodes.join(','),
       JSON.stringify(placesStore.designationNames),
+      placesStore.intactKept[0],
+      placesStore.intactKept[1],
     ] as const,
   (next, previous) => {
     if (!showList.value && !searchingAll.value) return;
@@ -1040,6 +1048,7 @@ watch(
           v-model:open="filterOpen"
           :size-full="sizeFull"
           :size-bins="sizeBins"
+          :intact-bins="intactBins"
           :search="needle"
           :search-prefix="searchingAll"
           :extent="listExtent"
@@ -1118,6 +1127,7 @@ watch(
                 :name="place.name"
                 :iso3="place.iso3"
                 :area-km2="place.area_km2"
+                :intact-percent="place.intact_percent"
                 :designation="place.designation"
                 :place-type-id="
                   place.place_type_id ?? listedTypes[0] ?? PLACE_TYPE

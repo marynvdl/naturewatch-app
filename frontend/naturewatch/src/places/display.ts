@@ -151,19 +151,27 @@ export function placesMatching<T extends { name: string }>(
 
 /** How the places list is ordered. */
 export type PlaceSort =
-  'name' | 'size-desc' | 'size-asc' | 'cropland-desc' | 'cropland-asc';
+  | 'name'
+  | 'size-desc'
+  | 'size-asc'
+  | 'cropland-desc'
+  | 'cropland-asc'
+  | 'intact-desc'
+  | 'intact-asc';
 
 /** The list fields that sorting and filtering read. */
 export interface PlaceFigures {
   name: string;
   area_km2: number | null;
   cropland_percent: number | null;
+  /** Intact percent in the latest year of the dominant pressure. */
+  intact_percent?: number | null;
 }
 
 /**
  * Order places. A place without the sorted figure goes last.
  * @param places - Places to order.
- * @param sort - Name, size, or cropland percent, and the direction.
+ * @param sort - Name, size, cropland or Intact percent, and the direction.
  * @returns A new array.
  */
 export function sortPlaces<T extends PlaceFigures>(
@@ -172,11 +180,15 @@ export function sortPlaces<T extends PlaceFigures>(
 ): T[] {
   const byName = (a: T, b: T) => a.name.localeCompare(b.name, 'en');
   if (sort === 'name') return [...places].sort(byName);
-  const field = sort.startsWith('size') ? 'area_km2' : 'cropland_percent';
+  const field = sort.startsWith('size')
+    ? 'area_km2'
+    : sort.startsWith('intact')
+      ? 'intact_percent'
+      : 'cropland_percent';
   const sign = sort.endsWith('desc') ? -1 : 1;
   return [...places].sort((a, b) => {
-    const left = a[field];
-    const right = b[field];
+    const left = a[field] ?? null;
+    const right = b[field] ?? null;
     if (left === null && right === null) return byName(a, b);
     if (left === null) return 1;
     if (right === null) return -1;
@@ -221,6 +233,9 @@ export function filterPlaces<T extends PlaceFigures>(
 
 /** The whole cropland range, in percent. */
 export const CROPLAND_FULL: FigureRange = [0, 100];
+
+/** The whole Intact range, in percent. */
+export const INTACT_FULL: FigureRange = [0, 100];
 
 /** Steps on the size slider. The slider is logarithmic. */
 export const SIZE_STEPS = 100;

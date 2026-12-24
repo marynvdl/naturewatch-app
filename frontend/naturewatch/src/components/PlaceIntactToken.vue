@@ -2,23 +2,37 @@
 import { computed, ref, watch } from 'vue';
 import { INTACT_COLOUR, loadIntactShare } from '@/places/stats';
 
-const props = defineProps<{ placeId: string }>();
+const props = defineProps<{
+  /** Read the place's latest share. The profile passes this. */
+  placeId?: string;
+  /** A share already read, in percent, as a list card passes it. */
+  share?: number | null;
+  /** The card's size: a smaller ring with no label under it. */
+  small?: boolean;
+}>();
 
-const intact = ref<{ year: number; share: number } | null>(null);
+const read = ref<{ year: number; share: number } | null>(null);
 
 /** Read the place's latest Intact share. A later place's read wins. */
-async function load(id: string) {
-  intact.value = null;
+async function load(id: string | undefined) {
+  read.value = null;
+  if (!id) return;
   const result = await loadIntactShare(id);
-  if (id === props.placeId) intact.value = result;
+  if (id === props.placeId) read.value = result;
 }
 
 watch(() => props.placeId, load, { immediate: true });
 
-const SIZE = 52;
-const STROKE = 5;
-const RADIUS = (SIZE - STROKE) / 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+/** The share to draw, with its year when it was read here. */
+const intact = computed<{ year: number | null; share: number } | null>(() => {
+  if (props.placeId) return read.value;
+  return props.share == null ? null : { year: null, share: props.share };
+});
+
+const SIZE = computed(() => (props.small ? 40 : 52));
+const STROKE = computed(() => (props.small ? 4 : 5));
+const RADIUS = computed(() => (SIZE.value - STROKE.value) / 2);
+const CIRCUMFERENCE = computed(() => 2 * Math.PI * RADIUS.value);
 
 /** Whole percent, with one decimal place below 10 or just short of 100. */
 const label = computed(() => {
@@ -28,7 +42,13 @@ const label = computed(() => {
   return String(Math.round(share));
 });
 const dash = computed(
-  () => `${((intact.value?.share ?? 0) / 100) * CIRCUMFERENCE} ${CIRCUMFERENCE}`
+  () =>
+    `${((intact.value?.share ?? 0) / 100) * CIRCUMFERENCE.value} ${CIRCUMFERENCE.value}`
+);
+
+/** "Intact in 2025", or "Intact" when the year is not known here. */
+const lead = computed(() =>
+  intact.value?.year ? `Intact in ${intact.value.year}` : 'Intact'
 );
 </script>
 
@@ -36,9 +56,10 @@ const dash = computed(
   <div
     v-if="intact"
     class="intact-token"
+    :class="{ 'is-small': small }"
     role="img"
-    :aria-label="`Intact in ${intact.year}: ${label}% of the place`"
-    :title="`Intact in ${intact.year}: ${label}% of the place, with no pressure mapped`"
+    :aria-label="`${lead}: ${label}% of the place`"
+    :title="`${lead}: ${label}% of the place, with no pressure mapped`"
   >
     <svg
       :width="SIZE"
@@ -67,7 +88,8 @@ const dash = computed(
       />
     </svg>
     <span class="intact-token-value" aria-hidden="true">{{ label }}%</span>
-    <span class="intact-token-label" aria-hidden="true">Intact</span>
+    <!-- The ring is one image, so its texts are not read on their own. -->
+    <span v-if="!small" class="intact-token-label">Intact</span>
   </div>
 </template>
 
@@ -90,6 +112,11 @@ const dash = computed(
   font-variant-numeric: tabular-nums;
   color: var(--foreground);
   transform: translate(-50%, -50%);
+}
+
+.is-small .intact-token-value {
+  top: 20px;
+  font-size: 11px;
 }
 
 .intact-token-label {

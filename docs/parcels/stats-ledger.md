@@ -38,6 +38,7 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 - Applying the mines corrections to the mines tiles. The tallies apply them; the map does not yet.
 - Temporal built and roads. Built (2023) and the Overture layers (October 2026) are snapshots, so the dominant pressure carries them into every year from 2015 (task 07).
 - Mines and dams footprints with years. The ledger's mines and dams columns are one snapshot. Their sparklines on the profile use the dominant-pressure classes, which count from each feature's year but only where it is the first pressure (task 08). A mines column from sprout v1's `since` and a dams column from sprout v4's `since` would give their full footprint each year.
+- A weighted pressure score: the sum of a weight per dominant-pressure class times its share, with the weights in a small table, as a first proxy for intactness until the weighted, smoothed pressure of [Pressure and Cores](pressure-and-cores.md) replaces it. Task 10 filters by the Intact share alone, so nothing reads a score yet. Other class shares on the list wait for the same need.
 - A reservoir filling over the years, such as Julius Nyerere. Global Surface Water's first flooded year per pixel (sampled in Dam Years task 01, `dams/gsw.py`) would give one dam record that grows year by year on the map, and a dams sprout v5 that counts each reservoir pixel from that year rather than the dam's year.
 
 ## Tasks
@@ -63,7 +64,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
 - [x] [Task 09 — Design of the stats](../archive/tasks/task-09-stats-design.md) — naturewatch-app
   - *Goal:* A careful design of how the profile shows the ledger and dominant-pressure stats, with the user, then the change and a browser check.
 - [ ] [Task 10 — Filter places by pressure](../tasks/task-10-pressure-filter.md) — both repos
-  - *Goal:* One materialized row a place with its dominant-pressure class shares for the latest year, refreshed by the load, and a filter on the places list, such as Intact at least 80%. The cards on the list show the place's Intact ring, as the profile does (task 08). A weighted score, the sum of a weight per class times its share, with the weights in a small table. It is a first proxy for intactness until the weighted, smoothed pressure of [Pressure and Cores](pressure-and-cores.md) replaces it.
+  - *Goal:* One materialized row a place with its Intact share in the latest year, refreshed by the dominant-pressure load, and an Intact range and sorts on the places list for every type, such as Intact at least 80%. The cards on the list show the place's Intact ring, as the profile does (task 08).
 
 ## Done when
 

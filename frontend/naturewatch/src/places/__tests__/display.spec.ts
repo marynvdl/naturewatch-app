@@ -75,6 +75,30 @@ describe('place figures', () => {
     ]);
   });
 
+  it('sorts by Intact percent, with places not counted last', () => {
+    const list = [
+      { name: 'Addo', area_km2: 1, cropland_percent: null, intact_percent: 80 },
+      { name: 'Bontebok', area_km2: 1, cropland_percent: null },
+      {
+        name: 'Camdeboo',
+        area_km2: 1,
+        cropland_percent: null,
+        intact_percent: 95,
+      },
+    ];
+    const names = (sorted: typeof list) => sorted.map(place => place.name);
+    expect(names(sortPlaces(list, 'intact-desc'))).toEqual([
+      'Camdeboo',
+      'Addo',
+      'Bontebok',
+    ]);
+    expect(names(sortPlaces(list, 'intact-asc'))).toEqual([
+      'Addo',
+      'Camdeboo',
+      'Bontebok',
+    ]);
+  });
+
   it('keeps places inside both ranges, and a missing figure only at the full range', () => {
     const list = [
       { name: 'Small', area_km2: 12, cropland_percent: 40 },

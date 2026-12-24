@@ -825,6 +825,8 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
       photoSuggestions: placesStore.photoSuggestions,
       boundaryReview: placesStore.boundaryReview,
       overlapReview: placesStore.overlapReview,
+      intactMin: placesStore.intactKept[0],
+      intactMax: placesStore.intactKept[1],
     });
     if (run !== fitRun || result.status !== 'ok') return;
     await panelsSettled(mapInstance);

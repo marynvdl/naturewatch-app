@@ -343,4 +343,87 @@ describe('the country and designation filters', () => {
     expect(last[1]).not.toHaveProperty('p_iso3');
     expect(last[1]).not.toHaveProperty('p_designations');
   });
+
+  it('passes only the Intact ends that are set', async () => {
+    rpc.mockImplementation(async () => ({ data: [], error: null }));
+    const { loadKeptPlaceIds } = await import('../api');
+    const query = {
+      placeTypes: ['conservation_area'],
+      sizeMin: null,
+      sizeMax: null,
+      cropMin: 0,
+      cropMax: 100,
+      ecoregionIds: [],
+    };
+    await loadKeptPlaceIds({ ...query, intactMin: 80, intactMax: null });
+    let last = rpc.mock.lastCall as unknown as [string, object];
+    expect(last[1]).toHaveProperty('p_intact_min', 80);
+    expect(last[1]).not.toHaveProperty('p_intact_max');
+    await loadKeptPlaceIds(query);
+    last = rpc.mock.lastCall as unknown as [string, object];
+    expect(last[1]).not.toHaveProperty('p_intact_min');
+    expect(last[1]).not.toHaveProperty('p_intact_max');
+  });
+
+  it('reads the Intact percent and histogram of the list', async () => {
+    const { loadPilotPlaceWindow, loadPilotPlaceFilterStats } =
+      await import('../api');
+    rpc.mockImplementation(async (name: string) =>
+      name === 'place_window'
+        ? {
+            data: [
+              {
+                id: 'a',
+                name: 'A',
+                area_km2: 1,
+                cropland_percent: null,
+                intact_percent: 97.5,
+                total_count: 2,
+              },
+              {
+                id: 'b',
+                name: 'B',
+                area_km2: 1,
+                cropland_percent: null,
+                intact_percent: null,
+                total_count: 2,
+              },
+            ],
+            error: null,
+          }
+        : {
+            data: [
+              {
+                place_count: 2,
+                size_min: 1,
+                size_max: 1,
+                size_bins: [],
+                cropland_bins: [],
+                intact_bins: [1, 2],
+              },
+            ],
+            error: null,
+          }
+    );
+    const window = await loadPilotPlaceWindow({
+      search: '',
+      searchPrefix: false,
+      sort: 'intact-desc',
+      sizeMin: null,
+      sizeMax: null,
+      cropMin: 0,
+      cropMax: 100,
+      intactMin: 90,
+      extent: null,
+    });
+    expect(rpc).toHaveBeenLastCalledWith(
+      'place_window',
+      expect.objectContaining({ p_sort: 'intact-desc', p_intact_min: 90 })
+    );
+    expect(
+      window.status === 'ok' && window.places.map(p => p.intact_percent)
+    ).toEqual([97.5, null]);
+    const stats = await loadPilotPlaceFilterStats();
+    expect(stats.status === 'ok' && stats.stats.intactBins).toEqual([1, 2]);
+  });
 });

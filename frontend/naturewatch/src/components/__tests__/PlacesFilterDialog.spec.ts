@@ -76,7 +76,11 @@ let wrapper: VueWrapper | null = null;
  * Mount the dialog closed, then open it as the list does.
  * @returns The mounted dialog.
  */
-async function mountDialog(placeTypes?: string[], countTypes?: string[]) {
+async function mountDialog(
+  placeTypes?: string[],
+  countTypes?: string[],
+  intactBins?: number[]
+) {
   const mounted = mount(PlacesFilterDialog, {
     props: {
       placeTypes,
@@ -84,6 +88,7 @@ async function mountDialog(placeTypes?: string[], countTypes?: string[]) {
       open: false,
       sizeFull,
       sizeBins: emptyBins,
+      intactBins,
       search: '',
       searchPrefix: false,
       extent: null,
@@ -244,8 +249,8 @@ describe('Places filter dialog', () => {
 
     expect(body().text()).toContain('Filters');
     expect(button('Show 2 places').exists()).toBe(true);
-    // The size range only: cropland is not a filter
-    expect(body().findAll('.filter-chart')).toHaveLength(1);
+    // Size and Intact: cropland is not a filter
+    expect(body().findAll('.filter-chart')).toHaveLength(2);
     expect(body().text()).not.toContain('Cropland');
 
     await body().get('input[aria-label="Minimum size, km²"]').setValue('2000');
@@ -261,6 +266,37 @@ describe('Places filter dialog', () => {
     expect(store.sizeKept).toEqual([2000, null]);
     expect(store.filtering).toBe(true);
     expect(dialog.props('open')).toBe(false);
+  });
+
+  it('keeps a typed Intact range, and draws its histogram', async () => {
+    const store = usePlacesStore();
+    await mountDialog(undefined, undefined, [...new Array(39).fill(0), 3]);
+    const box = (label: string) =>
+      body().get<HTMLInputElement>(`input[aria-label="${label}"]`);
+
+    const bars = body().findAll('.filter-chart')[1].findAll('.filter-bar');
+    expect(bars).toHaveLength(40);
+    expect(bars[39].attributes('style')).toContain('height: 100%');
+    expect(box('Minimum share Intact, %').element.value).toBe('0');
+
+    await box('Minimum share Intact, %').setValue('80');
+    await flushPromises();
+    expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
+      expect.objectContaining({ intactMin: 80, intactMax: null })
+    );
+    expect(bars[0].classes()).not.toContain('is-kept');
+    expect(bars[39].classes()).toContain('is-kept');
+
+    await box('Maximum share Intact, %').setValue('120');
+    await flushPromises();
+    expect(box('Maximum share Intact, %').element.value).toBe('100');
+
+    await body()
+      .findAll('button')
+      .find(item => item.text().startsWith('Show'))!
+      .trigger('click');
+    expect(store.intactKept).toEqual([80, null]);
+    expect(store.filtering).toBe(true);
   });
 
   it('filters on exactly the size typed', async () => {

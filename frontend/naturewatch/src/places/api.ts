@@ -54,6 +54,11 @@ export interface PlaceSummary {
   area_km2: number | null;
   /** Stored cropland percent, or null when none is stored. */
   cropland_percent: number | null;
+  /**
+   * Intact percent in the latest year of the dominant pressure, or null when
+   * the place was not counted. Left out by the search over every type.
+   */
+  intact_percent?: number | null;
   /** `place_types.id`, for the type on a card of a mixed list. */
   place_type_id?: string;
 }
@@ -112,6 +117,9 @@ export interface PlaceWindowQuery {
   sizeMax: number | null;
   cropMin: number;
   cropMax: number;
+  /** Intact percent kept. Null or left out leaves an end open. */
+  intactMin?: number | null;
+  intactMax?: number | null;
   extent: LngLatBounds | null;
   /** Skip this many matching rows. Used to load the next 50. */
   offset?: number;
@@ -155,6 +163,8 @@ export interface PlaceFilterStats {
   sizeFull: FigureRange;
   sizeBins: number[];
   croplandBins: number[];
+  /** Intact percent, 40 bins from 0 to 100. */
+  intactBins: number[];
 }
 
 /** Result of loading the filter charts. */
@@ -239,6 +249,23 @@ function matchedArgs(query: Omit<PlaceWindowQuery, 'sort' | 'offset'>) {
     ...photoArgs(query.photoSuggestions),
     ...reviewArgs(query.boundaryReview),
     ...overlapArgs(query.overlapReview),
+    ...intactArgs(query.intactMin, query.intactMax),
+  };
+}
+
+/**
+ * The Intact arguments, only for an end that is set.
+ * @param min - Lowest Intact percent kept, or null.
+ * @param max - Highest Intact percent kept, or null.
+ * @returns `p_intact_min` and `p_intact_max`, or nothing.
+ */
+function intactArgs(
+  min: number | null | undefined,
+  max: number | null | undefined
+) {
+  return {
+    ...(min != null ? { p_intact_min: min } : {}),
+    ...(max != null ? { p_intact_max: max } : {}),
   };
 }
 
@@ -348,6 +375,7 @@ export async function loadPilotPlaceWindow(
       iso3: row.iso3,
       area_km2: row.area_km2,
       cropland_percent: row.cropland_percent,
+      intact_percent: row.intact_percent ?? null,
     })),
   };
 }
@@ -515,6 +543,9 @@ export interface KeptIdsQuery {
   sizeMax: number | null;
   cropMin: number;
   cropMax: number;
+  /** Intact percent kept. Null or left out leaves an end open. */
+  intactMin?: number | null;
+  intactMax?: number | null;
   ecoregionIds: string[];
   /** Keep only places in one of these countries, by code. */
   countries?: string[];
@@ -529,8 +560,8 @@ export interface KeptIdsQuery {
 }
 
 /**
- * Ids of the places of the given types that the size, cropland, ecoregion,
- * and photo filter keeps. Search and the map view do not apply.
+ * Ids of the places of the given types that the size, cropland, Intact,
+ * ecoregion, and photo filter keeps. Search and the map view do not apply.
  * @param query - Place types and filters.
  * @returns The ids, or why they could not be read.
  */
@@ -551,6 +582,7 @@ export async function loadKeptPlaceIds(
     ...photoArgs(query.photoSuggestions),
     ...reviewArgs(query.boundaryReview),
     ...overlapArgs(query.overlapReview),
+    ...intactArgs(query.intactMin, query.intactMax),
   });
   if (error || !Array.isArray(data)) return { status: 'error' };
   return { status: 'ok', ids: data.map(String) };
@@ -653,6 +685,7 @@ export async function loadPilotPlaceFilterStats(
     size_max: number | null;
     size_bins: number[];
     cropland_bins: number[];
+    intact_bins?: number[];
   };
   const sizeMin = row.size_min;
   const sizeMax = row.size_max;
@@ -664,6 +697,7 @@ export async function loadPilotPlaceFilterStats(
         sizeMin != null && sizeMax != null ? [sizeMin, sizeMax] : [1, 1],
       sizeBins: row.size_bins ?? [],
       croplandBins: row.cropland_bins ?? [],
+      intactBins: row.intact_bins ?? [],
     },
   };
 }
@@ -1303,6 +1337,8 @@ export async function loadPlaceBounds(id: string): Promise<PlaceBoundsResult> {
  * @param query.photoSuggestions - Keep only places with suggested photographs.
  * @param query.boundaryReview - Keep only places whose boundary is in this review view.
  * @param query.overlapReview - Keep only places with a proposed link of this kind.
+ * @param query.intactMin - Lowest Intact percent kept, or null.
+ * @param query.intactMax - Highest Intact percent kept, or null.
  * @returns The extent, `missing` when no place is kept, or why it could not be read.
  */
 export async function loadPlaceExtent(query: {
@@ -1315,6 +1351,8 @@ export async function loadPlaceExtent(query: {
   photoSuggestions?: boolean;
   boundaryReview?: BoundaryReviewView | null;
   overlapReview?: OverlapReviewView | null;
+  intactMin?: number | null;
+  intactMax?: number | null;
 }): Promise<PlaceBoundsResult> {
   const supabase = placesClient();
   if (!supabase) return { status: 'unconfigured' };
@@ -1328,6 +1366,7 @@ export async function loadPlaceExtent(query: {
     ...photoArgs(query.photoSuggestions),
     ...reviewArgs(query.boundaryReview),
     ...overlapArgs(query.overlapReview),
+    ...intactArgs(query.intactMin, query.intactMax),
   });
   if (error || !data) return { status: 'error' };
   const row = (

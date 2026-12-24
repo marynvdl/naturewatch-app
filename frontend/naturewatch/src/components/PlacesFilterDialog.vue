@@ -24,6 +24,7 @@ import { Switch } from '@/components/ui/switch';
 import { loadPilotPlaceWindowCount, type EcoregionName } from '@/places/api';
 import {
   ECOREGION_TYPE,
+  INTACT_FULL,
   PLACE_TYPE,
   SIZE_STEPS,
   formatSizeInput,
@@ -45,6 +46,8 @@ const props = withDefaults(
     sizeFull: FigureRange;
     /** Stored size histogram, 40 bins on a log scale. */
     sizeBins: number[];
+    /** Stored Intact histogram, 40 bins from 0 to 100%. */
+    intactBins?: number[];
     /** Text typed in the list. */
     search: string;
     /** True when the list matches a name prefix. */
@@ -61,7 +64,7 @@ const props = withDefaults(
      */
     countTypes?: string[];
   }>(),
-  { placeTypes: undefined, countTypes: undefined }
+  { intactBins: () => [], placeTypes: undefined, countTypes: undefined }
 );
 
 const open = defineModel<boolean>('open', { required: true });
@@ -71,6 +74,8 @@ const auth = useAuthStore();
 const BINS = 40;
 
 const sizeBounds = ref<SizeBounds>([null, null]);
+/** The draft Intact range, in percent. Null leaves an end open. */
+const intactBounds = ref<SizeBounds>([null, null]);
 const ecoregionsKept = ref<EcoregionName[]>([]);
 const countriesKept = ref<string[]>([]);
 const designationsKept = ref<string[]>([]);
@@ -132,6 +137,7 @@ const showDesignations = computed(
 watch(open, isOpen => {
   if (!isOpen) return;
   sizeBounds.value = [...placesStore.sizeKept];
+  intactBounds.value = [...placesStore.intactKept];
   ecoregionsKept.value = [...placesStore.ecoregionsKept];
   countriesKept.value = [...placesStore.countriesKept];
   designationsKept.value = [...placesStore.designationsKept];
@@ -143,7 +149,7 @@ watch(open, isOpen => {
 
 const description = computed(
   () =>
-    `Keep the places within a size range${
+    `Keep the places within a size range and share Intact${
       showPlaceFields.value
         ? ', and in the chosen countries and ecoregions'
         : ''
@@ -219,6 +225,57 @@ async function typeSize(end: 0 | 1, event: Event) {
   input.value = formatSizeInput(sizeKept.value[end]);
 }
 
+const intactKept = computed<FigureRange>(() => [
+  intactBounds.value[0] ?? INTACT_FULL[0],
+  intactBounds.value[1] ?? INTACT_FULL[1],
+]);
+
+/**
+ * Follow the Intact slider, in whole percent. An end at 0 or 100 is open.
+ * @param values - Both thumbs, 0 to 100.
+ */
+function slideIntact(values: number[] | undefined) {
+  if (!values) return;
+  intactBounds.value = [
+    values[0] <= INTACT_FULL[0] ? null : values[0],
+    values[1] >= INTACT_FULL[1] ? null : values[1],
+  ];
+}
+
+/**
+ * Take a typed Intact percent. Text that is not a number puts the last value
+ * back. A value at or past 0 or 100 leaves that end open.
+ * @param end - 0 for the minimum, 1 for the maximum.
+ * @param event - The change or Enter on the box.
+ */
+async function typeIntact(end: 0 | 1, event: Event) {
+  const input = event.target as HTMLInputElement;
+  const typed = parseFigure(input.value);
+  if (typed !== null) {
+    const value = Math.round(typed * 10) / 10;
+    const bounds: SizeBounds = [...intactBounds.value];
+    if (end === 0) {
+      bounds[0] =
+        value <= INTACT_FULL[0] ? null : Math.min(value, intactKept.value[1]);
+    } else {
+      bounds[1] =
+        value >= INTACT_FULL[1] ? null : Math.max(value, intactKept.value[0]);
+    }
+    intactBounds.value = bounds;
+  }
+  await nextTick();
+  input.value = formatPercentInput(intactKept.value[end]);
+}
+
+/**
+ * A percent for an end box: whole, or with one decimal when it has one.
+ * @param value - The percent.
+ * @returns The text for the box.
+ */
+function formatPercentInput(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
 const showText = computed(
   () => `Show ${keptCount.value} ${keptCount.value === 1 ? 'place' : 'places'}`
 );
@@ -242,6 +299,13 @@ function bars(counts: number[], kept: FigureRange) {
   });
 }
 
+const intactBars = computed(() =>
+  bars(props.intactBins, [
+    intactKept.value[0] / INTACT_FULL[1],
+    intactKept.value[1] / INTACT_FULL[1],
+  ])
+);
+
 const sizeBars = computed(() =>
   bars(props.sizeBins, [
     sizeFraction(sizeKept.value[0], props.sizeFull),
@@ -255,6 +319,8 @@ watch(
       open.value,
       sizeKept.value[0],
       sizeKept.value[1],
+      intactBounds.value[0],
+      intactBounds.value[1],
       props.search,
       props.searchPrefix,
       props.extent,
@@ -276,6 +342,8 @@ watch(
       sizeMax: sizeBounds.value[1],
       cropMin: 0,
       cropMax: 100,
+      intactMin: intactBounds.value[0],
+      intactMax: intactBounds.value[1],
       extent: props.extent,
       placeTypes: props.countTypes ?? props.placeTypes,
       ecoregionIds: draftEcoregionIds.value,
@@ -293,6 +361,7 @@ watch(
 /** Return the draft to every place. The panel stays open. */
 function clearAll() {
   sizeBounds.value = [null, null];
+  intactBounds.value = [null, null];
   ecoregionsKept.value = [];
   countriesKept.value = [];
   designationsKept.value = [];
@@ -308,6 +377,7 @@ function clearAll() {
 function apply() {
   placesStore.applyFilter({
     size: sizeBounds.value,
+    intact: intactBounds.value,
     // A field that does not show keeps what was chosen.
     countries: showPlaceFields.value ? countriesKept.value : undefined,
     designations: showDesignations.value ? designationsKept.value : undefined,
@@ -390,6 +460,57 @@ function apply() {
                     @keydown.enter.prevent="typeSize(end, $event)"
                   />
                   <span class="filter-end-unit">km²</span>
+                </label>
+              </div>
+            </div>
+          </section>
+          <section class="filter-section" aria-labelledby="filter-intact-title">
+            <h3 id="filter-intact-title" class="filter-name">Intact</h3>
+            <p class="filter-hint">
+              Share of the place with no pressure mapped, in the latest year.
+            </p>
+            <div class="filter-chart" aria-hidden="true">
+              <span
+                v-for="(bar, index) in intactBars"
+                :key="index"
+                class="filter-bar"
+                :class="{ 'is-kept': bar.kept }"
+                :style="{ height: `${bar.height}%` }"
+              />
+            </div>
+            <Slider
+              :model-value="intactKept"
+              class="filter-slider"
+              :min="INTACT_FULL[0]"
+              :max="INTACT_FULL[1]"
+              :step="1"
+              :min-steps-between-thumbs="1"
+              aria-labelledby="filter-intact-title"
+              @update:model-value="slideIntact"
+            />
+            <div class="filter-ends">
+              <div
+                v-for="end in [0, 1] as const"
+                :key="end"
+                class="filter-end"
+                :class="{ 'is-max': end === 1 }"
+              >
+                <span class="filter-end-label">
+                  {{ end ? 'Maximum' : 'Minimum' }}
+                </span>
+                <label class="filter-end-value" :for="`filter-intact-${end}`">
+                  <input
+                    :id="`filter-intact-${end}`"
+                    class="filter-end-input"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    :aria-label="`${end ? 'Maximum' : 'Minimum'} share Intact, %`"
+                    :value="formatPercentInput(intactKept[end])"
+                    @change="typeIntact(end, $event)"
+                    @keydown.enter.prevent="typeIntact(end, $event)"
+                  />
+                  <span class="filter-end-unit">%</span>
                 </label>
               </div>
             </div>
