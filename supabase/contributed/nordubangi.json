@@ -1,0 +1,137 @@
+{
+  "set": "nordubangi",
+  "checks": {
+    "units": 6,
+    "space_holders": 0,
+    "corridors": 0,
+    "all_valid": true,
+    "no_overlaps": true,
+    "near_miss_km": 4.1,
+    "km2_before": 15378.5,
+    "km2_after": 15381.0,
+    "change_pct": 0.016
+  },
+  "units": [
+    {
+      "record_id": "nordubangi.geojson#0",
+      "source_name": "Parc National Likame-Liango-Loba",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Likame-Liango-Loba",
+      "designation": "National Park",
+      "designation_fr": "Parc national",
+      "iucn_category": "II",
+      "iso3": [
+        "COD"
+      ],
+      "legal_status": "Proposed",
+      "status_year": null,
+      "source_km2": 3123.341,
+      "km2": 3123.777,
+      "shift_m": 103.7
+    },
+    {
+      "record_id": "nordubangi.geojson#1",
+      "source_name": "Réserve de Faune Lkame-Liango-Loba",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Likame-Liango-Loba",
+      "designation": "Faunal Reserve",
+      "designation_fr": "Réserve de faune",
+      "iucn_category": "IV",
+      "iso3": [
+        "COD"
+      ],
+      "legal_status": "Designated",
+      "status_year": 2008,
+      "source_km2": 3109.634,
+      "km2": 3111.512,
+      "shift_m": 315.1
+    },
+    {
+      "record_id": "nordubangi.geojson#2",
+      "source_name": "Domaine de Chasse Lkame-Liango-Loba",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Likame-Liango-Loba",
+      "designation": "Hunting Domain",
+      "designation_fr": "Domaine de chasse",
+      "iucn_category": "VI",
+      "iso3": [
+        "COD"
+      ],
+      "legal_status": "Designated",
+      "status_year": 2008,
+      "source_km2": 2985.864,
+      "km2": 2987.528,
+      "shift_m": 463.2
+    },
+    {
+      "record_id": "nordubangi.geojson#3",
+      "source_name": "Parc National Kambe-Eredika",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Kambe-Eredika",
+      "designation": "National Park",
+      "designation_fr": "Parc national",
+      "iucn_category": "II",
+      "iso3": [
+        "COD"
+      ],
+      "legal_status": "Proposed",
+      "status_year": null,
+      "source_km2": 2141.659,
+      "km2": 2140.374,
+      "shift_m": 371.9
+    },
+    {
+      "record_id": "nordubangi.geojson#4",
+      "source_name": "Réserve de Faune Kambe-Eredika",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Kambe-Eredika",
+      "designation": "Faunal Reserve",
+      "designation_fr": "Réserve de faune",
+      "iucn_category": "IV",
+      "iso3": [
+        "COD"
+      ],
+      "legal_status": "Designated",
+      "status_year": 2008,
+      "source_km2": 2003.021,
+      "km2": 2002.946,
+      "shift_m": 69.4
+    },
+    {
+      "record_id": "nordubangi.geojson#5",
+      "source_name": "Domaine de Chasse Kambe-Eredika",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Kambe-Eredika",
+      "designation": "Hunting Domain",
+      "designation_fr": "Domaine de chasse",
+      "iucn_category": "VI",
+      "iso3": [
+        "COD"
+      ],
+      "legal_status": "Designated",
+      "status_year": 2008,
+      "source_km2": 2014.944,
+      "km2": 2014.886,
+      "shift_m": 156.8
+    },
+    {
+      "decision": "replaced",
+      "place_id": "da1d4f4e-a25e-407e-8a6f-be22db0dcd75",
+      "name": "Abumonbazi",
+      "replaced_by": [
+        "nordubangi.geojson#0",
+        "nordubangi.geojson#1",
+        "nordubangi.geojson#2",
+        "nordubangi.geojson#3",
+        "nordubangi.geojson#4",
+        "nordubangi.geojson#5"
+      ]
+    }
+  ]
+}

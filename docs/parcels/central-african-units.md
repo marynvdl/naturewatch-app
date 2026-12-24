@@ -32,7 +32,7 @@ The user may publish both. Their publisher and citation are recorded as `sources
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop` in naturewatch-app, or into `main` in naturewatch-analysis. Task files are written when a task starts.
 
-- [ ] Task 01 — Clean and match — naturewatch-app
+- [x] [Task 01 — Clean and match](../archive/tasks/task-01-clean-and-match.md) — naturewatch-app
   - *Goal:* A laptop script cleans both files and writes the cleaned shapes, a report of each unit's change, and the match file with every unit's decision, name, designation, IUCN category and legal status. No database writes. Stops for the user to check the shapes and the match file.
 - [ ] Task 02 — Load — naturewatch-app, hosted
   - *Goal:* The source rows in a migration, and a script that submits the new boundaries, adds the new places and records the replaced ones. Then boundary QC, overlap, recognition and ecoregion links for them. Local stack first, then hosted.
