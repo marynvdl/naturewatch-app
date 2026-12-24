@@ -21,7 +21,7 @@ import useAuthStore from '@/store/AuthStore';
 const globalStore = useGlobal();
 
 /** Title */
-const title = import.meta.env.VITE_APP_TITLE || 'Nature Watch';
+const title = import.meta.env.VITE_APP_TITLE || 'Sooty Earth';
 
 /** loading overlay visibility */
 const loading: WritableComputedRef<boolean> = computed({

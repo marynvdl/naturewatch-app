@@ -28,5 +28,5 @@ Do one task at a time, in this order. Start a task only after the one above it h
 
 - [x] [Task 01 — Beta app](../archive/tasks/task-01-beta-app.md) — naturewatch-app
   - *Goal:* The Fly config for `sooty-earth`, the noindex header, a manual deploy job in the workflow that does not also redeploy develop, and PostHog's hostname. After merge, the app is created and deployed once, and answers on its `.fly.dev` address.
-- [ ] Task 02 — Domain — naturewatch-app
-  - *Goal:* Certificates for sooty.earth and www.sooty.earth, the DNS records at the registrar (done by the user), both origins in the tile bucket's CORS and the Mapbox token's restrictions, and a browser check of the map and the places list on sooty.earth.
+- [ ] [Task 02 — Domain](../tasks/task-02-sooty-earth-domain.md) — naturewatch-app
+  - *Goal:* A certificate for sooty.earth, the DNS records and the www forward at the registrar (done by the user), the origin in the tile bucket's CORS and the Mapbox token's restrictions, and a browser check of the map and the places list on sooty.earth.
