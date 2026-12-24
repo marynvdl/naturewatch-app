@@ -1,6 +1,6 @@
 # Task 05 — Covers and the first ledger run
 
-Parcel: [Stats Ledger](../../parcels/stats-ledger.md).
+Parcel: [Stats Ledger](../parcels/stats-ledger.md).
 
 Repository: both. naturewatch-app holds the migration, the cropland reads, this file, the parcel, the blueprint and the database design. naturewatch-analysis holds the covers, the run and their records.
 

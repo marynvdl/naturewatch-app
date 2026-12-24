@@ -2,7 +2,7 @@
 
 Adds the management units of eastern Central African Republic and of Nord-Ubangi (DR Congo) from two boundary files the user supplied, and counts their stats.
 
-*Defined on 23 December 2026, from the user's request. It uses the sweep deferred in [Stats Ledger](../../parcels/stats-ledger.md) and adds places that no source has, an open question of [Project Areas](../../parcels/project-areas.md).*
+*Defined on 23 December 2026, from the user's request. It uses the sweep deferred in [Stats Ledger](stats-ledger.md) and adds places that no source has, an open question of [Project Areas](../../parcels/project-areas.md).*
 
 ## Goal
 

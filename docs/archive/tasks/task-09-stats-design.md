@@ -1,6 +1,6 @@
 # Task 09 — Design of the stats
 
-Parcel: [Stats Ledger](../../parcels/stats-ledger.md).
+Parcel: [Stats Ledger](../parcels/stats-ledger.md).
 
 Repository: naturewatch-app. Branch `feat/task-09-stats-design` from `develop`, and open one pull request into `develop`. Task 08 merged in #569.
 

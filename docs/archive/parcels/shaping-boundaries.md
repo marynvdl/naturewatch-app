@@ -2,7 +2,7 @@
 
 The admin work on boundaries. It follows [Molding Places](../parcels/molding-places.md), which built sign-in, roles, edit mode, and the admin lists in the Places panel that this parcel uses.
 
-*Started 13 November 2026 as notes. Defined on 26 November 2026. The eligibility part comes first, because the [Stats Ledger](../../parcels/stats-ledger.md) waits for it.*
+*Started 13 November 2026 as notes. Defined on 26 November 2026. The eligibility part comes first, because the [Stats Ledger](stats-ledger.md) waits for it.*
 
 ## Goal
 

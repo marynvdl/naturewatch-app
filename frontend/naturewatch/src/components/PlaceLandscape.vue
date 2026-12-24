@@ -336,6 +336,11 @@ function onMenuOpen(value: boolean) {
         :mark-year="timeline.activeYear"
         @reset="focus = null"
       />
+      <p v-if="stats.dominant?.estimated" class="landscape-note">
+        The land data behind Intact and tree loss does not cover this place.
+        Intact is its area less the pressures, so sea inside the boundary
+        counts, and tree loss is not mapped.
+      </p>
 
       <ContextMenuRoot :open="menuOpen" @update:open="onMenuOpen">
         <ContextMenuTrigger as-child>
@@ -678,6 +683,7 @@ function onMenuOpen(value: boolean) {
 }
 
 .landscape-note {
+  flex: none;
   margin: 0;
   font-size: 13px;
   line-height: 1.5;

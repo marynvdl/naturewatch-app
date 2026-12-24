@@ -2,7 +2,7 @@
 
 Notes for a family of parcels that add pressure layers in the [Roads](roads.md) pattern. Each parcel is one theme layer on the map. This page holds the design they share and their order. Their tasks are in the theme parcels.
 
-*Defined 27 November 2026 as one parcel, taken out of step 1 of [Pressure and Cores](../../parcels/pressure-and-cores.md). Split into theme parcels the same day, after the user looked at Open Infrastructure Map. None of this waits for the [Stats Ledger](../../parcels/stats-ledger.md) or [Shaping Boundaries](shaping-boundaries.md). Archived 10 December 2026, when the last of the five parcels was done.*
+*Defined 27 November 2026 as one parcel, taken out of step 1 of [Pressure and Cores](../../parcels/pressure-and-cores.md). Split into theme parcels the same day, after the user looked at Open Infrastructure Map. None of this waits for the [Stats Ledger](stats-ledger.md) or [Shaping Boundaries](shaping-boundaries.md). Archived 10 December 2026, when the last of the five parcels was done.*
 
 ## Parcels
 
@@ -31,6 +31,6 @@ All five were done, one at a time, in this order.
 
 ## Deferred
 
-- The ledger column for each sprout. Taken up by the [Stats Ledger](../../parcels/stats-ledger.md).
+- The ledger column for each sprout. Taken up by the [Stats Ledger](stats-ledger.md).
 - Pressure weights and distance decay. They are set in the sandbox in [Pressure and Cores](../../parcels/pressure-and-cores.md).
 - Telecoms, which Open Infrastructure Map also shows, until the sandbox shows a need.

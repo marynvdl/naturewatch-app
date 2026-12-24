@@ -29,7 +29,7 @@ As an admin, in edit mode, I can:
 
 ## Capture and apply
 
-This parcel is the capture side: drawing, the form, photos, and a review queue. The apply side rasterises the approved corrections per layer and year, marks the cells they change, and recounts the affected places. It belongs with the [Stats Ledger](../../parcels/stats-ledger.md), which provides the reverse index.
+This parcel is the capture side: drawing, the form, photos, and a review queue. The apply side rasterises the approved corrections per layer and year, marks the cells they change, and recounts the affected places. It belongs with the [Stats Ledger](stats-ledger.md), which provides the reverse index.
 
 ## Open questions
 

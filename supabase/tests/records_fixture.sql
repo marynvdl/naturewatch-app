@@ -1946,6 +1946,7 @@ declare
   pilot uuid := pg_temp.fixture_id('fixture-pilot');
   current_boundary uuid;
   pressure_run uuid;
+  boundary_area double precision;
 begin
   if (select count(*) from public.sprouts where id like 'pressure-%') <> 11
     or exists (
@@ -2010,8 +2011,29 @@ begin
   perform set_config('role', 'service_role', true);
   perform public.refresh_place_intact_percent();
   perform set_config('role', 'postgres', true);
+
+  -- The classes count 110 km², under 90% of the pilot's boundary: Hansen has no land
+  -- data over most of it, so Intact is the area less the 2.5 km² of roads.
+  select area_km2 into boundary_area from public.place_boundaries where id = current_boundary;
+  if 110 >= 0.9 * boundary_area then
+    raise exception 'the pilot boundary is too small for the Intact estimate check';
+  end if;
+  if (select abs(percent - 100 * (boundary_area - 2.5) / boundary_area)
+      from public.place_intact_percent where place_id = pilot) > 1e-9
+    or not (select estimated from public.place_intact_percent where place_id = pilot) then
+    raise exception 'place_intact_percent does not estimate Intact from the area where the classes fall short';
+  end if;
+
+  -- Scaled to 110% of the area, the classes cover the place, and Intact is counted.
+  update public.place_stats set value = value * boundary_area / 100
+  where place_id = pilot and stat_id like 'dominant\_%' escape '\'
+    and period_start = date '2019-01-01';
+  perform set_config('role', 'service_role', true);
+  perform public.refresh_place_intact_percent();
+  perform set_config('role', 'postgres', true);
   if (select abs(percent - 100 * 107.5 / 110) from public.place_intact_percent where place_id = pilot)
       > 1e-9
+    or (select estimated from public.place_intact_percent where place_id = pilot)
     or (select year from public.place_intact_percent where place_id = pilot) <> 2019
     or exists (select 1 from public.place_intact_percent where place_id <> pilot) then
     raise exception 'place_intact_percent is not no pressure and water over every class';
