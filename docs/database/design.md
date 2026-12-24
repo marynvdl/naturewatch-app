@@ -389,7 +389,7 @@ A boundary belongs to one place, so leading with `place_id` changes no result. I
 
 **`place_crops_percent`** — a materialized view of the 2024 `crops_percent` from `place_stats_preferred`, one row a place (unique on `place_id`), for the list reads, filters, and charts. Read through the views, the 2024 percent of 51,000 places took 69 s. `refresh_place_crops_percent()` (security definer, `service_role` only) refreshes it concurrently. The stats load calls it; a hand change to the cropland selections, a run's status, or a current boundary reaches the list at the next refresh.
 
-**`place_intact_percent`** — a materialized view, one row a place, with the latest year of its `dominant_*` rows in `place_stats_preferred` and its Intact percent, `100 × (none + water) / every class`, as the profile's ring shows it (Stats Ledger task 10, `20261224110000_intact_filter.sql`). A place with no dominant rows has no row. It is unique on `place_id`. `refresh_place_intact_percent()` (security definer, `service_role` only) refreshes it concurrently, and the dominant-pressure load calls it.
+**`place_intact_percent`** — a materialized view, one row a place, with the latest year the `dominant_*` stats are selected for and the place's Intact percent in it from `place_stats_preferred`, `100 × (none + water) / every class`, as the profile's ring shows it (Stats Ledger task 10, `20261224110000_intact_filter.sql`). A place with no dominant rows has no row. It is unique on `place_id`. `refresh_place_intact_percent()` (security definer, `service_role` only) refreshes it concurrently, and the dominant-pressure load calls it.
 
 Move the selection to a new sprout only once its run covers the eligible boundaries.
 

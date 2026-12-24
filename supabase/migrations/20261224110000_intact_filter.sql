@@ -8,24 +8,25 @@
 -- A range of 0 to 100 keeps every place, with a figure or not. Bodies are otherwise as
 -- in 20261219100000_designation_country_filter.sql.
 
+-- Building the view reads every place's dominant rows for one year, about a minute.
+set statement_timeout = 0;
+
 create materialized view public.place_intact_percent
 as
 with latest as (
-  select preferred.place_id, max(preferred.period_start) as period_start
-  from public.place_stats_preferred as preferred
-  where preferred.stat_id like 'dominant\_%' escape '\'
-  group by preferred.place_id
+  -- The latest year the dominant pressure is selected for.
+  select max(selection.period_start) as period_start
+  from public.stat_selections as selection
+  where selection.stat_id like 'dominant\_%' escape '\'
 )
 select
   preferred.place_id,
   extract(year from latest.period_start)::integer as year,
-  100 * sum(preferred.value) filter (
+  100 * coalesce(sum(preferred.value) filter (
     where preferred.stat_id in ('dominant_none_area', 'dominant_water_area')
-  ) / sum(preferred.value) as percent
+  ), 0) / sum(preferred.value) as percent
 from public.place_stats_preferred as preferred
-join latest
-  on latest.place_id = preferred.place_id
-  and latest.period_start = preferred.period_start
+join latest on latest.period_start = preferred.period_start
 where preferred.stat_id like 'dominant\_%' escape '\'
 group by preferred.place_id, latest.period_start
 having sum(preferred.value) > 0;
@@ -34,7 +35,7 @@ create unique index place_intact_percent_place_id_key
   on public.place_intact_percent (place_id);
 
 comment on materialized view public.place_intact_percent is
-  'Intact percent per place: no pressure mapped and open water, of every dominant-pressure class, in the place''s latest year, from place_stats_preferred, for the list reads. Refreshed by refresh_place_intact_percent(), which the dominant-pressure load calls.';
+  'Intact percent per place: no pressure mapped and open water, of every dominant-pressure class, in the latest selected year, from place_stats_preferred, for the list reads. Refreshed by refresh_place_intact_percent(), which the dominant-pressure load calls.';
 
 revoke all on table public.place_intact_percent from public, anon, authenticated;
 grant select on table public.place_intact_percent to anon, authenticated, service_role;
