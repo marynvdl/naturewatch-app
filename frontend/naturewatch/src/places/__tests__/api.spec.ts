@@ -365,6 +365,82 @@ describe('the country and designation filters', () => {
     expect(last[1]).not.toHaveProperty('p_intact_max');
   });
 
+  it('runs at most two list reads at once, in the order they asked', async () => {
+    const pending: (() => void)[] = [];
+    rpc.mockImplementation(
+      () =>
+        new Promise(resolve =>
+          pending.push(() => resolve({ data: [], error: null }))
+        )
+    );
+    const { loadKeptPlaceIds } = await import('../api');
+    const query = {
+      placeTypes: ['conservation_area'],
+      sizeMin: null,
+      sizeMax: null,
+      cropMin: 0,
+      cropMax: 100,
+      ecoregionIds: [],
+    };
+    const reads = [10, 20, 30].map(intactMin =>
+      loadKeptPlaceIds({ ...query, intactMin })
+    );
+    await Promise.resolve();
+    expect(rpc).toHaveBeenCalledTimes(2);
+    pending.shift()!();
+    await vi.waitFor(() => expect(rpc).toHaveBeenCalledTimes(3));
+    expect(rpc).toHaveBeenLastCalledWith(
+      'place_kept_ids',
+      expect.objectContaining({ p_intact_min: 30 })
+    );
+    pending.splice(0).forEach(finish => finish());
+    expect(await Promise.all(reads)).toEqual([
+      { status: 'ok', ids: [] },
+      { status: 'ok', ids: [] },
+      { status: 'ok', ids: [] },
+    ]);
+  });
+
+  it('does not send a list read cancelled while it waits', async () => {
+    const pending: (() => void)[] = [];
+    rpc.mockImplementation(
+      () =>
+        new Promise(resolve =>
+          pending.push(() => resolve({ data: 7, error: null }))
+        )
+    );
+    const { loadPilotPlaceWindowCount } = await import('../api');
+    const query = {
+      search: '',
+      searchPrefix: false,
+      sizeMin: null,
+      sizeMax: null,
+      cropMin: 0,
+      cropMax: 100,
+      extent: null,
+    };
+    const started = [
+      new AbortController(),
+      new AbortController(),
+      new AbortController(),
+    ];
+    const reads = started.map(controller =>
+      loadPilotPlaceWindowCount(query, controller.signal)
+    );
+    await Promise.resolve();
+    expect(rpc).toHaveBeenCalledTimes(2);
+    // The first has started: it runs on. The third has not: it is dropped.
+    started[0].abort();
+    started[2].abort();
+    pending.splice(0).forEach(finish => finish());
+    expect(await Promise.all(reads)).toEqual([
+      { status: 'ok', total: 7 },
+      { status: 'ok', total: 7 },
+      { status: 'error' },
+    ]);
+    expect(rpc).toHaveBeenCalledTimes(2);
+  });
+
   it('reads the Intact percent and histogram of the list', async () => {
     const { loadPilotPlaceWindow, loadPilotPlaceFilterStats } =
       await import('../api');

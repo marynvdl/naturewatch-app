@@ -214,6 +214,49 @@ export type PlaceReleaseResult =
   | { status: 'unconfigured' }
   | { status: 'error' };
 
+/**
+ * List reads that may run at once. Each reads every listed place, 0.5 to 1.5 s
+ * on the hosted database, and applying a filter starts several. Run all at
+ * once, some went past the anonymous role's 3 s limit.
+ */
+const LIST_READS_AT_ONCE = 2;
+let listReadsRunning = 0;
+const listReadsWaiting: (() => void)[] = [];
+
+/** What a list read returns, as a Supabase call does. */
+interface ReadResult {
+  data: unknown;
+  error: unknown;
+}
+
+/**
+ * Run a list read once fewer than `LIST_READS_AT_ONCE` are running. Reads
+ * start in the order they asked. A read cancelled while it waits is not sent.
+ * One that has started is not cancelled: the database would go on running
+ * it, so it keeps its place until it ends, and the caller drops its result.
+ * @param read - Starts the read. Called once there is room.
+ * @param signal - Cancels the read while it waits.
+ * @returns What the read returns, or an error when it was cancelled.
+ */
+async function listRead<T extends ReadResult>(
+  read: () => PromiseLike<T>,
+  signal?: AbortSignal
+): Promise<T | { data: null; error: Error }> {
+  if (listReadsRunning >= LIST_READS_AT_ONCE)
+    await new Promise<void>(resolve => listReadsWaiting.push(resolve));
+  if (signal?.aborted) {
+    listReadsWaiting.shift()?.();
+    return { data: null, error: new Error('cancelled') };
+  }
+  listReadsRunning += 1;
+  try {
+    return await read();
+  } finally {
+    listReadsRunning -= 1;
+    listReadsWaiting.shift()?.();
+  }
+}
+
 const PLACE_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -354,13 +397,16 @@ export async function loadPilotPlaceWindow(
 ): Promise<PlaceWindowResult> {
   const supabase = placesClient();
   if (!supabase) return { status: 'unconfigured' };
-  const call = supabase.rpc('place_window', {
-    ...matchedArgs(query),
-    p_sort: query.sort,
-    p_limit: PLACE_LIST_LIMIT,
-    ...(query.offset ? { p_offset: query.offset } : {}),
-  });
-  const { data, error } = await (signal ? call.abortSignal(signal) : call);
+  const { data, error } = await listRead(
+    () =>
+      supabase.rpc('place_window', {
+        ...matchedArgs(query),
+        p_sort: query.sort,
+        p_limit: PLACE_LIST_LIMIT,
+        ...(query.offset ? { p_offset: query.offset } : {}),
+      }),
+    signal
+  );
   if (error || !data) return { status: 'error' };
   const rows = data as WindowRow[];
   const total = Number(rows[0]?.total_count ?? 0);
@@ -446,12 +492,15 @@ export async function loadPilotPlaceRank(
   if (!PLACE_ID.test(id)) return { status: 'ok', rank: null };
   const supabase = placesClient();
   if (!supabase) return { status: 'unconfigured' };
-  const call = supabase.rpc('place_rank', {
-    ...matchedArgs(query),
-    p_sort: query.sort,
-    p_id: id,
-  });
-  const { data, error } = await (signal ? call.abortSignal(signal) : call);
+  const { data, error } = await listRead(
+    () =>
+      supabase.rpc('place_rank', {
+        ...matchedArgs(query),
+        p_sort: query.sort,
+        p_id: id,
+      }),
+    signal
+  );
   if (error) return { status: 'error' };
   return { status: 'ok', rank: data === null ? null : Number(data) };
 }
@@ -459,16 +508,18 @@ export async function loadPilotPlaceRank(
 /**
  * How many stored places match the list query.
  * @param query - Search, filters, and optional map extent.
+ * @param signal - Cancels the request when a newer one replaces it.
  * @returns The count, or why it could not be loaded.
  */
 export async function loadPilotPlaceWindowCount(
-  query: Omit<PlaceWindowQuery, 'sort'>
+  query: Omit<PlaceWindowQuery, 'sort'>,
+  signal?: AbortSignal
 ): Promise<PlaceCountResult> {
   const supabase = placesClient();
   if (!supabase) return { status: 'unconfigured' };
-  const { data, error } = await supabase.rpc(
-    'place_window_count',
-    matchedArgs(query)
+  const { data, error } = await listRead(
+    () => supabase.rpc('place_window_count', matchedArgs(query)),
+    signal
   );
   if (error || data === null) return { status: 'error' };
   return { status: 'ok', total: Number(data) };
@@ -563,27 +614,35 @@ export interface KeptIdsQuery {
  * Ids of the places of the given types that the size, cropland, Intact,
  * ecoregion, and photo filter keeps. Search and the map view do not apply.
  * @param query - Place types and filters.
+ * @param signal - Drops the read while it waits when a newer one replaces it.
  * @returns The ids, or why they could not be read.
  */
 export async function loadKeptPlaceIds(
-  query: KeptIdsQuery
+  query: KeptIdsQuery,
+  signal?: AbortSignal
 ): Promise<KeptIdsResult> {
   const supabase = placesClient();
   if (!supabase) return { status: 'unconfigured' };
-  const { data, error } = await supabase.rpc('place_kept_ids', {
-    p_place_types: query.placeTypes.length ? query.placeTypes : [PLACE_TYPE],
-    p_size_min: query.sizeMin,
-    p_size_max: query.sizeMax,
-    p_crop_min: query.cropMin,
-    p_crop_max: query.cropMax,
-    ...ecoregionArgs(query.ecoregionIds),
-    ...countryArgs(query.countries),
-    ...designationArgs(query.designations),
-    ...photoArgs(query.photoSuggestions),
-    ...reviewArgs(query.boundaryReview),
-    ...overlapArgs(query.overlapReview),
-    ...intactArgs(query.intactMin, query.intactMax),
-  });
+  const { data, error } = await listRead(
+    () =>
+      supabase.rpc('place_kept_ids', {
+        p_place_types: query.placeTypes.length
+          ? query.placeTypes
+          : [PLACE_TYPE],
+        p_size_min: query.sizeMin,
+        p_size_max: query.sizeMax,
+        p_crop_min: query.cropMin,
+        p_crop_max: query.cropMax,
+        ...ecoregionArgs(query.ecoregionIds),
+        ...countryArgs(query.countries),
+        ...designationArgs(query.designations),
+        ...photoArgs(query.photoSuggestions),
+        ...reviewArgs(query.boundaryReview),
+        ...overlapArgs(query.overlapReview),
+        ...intactArgs(query.intactMin, query.intactMax),
+      }),
+    signal
+  );
   if (error || !Array.isArray(data)) return { status: 'error' };
   return { status: 'ok', ids: data.map(String) };
 }
@@ -641,9 +700,9 @@ export async function loadDesignationChoices(
 ): Promise<DesignationChoicesResult> {
   const supabase = placesClient();
   if (!supabase) return { status: 'unconfigured' };
-  const { data, error } = await supabase
-    .rpc('filter_designations', countryArgs(countries))
-    .range(0, 999);
+  const { data, error } = await listRead(() =>
+    supabase.rpc('filter_designations', countryArgs(countries)).range(0, 999)
+  );
   if (error || !Array.isArray(data)) return { status: 'error' };
   return {
     status: 'ok',
@@ -672,12 +731,14 @@ export async function loadPilotPlaceFilterStats(
 ): Promise<PlaceFilterStatsResult> {
   const supabase = placesClient();
   if (!supabase) return { status: 'unconfigured' };
-  const { data, error } = await supabase.rpc('place_filter_stats', {
-    p_place_types: placeTypes,
-    ...ecoregionArgs(filter.ecoregionIds),
-    ...countryArgs(filter.countries),
-    ...designationArgs(filter.designations),
-  });
+  const { data, error } = await listRead(() =>
+    supabase.rpc('place_filter_stats', {
+      p_place_types: placeTypes,
+      ...ecoregionArgs(filter.ecoregionIds),
+      ...countryArgs(filter.countries),
+      ...designationArgs(filter.designations),
+    })
+  );
   if (error || !data?.[0]) return { status: 'error' };
   const row = data[0] as {
     place_count: number | string;
@@ -1339,35 +1400,43 @@ export async function loadPlaceBounds(id: string): Promise<PlaceBoundsResult> {
  * @param query.overlapReview - Keep only places with a proposed link of this kind.
  * @param query.intactMin - Lowest Intact percent kept, or null.
  * @param query.intactMax - Highest Intact percent kept, or null.
+ * @param signal - Drops the read while it waits when a newer one replaces it.
  * @returns The extent, `missing` when no place is kept, or why it could not be read.
  */
-export async function loadPlaceExtent(query: {
-  placeTypes: string[];
-  sizeMin: number | null;
-  sizeMax: number | null;
-  ecoregionIds: string[];
-  countries?: string[];
-  designations?: string[];
-  photoSuggestions?: boolean;
-  boundaryReview?: BoundaryReviewView | null;
-  overlapReview?: OverlapReviewView | null;
-  intactMin?: number | null;
-  intactMax?: number | null;
-}): Promise<PlaceBoundsResult> {
+export async function loadPlaceExtent(
+  query: {
+    placeTypes: string[];
+    sizeMin: number | null;
+    sizeMax: number | null;
+    ecoregionIds: string[];
+    countries?: string[];
+    designations?: string[];
+    photoSuggestions?: boolean;
+    boundaryReview?: BoundaryReviewView | null;
+    overlapReview?: OverlapReviewView | null;
+    intactMin?: number | null;
+    intactMax?: number | null;
+  },
+  signal?: AbortSignal
+): Promise<PlaceBoundsResult> {
   const supabase = placesClient();
   if (!supabase) return { status: 'unconfigured' };
-  const { data, error } = await supabase.rpc('place_extent', {
-    p_place_types: query.placeTypes,
-    p_size_min: query.sizeMin,
-    p_size_max: query.sizeMax,
-    ...ecoregionArgs(query.ecoregionIds),
-    ...countryArgs(query.countries),
-    ...designationArgs(query.designations),
-    ...photoArgs(query.photoSuggestions),
-    ...reviewArgs(query.boundaryReview),
-    ...overlapArgs(query.overlapReview),
-    ...intactArgs(query.intactMin, query.intactMax),
-  });
+  const { data, error } = await listRead(
+    () =>
+      supabase.rpc('place_extent', {
+        p_place_types: query.placeTypes,
+        p_size_min: query.sizeMin,
+        p_size_max: query.sizeMax,
+        ...ecoregionArgs(query.ecoregionIds),
+        ...countryArgs(query.countries),
+        ...designationArgs(query.designations),
+        ...photoArgs(query.photoSuggestions),
+        ...reviewArgs(query.boundaryReview),
+        ...overlapArgs(query.overlapReview),
+        ...intactArgs(query.intactMin, query.intactMax),
+      }),
+    signal
+  );
   if (error || !data) return { status: 'error' };
   const row = (
     data as {

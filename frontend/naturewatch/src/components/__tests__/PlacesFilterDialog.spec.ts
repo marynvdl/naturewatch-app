@@ -160,7 +160,8 @@ describe('Places filter dialog', () => {
     await body().get('#filter-photos').trigger('click');
     await flushPromises();
     expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
-      expect.objectContaining({ photoSuggestions: true })
+      expect.objectContaining({ photoSuggestions: true }),
+      expect.any(AbortSignal)
     );
     expect(store.photoSuggestions).toBe(false);
     await button('Show 2 places').trigger('click');
@@ -191,7 +192,8 @@ describe('Places filter dialog', () => {
     await button('Needs fixing').trigger('click');
     await flushPromises();
     expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
-      expect.objectContaining({ boundaryReview: 'needs_fixing' })
+      expect.objectContaining({ boundaryReview: 'needs_fixing' }),
+      expect.any(AbortSignal)
     );
     expect(store.boundaryReview).toBeNull();
     await button('Show 2 places').trigger('click');
@@ -225,7 +227,8 @@ describe('Places filter dialog', () => {
       expect.objectContaining({
         boundaryReview: null,
         overlapReview: 'overlaps',
-      })
+      }),
+      expect.any(AbortSignal)
     );
     await button('Show 2 places').trigger('click');
     await flushPromises();
@@ -256,7 +259,8 @@ describe('Places filter dialog', () => {
     await body().get('input[aria-label="Minimum size, km²"]').setValue('2000');
     await flushPromises();
     expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
-      expect.objectContaining({ sizeMin: 2000, cropMin: 0, cropMax: 100 })
+      expect.objectContaining({ sizeMin: 2000, cropMin: 0, cropMax: 100 }),
+      expect.any(AbortSignal)
     );
     expect(button('Show 1 place').exists()).toBe(true);
     expect(store.filtering).toBe(false);
@@ -282,7 +286,8 @@ describe('Places filter dialog', () => {
     await box('Minimum share Intact, %').setValue('80');
     await flushPromises();
     expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
-      expect.objectContaining({ intactMin: 80, intactMax: null })
+      expect.objectContaining({ intactMin: 80, intactMax: null }),
+      expect.any(AbortSignal)
     );
     expect(bars[0].classes()).not.toContain('is-kept');
     expect(bars[39].classes()).toContain('is-kept');
@@ -395,14 +400,16 @@ describe('Places filter dialog', () => {
         .map(chip => chip.text())
     ).toEqual(['Zambezian mopane woodlands', 'Kalahari xeric savanna']);
     expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
-      expect.objectContaining({ ecoregionIds: ['e1', 'e3'] })
+      expect.objectContaining({ ecoregionIds: ['e1', 'e3'] }),
+      expect.any(AbortSignal)
     );
     await body()
       .get('button[aria-label="Remove Kalahari xeric savanna"]')
       .trigger('click');
     await flushPromises();
     expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
-      expect.objectContaining({ ecoregionIds: ['e1'] })
+      expect.objectContaining({ ecoregionIds: ['e1'] }),
+      expect.any(AbortSignal)
     );
     expect(store.ecoregionsKept).toEqual([]);
 
@@ -451,7 +458,8 @@ describe('Places filter dialog', () => {
       expect.objectContaining({
         countries: ['GBR'],
         designations: ['Site of Special Scientific Interest'],
-      })
+      }),
+      expect.any(AbortSignal)
     );
     expect(store.filtering).toBe(false);
 
@@ -501,7 +509,8 @@ describe('Places filter dialog', () => {
       body().find('input[aria-labelledby="filter-designation-title"]').exists()
     ).toBe(false);
     expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
-      expect.objectContaining({ countries: ['GBR'], designations: [] })
+      expect.objectContaining({ countries: ['GBR'], designations: [] }),
+      expect.any(AbortSignal)
     );
     await button('Show 2 places').trigger('click');
     expect(store.designationsKept).toEqual(['National Park']);
@@ -531,7 +540,8 @@ describe('Places filter dialog', () => {
       body().find('input[aria-labelledby="filter-ecoregion-title"]').exists()
     ).toBe(false);
     expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
-      expect.objectContaining({ ecoregionIds: [] })
+      expect.objectContaining({ ecoregionIds: [] }),
+      expect.any(AbortSignal)
     );
     await button('Show 2 places').trigger('click');
     expect(store.ecoregionsKept).toEqual(chosen);
@@ -549,7 +559,8 @@ describe('Places filter dialog', () => {
     expect(loadPilotPlaceWindowCount).toHaveBeenLastCalledWith(
       expect.objectContaining({
         placeTypes: ['conservation_area', 'ecoregion'],
-      })
+      }),
+      expect.any(AbortSignal)
     );
 
     await button('Show 2 places').trigger('click');

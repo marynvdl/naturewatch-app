@@ -32,21 +32,24 @@ describe('Places store, Ecoregion filter', () => {
 
     expect(store.ecoregionIds).toEqual(['e1', 'e2']);
     expect(store.filtering).toBe(true);
-    expect(loadKeptPlaceIds).toHaveBeenLastCalledWith({
-      placeTypes: ['conservation_area', 'ramsar_site'],
-      sizeMin: null,
-      sizeMax: null,
-      cropMin: CROPLAND_FULL[0],
-      cropMax: CROPLAND_FULL[1],
-      intactMin: null,
-      intactMax: null,
-      ecoregionIds: ['e1', 'e2'],
-      countries: [],
-      designations: [],
-      photoSuggestions: false,
-      boundaryReview: null,
-      overlapReview: null,
-    });
+    expect(loadKeptPlaceIds).toHaveBeenLastCalledWith(
+      {
+        placeTypes: ['conservation_area', 'ramsar_site'],
+        sizeMin: null,
+        sizeMax: null,
+        cropMin: CROPLAND_FULL[0],
+        cropMax: CROPLAND_FULL[1],
+        intactMin: null,
+        intactMax: null,
+        ecoregionIds: ['e1', 'e2'],
+        countries: [],
+        designations: [],
+        photoSuggestions: false,
+        boundaryReview: null,
+        overlapReview: null,
+      },
+      expect.any(AbortSignal)
+    );
     expect(store.keptPlaceIds).toEqual(['park-in-e1', 'park-in-e2']);
 
     // A size alone keeps the chosen ecoregions
@@ -92,7 +95,8 @@ describe('Places store, Ecoregion filter', () => {
       expect.objectContaining({
         placeTypes: [],
         photoSuggestions: true,
-      })
+      }),
+      expect.any(AbortSignal)
     );
     expect(store.keptPlaceIds).toEqual(['park-with-photos']);
 
@@ -102,7 +106,8 @@ describe('Places store, Ecoregion filter', () => {
       expect.objectContaining({
         placeTypes: ['ecoregion'],
         photoSuggestions: true,
-      })
+      }),
+      expect.any(AbortSignal)
     );
 
     store.clearFilter();
@@ -126,7 +131,8 @@ describe('Places store, Ecoregion filter', () => {
     await flushPromises();
     expect(store.filtering).toBe(true);
     expect(loadKeptPlaceIds).toHaveBeenLastCalledWith(
-      expect.objectContaining({ boundaryReview: 'needs_fixing' })
+      expect.objectContaining({ boundaryReview: 'needs_fixing' }),
+      expect.any(AbortSignal)
     );
     expect(store.keptPlaceIds).toEqual(['park-to-fix']);
 
@@ -151,7 +157,8 @@ describe('Places store, Ecoregion filter', () => {
       expect.objectContaining({
         countries: ['GBR'],
         designations: ['National Park'],
-      })
+      }),
+      expect.any(AbortSignal)
     );
 
     // Kept across types. The designation applies to conservation areas only.

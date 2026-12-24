@@ -89,6 +89,13 @@ const linksKept = ref<OverlapReviewView | 'all'>('all');
 const showPhotos = computed(() => auth.isAdmin && auth.editMode);
 const keptCount = ref(props.matchedTotal);
 let countRequest = 0;
+/** Cancels the count a newer draft replaces. */
+let countAbort: AbortController | null = null;
+/**
+ * The pause after the last change before the count is read, so dragging a
+ * slider reads once, not once a step.
+ */
+const COUNT_WAIT_MS = import.meta.env.MODE === 'test' ? 0 : 250;
 
 /** The draft review view for the list reads, or null. Admins in Edit mode only. */
 const draftReview = computed<BoundaryReviewView | null>(() =>
@@ -333,26 +340,36 @@ watch(
       linksKept.value,
     ] as const,
   async ([isOpen]) => {
-    if (!isOpen) return;
     const request = ++countRequest;
-    const result = await loadPilotPlaceWindowCount({
-      search: props.search,
-      searchPrefix: props.searchPrefix,
-      sizeMin: sizeBounds.value[0],
-      sizeMax: sizeBounds.value[1],
-      cropMin: 0,
-      cropMax: 100,
-      intactMin: intactBounds.value[0],
-      intactMax: intactBounds.value[1],
-      extent: props.extent,
-      placeTypes: props.countTypes ?? props.placeTypes,
-      ecoregionIds: draftEcoregionIds.value,
-      countries: draftCountries.value,
-      designations: draftDesignations.value,
-      photoSuggestions: showPhotos.value && photosKept.value,
-      boundaryReview: draftReview.value,
-      overlapReview: draftLinks.value,
-    });
+    countAbort?.abort();
+    countAbort = null;
+    if (!isOpen) return;
+    if (COUNT_WAIT_MS) {
+      await new Promise(resolve => setTimeout(resolve, COUNT_WAIT_MS));
+      if (request !== countRequest) return;
+    }
+    countAbort = new AbortController();
+    const result = await loadPilotPlaceWindowCount(
+      {
+        search: props.search,
+        searchPrefix: props.searchPrefix,
+        sizeMin: sizeBounds.value[0],
+        sizeMax: sizeBounds.value[1],
+        cropMin: 0,
+        cropMax: 100,
+        intactMin: intactBounds.value[0],
+        intactMax: intactBounds.value[1],
+        extent: props.extent,
+        placeTypes: props.countTypes ?? props.placeTypes,
+        ecoregionIds: draftEcoregionIds.value,
+        countries: draftCountries.value,
+        designations: draftDesignations.value,
+        photoSuggestions: showPhotos.value && photosKept.value,
+        boundaryReview: draftReview.value,
+        overlapReview: draftLinks.value,
+      },
+      countAbort.signal
+    );
     if (request !== countRequest) return;
     if (result.status === 'ok') keptCount.value = result.total;
   }

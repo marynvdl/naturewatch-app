@@ -261,6 +261,8 @@ const usePlacesStore = defineStore('places', () => {
    */
   const keptPlaceIds = ref<string[] | null>(null);
   let keptRequest = 0;
+  /** Drops a kept-ids read still waiting when a newer one replaces it. */
+  let keptAbort: AbortController | null = null;
 
   watch(
     [
@@ -280,6 +282,8 @@ const usePlacesStore = defineStore('places', () => {
     ],
     async () => {
       const request = ++keptRequest;
+      keptAbort?.abort();
+      keptAbort = new AbortController();
       if (
         intactKept.value[0] === null &&
         intactKept.value[1] === null &&
@@ -293,21 +297,24 @@ const usePlacesStore = defineStore('places', () => {
         keptPlaceIds.value = null;
         return;
       }
-      const result = await loadKeptPlaceIds({
-        placeTypes: [...listTypes.value],
-        sizeMin: null,
-        sizeMax: null,
-        cropMin: CROPLAND_FULL[0],
-        cropMax: CROPLAND_FULL[1],
-        intactMin: intactKept.value[0],
-        intactMax: intactKept.value[1],
-        ecoregionIds: [...ecoregionIds.value],
-        countries: [...countryCodes.value],
-        designations: [...designationNames.value],
-        photoSuggestions: photoSuggestions.value,
-        boundaryReview: boundaryReview.value,
-        overlapReview: overlapReview.value,
-      });
+      const result = await loadKeptPlaceIds(
+        {
+          placeTypes: [...listTypes.value],
+          sizeMin: null,
+          sizeMax: null,
+          cropMin: CROPLAND_FULL[0],
+          cropMax: CROPLAND_FULL[1],
+          intactMin: intactKept.value[0],
+          intactMax: intactKept.value[1],
+          ecoregionIds: [...ecoregionIds.value],
+          countries: [...countryCodes.value],
+          designations: [...designationNames.value],
+          photoSuggestions: photoSuggestions.value,
+          boundaryReview: boundaryReview.value,
+          overlapReview: overlapReview.value,
+        },
+        keptAbort.signal
+      );
       if (request !== keptRequest || result.status !== 'ok') return;
       keptPlaceIds.value = result.ids;
     }
