@@ -1,6 +1,6 @@
 # Task 02 — Load
 
-Parcel: [Central African Units](../parcels/central-african-units.md).
+Parcel: [Central African Units](../../parcels/central-african-units.md).
 
 Repository: naturewatch-app, local stack then hosted. Branch `data/task-02-load` from `develop`, and one pull request into `develop`. Task 01 merged in #568.
 
