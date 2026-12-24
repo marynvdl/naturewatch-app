@@ -76,7 +76,7 @@ The 2015 and 2019 UMD GLAD Global Cropland Expansion tiles at `https://storage.g
 
 **Values.** Each pixel is a palette PNG. Index 0 is nodata, including ocean and any 10° tile the publisher does not provide. The other indices are eight shades of cropland share, stored in the red channel on a 0–255 scale. The files are not coloured. Below zoom 11 the map paints orange (`#e59139` on the monochrome basemap, bright orange `#f49a3c` on satellite) that is faint where the share is small and strong where it is large. From zoom 11 a cell is solid orange when at least half of it is cropland, and clear otherwise.
 
-**Browser read.** Mapbox asks for each tile with a browser read. The bucket allows `https://naturewatch.fly.dev`, `http://localhost:5173`, and `http://127.0.0.1:5173`. A response saved before that permission existed is reused for up to an hour and then fails in the console even though a new request would succeed. The catalog tile addresses end in `?v=1` so the map does not reuse those saved responses.
+**Browser read.** Mapbox asks for each tile with a browser read. The bucket allows the app's own addresses and local development, listed in the [blueprint](../blueprint.md). A response saved before that permission existed is reused for up to an hour and then fails in the console even though a new request would succeed. The catalog tile addresses end in `?v=1` so the map does not reuse those saved responses.
 
 **Year.** Each timeline year from 2015 to 2024 requests its own archive. 2025 requests 2024. From one year to the next the world's cropland grows by 0.2–1.0%, and no 10° tile changed by more than a fifth.
 

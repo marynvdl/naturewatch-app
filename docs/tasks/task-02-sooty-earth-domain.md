@@ -21,7 +21,9 @@ From Fly, DNS, the bucket and the repo on 24 December 2026:
 
 ## Decided
 
-The user chose on 24 December 2026: **www forwards to sooty.earth** through Porkbun's URL forwarding. So only sooty.earth gets a Fly certificate, a CORS origin and a Mapbox origin. No code changes and no redeploy.
+The user chose on 24 December 2026: **www forwards to sooty.earth** through Porkbun's URL forwarding. So only sooty.earth gets a Fly certificate, a CORS origin and a Mapbox origin.
+
+Added by the user on 24 December 2026: **the tab reads Sooty Earth and shows the Nature Watch mark.** The favicon was the Vuetify logo from the project template, on every app. It becomes a 64 px PNG of `src/assets/logo_nw.png`, the mark on the map. The title default in `index.html`, `App.vue` and `.env.example` becomes "Sooty Earth". The rest of the interface keeps its Nature Watch wording until the rebrand. This change reaches develop at its next push and the beta at one redeploy.
 
 ## Do this
 
@@ -37,16 +39,17 @@ The user chose on 24 December 2026: **www forwards to sooty.earth** through Pork
    - Write it back with `gcloud storage buckets update gs://nature-watch-tiles --cors-file=<scratchpad file> --billing-project=nature-watch-387210`.
    - Read it again and compare: the only change is the one origin. The file stays in the scratchpad.
 4. **Mapbox, by the user**: add `https://sooty.earth` to the token's URL restrictions.
-5. **Docs**: the origin lines in `docs/blueprint.md` and `docs/user/data.md` say the bucket allows the app origins (test.naturewatch.space, naturewatch.space, sooty.earth) and local dev, with the public hostnames only. Each fact goes in one place: the blueprint keeps it, and `data.md` points to the app origins without repeating the list.
-6. **Checks**:
+5. **Tab**: `public/favicon.png` from `logo_nw.png` replaces `public/favicon.ico`, and `index.html` links it. The title is "Sooty Earth" in `index.html`, the `App.vue` default and `.env.example`. After merge and the user's go, redeploy the beta with `gh workflow run fly.yml --ref develop`, then check the tab on sooty.earth.
+6. **Docs**: the origin lines in `docs/blueprint.md` and `docs/user/data.md` say the bucket allows the app origins (test.naturewatch.space, naturewatch.space, sooty.earth) and local dev, with the public hostnames only. Each fact goes in one place: the blueprint keeps it, and `data.md` points to the app origins without repeating the list.
+7. **Checks**:
    - `curl -sI https://sooty.earth` returns 200 with `x-robots-tag`. `curl -sI https://www.sooty.earth` returns 301 to `https://sooty.earth`.
    - A Range GET on a `.pmtiles` URL from `layers.json` with `Origin: https://sooty.earth` returns `access-control-allow-origin: https://sooty.earth`. The same request with Origin test.naturewatch.space or naturewatch.space still returns its own origin.
    - The browser-check skill on `https://sooty.earth/` and `/places`, wide and narrow: the basemap, tile layers and the place list load. Report console errors, CORS failures and any Mapbox 401.
-7. **Close**: the run record below, the parcel ticked, the task file archived, and the parcel archived to `docs/archive/parcels/`. The record names what was done, not IPs, DNS values, the CORS JSON or token settings. Before the push, grep the diff for IP addresses, `eyJ`, `pk.`, `sk.`, `supabase.co` and `@`.
+8. **Close**, in a docs pull request after the beta redeploy, as task 01 was: the run record below, the parcel ticked, the task file archived, and the parcel archived to `docs/archive/parcels/`. The record names what was done, not IPs, DNS values, the CORS JSON or token settings. Before the push, grep the diff for IP addresses, `eyJ`, `pk.`, `sk.`, `supabase.co` and `@`.
 
 ## Cost
 
-Fly certificates are free for the first 10. No new machine. Porkbun forwarding is free. Changing the bucket's CORS is a metadata write and costs nothing.
+Fly certificates are free for the first 10. No new machine. Porkbun forwarding is free. The redeploy is one remote build and one Test suite run. Changing the bucket's CORS is a metadata write and costs nothing.
 
 ## Do not
 
