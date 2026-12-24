@@ -191,6 +191,8 @@ export interface DominantChart {
   intact: StatYear[];
   /** The parts with area in any year, in stack order, for the legend. */
   legend: DominantPart[];
+  /** Intact is the place's area less its pressures, where Hansen has no land data. */
+  estimated: boolean;
 }
 
 /** The Landscape tab of one place. */
@@ -362,6 +364,13 @@ const INTACT = 'intact';
 const DOMINANT_YEARS = { first: 2015, last: 2025 };
 
 /**
+ * Below this share of the place's area counted by the dominant pressure,
+ * Hansen has no land data over most of the place, and Intact is its area less
+ * the pressures, as `place_intact_percent` does.
+ */
+const COUNTED_FLOOR = 0.9;
+
+/**
  * The All chart's segments, each with its dominant-pressure classes
  * (`dominant_<class>_area`). The colours are the map's, with Built and
  * Transport as two greys that can be told apart. A place's bars stack them
@@ -518,16 +527,42 @@ export function fillYears(
 /**
  * The All chart: each year's dominant pressure, summed into the map's sections.
  * A class with no row in a year is 0, as the run leaves zero rows out.
+ * Where the classes of the latest year add up to less than COUNTED_FLOOR of
+ * the place's area, Intact each year is the area less that year's pressures.
  * @param rows - The place's rows.
+ * @param areaKm2 - The place's area.
  * @returns Nothing when the place has no dominant-pressure rows.
  */
-export function buildDominant(rows: PlaceStatRow[]): DominantChart | null {
+export function buildDominant(
+  rows: PlaceStatRow[],
+  areaKm2: number | null = null
+): DominantChart | null {
   const values = new Map<string, number>();
   for (const row of rows) {
     const match = row.statId.match(/^dominant_(.+)_area$/);
     if (match) values.set(`${match[1]}|${row.year}`, row.value);
   }
   if (!values.size) return null;
+  const yearSum = (year: number, pressures: boolean) => {
+    let sum = 0;
+    for (const [key, value] of values) {
+      const [id, at] = key.split('|');
+      if (Number(at) !== year) continue;
+      if (!pressures || (id !== 'none' && id !== 'water')) sum += value;
+    }
+    return sum;
+  };
+  const estimated =
+    !!areaKm2 && yearSum(DOMINANT_YEARS.last, false) < COUNTED_FLOOR * areaKm2;
+  if (estimated && areaKm2)
+    for (let year = DOMINANT_YEARS.first; year <= DOMINANT_YEARS.last; year++)
+      values.set(
+        `none|${year}`,
+        Math.max(
+          areaKm2 - yearSum(year, true) - (values.get(`water|${year}`) ?? 0),
+          0
+        )
+      );
   const parts = (year: number) =>
     DOMINANT_SEGMENTS.map(spec => {
       let classes: DominantClass[] = spec.classes
@@ -621,12 +656,14 @@ export function buildDominant(rows: PlaceStatRow[]): DominantChart | null {
         pressure: spec.id !== INTACT,
         icon: spec.id === INTACT ? null : sectionIcon(spec.id),
       })),
+    estimated,
   };
 }
 
 /**
  * The share of a place that is Intact in the latest year of the dominant
- * pressure, for the place's token.
+ * pressure, for the place's token: the list's figure, estimated from the area
+ * where Hansen has no land data.
  * @param placeId - `places.id`.
  * @returns The year and percent, or null when it is not counted or not read.
  */
@@ -635,42 +672,14 @@ export async function loadIntactShare(
 ): Promise<{ year: number; share: number } | null> {
   const supabase = placesClient();
   if (!supabase) return null;
-  const year = DOMINANT_YEARS.last;
   const { data, error } = await supabase
-    .from('place_stats_preferred')
-    .select('stat_id, value')
+    .from('place_intact_percent')
+    .select('year, percent')
     .eq('place_id', placeId)
-    .like('stat_id', 'dominant_%')
-    .eq('period_start', `${year}-01-01`);
-  if (error || !data?.length) return null;
-  return intactShare(
-    (data as { stat_id: string; value: number }[]).map(row => ({
-      statId: row.stat_id,
-      value: Number(row.value),
-    })),
-    year
-  );
-}
-
-/**
- * Intact as a percent of the counted ground: no pressure and water.
- * @param rows - One year's `dominant_<class>_area` rows.
- * @param year - Their year.
- * @returns Nothing when the rows count no ground.
- */
-export function intactShare(
-  rows: { statId: string; value: number }[],
-  year: number
-): { year: number; share: number } | null {
-  let total = 0;
-  let intact = 0;
-  for (const row of rows) {
-    const match = row.statId.match(/^dominant_(.+)_area$/);
-    if (!match) continue;
-    total += row.value;
-    if (match[1] === 'none' || match[1] === 'water') intact += row.value;
-  }
-  return total > 0 ? { year, share: (100 * intact) / total } : null;
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as { year: number; percent: number };
+  return { year: Number(row.year), share: Number(row.percent) };
 }
 
 /**
@@ -743,7 +752,7 @@ export function buildPlaceStats(
       });
     }
   }
-  const dominant = buildDominant(rows);
+  const dominant = buildDominant(rows, areaKm2);
   /** The dominant-pressure class of a snapshot theme, for its sparkline. */
   const DATED: Record<string, string> = { mines: 'mines', dams: 'dams' };
 

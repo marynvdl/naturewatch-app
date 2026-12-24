@@ -74,6 +74,7 @@ No Batch or Earth Engine work. The view adds one row a place, a few MB on the ho
 - Migration `20261224110000_intact_filter.sql` applied on the hosted database in 2 min 41 s. `place_intact_percent` holds 51,104 places, all for 2025, 4.7 MB.
 - Warm anonymous timings: window 0.75–0.79 s, with an Intact range or sort 0.76–0.77 s; count 0.74 s; rank 0.8 s; kept ids 0.73 s; extent 1.15 s; filter stats 1.4–1.5 s; the view 5 ms.
 - Three or more list reads at once slowed each past 1.5 s, so the app runs at most two at once and counts the dialog's draft after a 250 ms pause.
+- Hansen's datamask is no data over the high Arctic and remote oceanic islands, so Intact read about 0% there. `20261224120000_intact_area_estimate.sql`, applied in 2 min 55 s, estimates it as the area less the pressures where the classes cover under 90% of the boundary: 107 places, the Azores ecoregion from 0% to 89.6%. The profile does the same and says so under the chart. A rebuild with a second land mask is in the parcel's Deferred section.
 - Browser check: three clean runs out of four. The first page load after 30 idle minutes timed out on filter stats; that is in the parcel's Deferred section.
 
 ## How to work

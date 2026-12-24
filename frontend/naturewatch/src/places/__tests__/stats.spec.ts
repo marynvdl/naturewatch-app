@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildDominant,
-  intactShare,
   buildPlaceStats,
   classDataYear,
   croplandIn,
@@ -391,18 +390,34 @@ describe('buildDominant', () => {
     expect(built.icon).toBe('mdi-office-building');
   });
 
-  it('reads Intact as no pressure and water, of the counted ground', () => {
+  it('keeps Intact as counted where the classes cover the place', () => {
+    const chart = buildDominant(dominantRows, 105)!;
+    expect(chart.estimated).toBe(false);
+    expect(chart.intact[chart.intact.length - 1]).toMatchObject({
+      km2: 96,
+      share: 96,
+    });
+  });
+
+  it('estimates Intact from the area where Hansen has no land data', () => {
+    const chart = buildDominant(
+      rows([
+        ['dominant_roads_area', 2015, 10],
+        ['dominant_roads_area', 2025, 20],
+        ['dominant_built_area', 2025, 5],
+      ]),
+      100
+    )!;
+    expect(chart.estimated).toBe(true);
+    expect(chart.intact[0]).toMatchObject({ km2: 90, share: 90 });
+    expect(chart.intact[chart.intact.length - 1]).toMatchObject({
+      km2: 75,
+      share: 75,
+    });
+    expect(chart.years[chart.years.length - 1].totalKm2).toBe(100);
     expect(
-      intactShare(
-        [
-          { statId: 'dominant_none_area', value: 70 },
-          { statId: 'dominant_water_area', value: 10 },
-          { statId: 'dominant_cropland_area', value: 20 },
-        ],
-        2025
-      )
-    ).toEqual({ year: 2025, share: 80 });
-    expect(intactShare([], 2025)).toBeNull();
+      buildDominant(rows([['dominant_roads_area', 2025, 20]]))!.estimated
+    ).toBe(false);
   });
 
   it('gives mines and dams a sparkline of their dominant ground', () => {
