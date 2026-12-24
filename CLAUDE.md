@@ -49,7 +49,7 @@ Branch from `develop` and merge back through a pull request. `develop` is protec
 
 Name a branch `<type>/<short-name>`, and a task branch `<type>/task-NN-<name>`. The types are `feat`, `fix`, `docs`, `chore`, `ci`, and `data` for work on the hosted database, the bucket, or Batch. A commit subject is `<type>: <imperative summary>`, about 72 characters at most, with a body only when the reason is not recorded elsewhere. A pull request title has the same form and names the task, for example `feat: recognitions on the map (task 09b)`. Its description follows `.github/PULL_REQUEST_TEMPLATE.md` and holds only what is not recorded elsewhere. Pull requests are squash-merged, so the title becomes the one commit on the target branch.
 
-`develop` deploys Fly app `naturewatch`. `main` deploys Fly app `naturewatch-demo` (naturewatch.space). Feature work merges into `develop` only. Do not open or merge a pull request from `develop` into `main` until a production release is explicitly requested.
+`develop` deploys Fly app `naturewatch`. `main` deploys Fly app `naturewatch-demo` (naturewatch.space). Fly app `sooty-earth` (sooty.earth) is the beta: it deploys `develop` only from a manual workflow run, and each run is a deploy the user approves first. Feature work merges into `develop` only. Do not open or merge a pull request from `develop` into `main` until a production release is explicitly requested.
 
 Before a pull request, run the relevant local tests. For catalog or frontend changes, run the catalog vitest suite (`cd frontend/naturewatch && npx vitest run src/catalog`). After opening the pull request, do not wait for GitHub Actions. Report the pull request and the required checks. Do not treat it as ready to merge until those checks have passed.
 

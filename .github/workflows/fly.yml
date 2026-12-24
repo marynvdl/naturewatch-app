@@ -7,6 +7,9 @@ name: Test Suite and Deployment
 # docs-only ones included; skipping it would leave the pull request waiting
 # forever. A push to develop or main that only touches docs or Markdown skips
 # the suite and the deploy.
+# A push to develop deploys naturewatch; a push to main deploys naturewatch-demo.
+# The beta app sooty-earth (sooty.earth) deploys only from a manual run on
+# develop: gh workflow run fly.yml --ref develop. A manual run deploys nothing else.
 on:
   push:
     branches: [develop, main]
@@ -63,7 +66,7 @@ jobs:
     concurrency:
       group: deploy-test-app-${{ github.ref }}
       cancel-in-progress: true
-    if: github.ref == 'refs/heads/develop'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     steps:
       - name: Check out source code
         uses: actions/checkout@v7
@@ -75,6 +78,26 @@ jobs:
 
       - name: Deploy test app using flyctl
         run: flyctl deploy --build-arg VITE_APP_POSTHOG_TOKEN=${{ secrets.POSTHOG_TOKEN }} --build-arg VITE_SUPABASE_URL=${{ secrets.SUPABASE_URL }} --build-arg VITE_SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --app naturewatch --remote-only
+
+  deploy_beta_app:
+    name: Deploy Beta App
+    needs: test_suite
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: deploy-beta-app
+      cancel-in-progress: true
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
+    steps:
+      - name: Check out source code
+        uses: actions/checkout@v7
+        with:
+          ref: 'develop'
+
+      - name: Setup flyctl for beta app
+        uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Deploy beta app using flyctl
+        run: flyctl deploy --config fly.sooty-earth.toml --build-arg VITE_APP_POSTHOG_TOKEN=${{ secrets.POSTHOG_TOKEN }} --build-arg VITE_SUPABASE_URL=${{ secrets.SUPABASE_URL }} --build-arg VITE_SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --app sooty-earth --remote-only --ha=false
 
   deploy_demo_app:
     name: Deploy Demo App

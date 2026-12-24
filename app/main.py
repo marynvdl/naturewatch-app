@@ -1,3 +1,4 @@
+import os
 from pathlib import PurePosixPath
 
 from fastapi import FastAPI
@@ -21,7 +22,30 @@ class SpaStaticFiles(StaticFiles):
             return await super().get_response("index.html", scope)
 
 
+class NoIndexMiddleware:
+    """Ask search engines not to index or follow any response."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_header(message):
+            if message["type"] == "http.response.start":
+                message.setdefault("headers", [])
+                message["headers"] = list(message["headers"]) + [(b"x-robots-tag", b"noindex, nofollow")]
+            await send(message)
+
+        await self.app(scope, receive, send_with_header)
+
+
 app = FastAPI()
+# Set on the beta app only (fly.sooty-earth.toml).
+if os.environ.get("NOINDEX"):
+    app.add_middleware(NoIndexMiddleware)
 api = FastAPI(openapi_prefix="/api",
               title="Project NatureWatch",
               description="Project NatureWatch",
