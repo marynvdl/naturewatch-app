@@ -2,7 +2,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.main import SpaStaticFiles, api, app, health
+from app.main import NoIndexMiddleware, SpaStaticFiles, api, app, health
 
 client = TestClient(app)
 
@@ -50,3 +50,20 @@ def test_files_still_served_and_missing_files_404(spa_client):
 @pytest.mark.integration
 def test_api_unchanged_beside_spa(spa_client):
     assert spa_client.get("/api/health").json() == {"message": "Health OK"}
+
+
+@pytest.mark.unittest
+def test_noindex_header_when_middleware_added():
+    beta = FastAPI()
+    beta.mount("/api", api)
+    beta.add_middleware(NoIndexMiddleware)
+    response = TestClient(beta).get("/api/health")
+    assert response.status_code == 200
+    assert response.headers["x-robots-tag"] == "noindex, nofollow"
+
+
+@pytest.mark.unittest
+def test_no_noindex_header_without_it():
+    plain = FastAPI()
+    plain.mount("/api", api)
+    assert "x-robots-tag" not in TestClient(plain).get("/api/health").headers

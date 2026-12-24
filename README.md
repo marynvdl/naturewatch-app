@@ -16,6 +16,8 @@ A release is a pull request from `develop` into `main`. Tag the GitHub release f
 
 Pushing to `develop` deploys the Fly app `naturewatch`. Pushing to `main` deploys `naturewatch-demo` (naturewatch.space). Both deploys run only after the Test suite in [`.github/workflows/fly.yml`](.github/workflows/fly.yml). `fly.toml` names the test app; the production app name is only in the workflow.
 
+The beta app `sooty-earth` (sooty.earth, London) has its own config, [`fly.sooty-earth.toml`](fly.sooty-earth.toml). It deploys `develop` only when started by hand: `gh workflow run fly.yml --ref develop`, or "Run workflow" on `develop` in the Actions tab. A manual run deploys nothing else. The beta app sends `X-Robots-Tag: noindex, nofollow`.
+
 ## Tests
 
 Backend tests run from the repository root, with the dependencies in `requirements-dev.txt` (there is no `app/requirements-dev.txt`):

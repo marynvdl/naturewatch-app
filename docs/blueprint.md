@@ -59,7 +59,7 @@ For the app:
 2. Release through a pull request from `develop` to `main`.
 3. The recent release practice adds a version tag on `main`, then syncs the release merge back into `develop` through a pull request. Latest recorded release: `v1.1.3`.
 
-The app workflow runs tests and a Docker build on every push. Pushes to `develop` deploy Fly app `naturewatch`; pushes to `main` deploy `naturewatch-demo`.
+The app workflow runs tests and a Docker build on every push. Pushes to `develop` deploy Fly app `naturewatch`; pushes to `main` deploy `naturewatch-demo`. A manual run on `develop` deploys only the beta app `sooty-earth` in `lhr`, from `fly.sooty-earth.toml`, with one machine that stays on and a `noindex` header.
 
 Sooty Earth is built on `develop`. Do not open a pull request from `develop` into `main` until that public-site change is explicitly requested. naturewatch.space stays on the current release until then.
 
