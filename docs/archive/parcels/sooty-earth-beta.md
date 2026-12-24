@@ -2,7 +2,7 @@
 
 Shows the app as it stands on `develop` to a few beta users at sooty.earth, as a snapshot that changes only when the user redeploys it.
 
-*Defined on 24 December 2026, from the user's request. naturewatch.space stays on the current release from `main`.*
+*Defined on 24 December 2026, from the user's request. naturewatch.space stays on the current release from `main`. Closed on 24 December 2026: sooty.earth serves the beta.*
 
 ## Goal
 
@@ -26,7 +26,7 @@ https://sooty.earth serves the app from its own Fly app. Every map layer and the
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop`. Task files are written when a task starts.
 
-- [x] [Task 01 — Beta app](../archive/tasks/task-01-beta-app.md) — naturewatch-app
+- [x] [Task 01 — Beta app](../tasks/task-01-beta-app.md) — naturewatch-app
   - *Goal:* The Fly config for `sooty-earth`, the noindex header, a manual deploy job in the workflow that does not also redeploy develop, and PostHog's hostname. After merge, the app is created and deployed once, and answers on its `.fly.dev` address.
-- [ ] [Task 02 — Domain](../tasks/task-02-sooty-earth-domain.md) — naturewatch-app
+- [x] [Task 02 — Domain](../tasks/task-02-sooty-earth-domain.md) — naturewatch-app
   - *Goal:* A certificate for sooty.earth, the DNS records and the www forward at the registrar (done by the user), the origin in the tile bucket's CORS and the Mapbox token's restrictions, and a browser check of the map and the places list on sooty.earth.
