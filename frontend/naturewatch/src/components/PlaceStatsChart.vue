@@ -19,6 +19,9 @@ const props = defineProps<{
   focus?: string | null;
 }>();
 
+/** A view button was pressed, the chosen one too: the rows' filter resets. */
+const emit = defineEmits<{ reset: [] }>();
+
 /** All: the whole place by first pressure. Pressures: the pressures only. */
 const view = defineModel<'all' | 'pressures'>('view', { default: 'all' });
 /** Clicking the chosen view again keeps it: one view is always chosen. */
@@ -52,8 +55,10 @@ const scale = computed(() => (view.value === 'all' ? 'whole' : 'pressures'));
         aria-label="Chart"
         class="stats-chart-view"
       >
-        <SegmentedControlItem value="all">All</SegmentedControlItem>
-        <SegmentedControlItem value="pressures">
+        <SegmentedControlItem value="all" @click="emit('reset')">
+          All
+        </SegmentedControlItem>
+        <SegmentedControlItem value="pressures" @click="emit('reset')">
           Pressures only
         </SegmentedControlItem>
       </SegmentedControl>

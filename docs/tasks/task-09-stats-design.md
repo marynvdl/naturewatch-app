@@ -56,6 +56,13 @@ After the first build, the user chose these on 24 December 2026:
 - **Citation.** The place's citation ends the table and scrolls with it.
 - **Copy** is a right-click menu with a Copy item. No hint text.
 
+After the second build, the user chose these on 24 December 2026:
+
+- **Categories.** The rows follow the Landscape panel's categories. A category with several layers (Transport, Energy, Oil and gas, Dams) is a row with its total, and its layers follow under it, such as Roads and Railways. Categories, and the layers within one, run largest area first, after Intact.
+- **Reset.** Pressing All or Pressures only, the chosen one too, clears a pressed row.
+- **Scrollbar** has room between it and the rows.
+- **Method text.** The panel opens with the user's text, "How intactness statistics are currently calculated", with its caveats, then the sources, then the method's id.
+
 ## Do not
 
 - Do not change the Overview tab, the header, or the Intact ring, apart from the Places list on a phone.

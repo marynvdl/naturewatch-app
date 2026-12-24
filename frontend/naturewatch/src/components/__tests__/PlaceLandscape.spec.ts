@@ -64,14 +64,22 @@ const rowNames = (wrapper: Awaited<ReturnType<typeof mountTab>>) =>
 describe('PlaceLandscape', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('lists Intact first, then the layers, as the legend', async () => {
+  it('lists Intact, then the categories and their layers, largest first', async () => {
     const wrapper = await mountTab();
+    // Cropland 800 ha, Transport 475 ha (Roads 400, Railways 75), Tree loss 75 ha.
     expect(rowNames(wrapper)).toEqual([
       'Intact',
       'Cropland',
+      'Transport',
       'Roads',
       'Railways',
       'Tree loss',
+    ]);
+    expect(
+      wrapper.findAll('.landscape-item.is-layer').map(item => item.text())
+    ).toEqual([
+      expect.stringContaining('Roads'),
+      expect.stringContaining('Railways'),
     ]);
     expect(wrapper.find('.stats-chart-legend').exists()).toBe(false);
   });
@@ -88,6 +96,22 @@ describe('PlaceLandscape', () => {
     // Railways shares Transport with roads, so it is not faint.
     expect(wrapper.findAll('.landscape-item.is-faint')).toHaveLength(2);
     await roads.trigger('click');
+    expect(chart.props('focus')).toBeNull();
+  });
+
+  it('clears a pressed row from either view button', async () => {
+    const wrapper = await mountTab();
+    const chart = wrapper.getComponent(PlaceStatsChart);
+    await wrapper
+      .findAll('button.landscape-press')
+      .find(button => button.text() === 'Cropland')!
+      .trigger('click');
+    expect(chart.props('focus')).toBe('cropland');
+    // All is already chosen; pressing it again still clears the row.
+    await wrapper
+      .findAll('.stats-chart-view button')
+      .find(button => button.text() === 'All')!
+      .trigger('click');
     expect(chart.props('focus')).toBeNull();
   });
 

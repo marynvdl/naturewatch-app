@@ -1930,13 +1930,15 @@ describe('Place profile', () => {
     expect(panel).not.toContain('Tracks');
     // The sources open in a panel from the info button.
     expect(document.body.textContent).not.toContain(
-      'How the figures are counted'
+      'How intactness statistics are currently calculated'
     );
     await wrapper
       .get('button[aria-label="Sources and method"]')
       .trigger('click');
     await flushPromises();
-    expect(document.body.textContent).toContain('How the figures are counted');
+    expect(document.body.textContent).toContain(
+      'How intactness statistics are currently calculated'
+    );
     expect(document.body.textContent).toContain('GLAD annual cropland');
     wrapper.unmount();
   });

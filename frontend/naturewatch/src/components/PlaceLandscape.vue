@@ -51,6 +51,8 @@ interface LandscapeRow {
   km2: number;
   note: string | null;
   kinds: StatKind[];
+  /** 0 for Intact and the Landscape panel's categories, 1 for a layer under one. */
+  level: 0 | 1;
 }
 
 const props = defineProps<{
@@ -64,7 +66,7 @@ const props = defineProps<{
 const timeline = useTimelineStore();
 /** A phone: the line column is narrower. */
 const narrow = useMediaQuery('(max-width: 720px)');
-const LINE_WIDTH = computed(() => (narrow.value ? 56 : 96));
+const LINE_WIDTH = computed(() => (narrow.value ? 56 : 88));
 
 const status = ref<'loading' | 'ok' | 'unconfigured' | 'error'>('loading');
 const rows = ref<PlaceStatRow[]>([]);
@@ -132,24 +134,55 @@ const list = computed<LandscapeRow[]>(() => {
       km2: intact[intact.length - 1].km2,
       note: null,
       kinds: [],
+      level: 0,
     });
-  for (const section of stats.value?.sections ?? [])
-    for (const theme of section.themes) {
-      const series =
-        theme.series && theme.series.length > 1 ? theme.series : null;
-      const last = series?.[series.length - 1];
-      out.push({
-        key: theme.id,
-        label: theme.label,
-        colour: theme.colour,
-        icon: section.icon,
-        part: parts.value.has(section.id) ? section.id : null,
-        series,
-        km2: last ? last.km2 : theme.km2,
-        note: theme.seriesNote,
-        kinds: theme.kinds,
-      });
-    }
+  // The Landscape panel's categories, largest first. A category of one layer
+  // of the same name, such as Built, is one row; any other, such as
+  // Transport, is a heading row over its layers, largest first.
+  const categories = (stats.value?.sections ?? []).map(section => {
+    const part = parts.value.has(section.id) ? section.id : null;
+    const layers: LandscapeRow[] = section.themes
+      .map(theme => {
+        const series =
+          theme.series && theme.series.length > 1 ? theme.series : null;
+        const last = series?.[series.length - 1];
+        return {
+          key: theme.id,
+          label: theme.label,
+          colour: theme.colour,
+          icon: section.icon,
+          part,
+          series,
+          km2: last ? last.km2 : theme.km2,
+          note: theme.seriesNote,
+          kinds: theme.kinds,
+          level: 1 as const,
+        };
+      })
+      .sort((a, b) => b.km2 - a.km2);
+    const km2 = layers.reduce((sum, layer) => sum + layer.km2, 0);
+    const single = layers.length === 1 && layers[0].label === section.label;
+    const rows: LandscapeRow[] = single
+      ? [{ ...layers[0], level: 0 }]
+      : [
+          {
+            key: `section-${section.id}`,
+            label: section.label,
+            colour: layers[0].colour,
+            icon: section.icon,
+            part,
+            series: null,
+            km2,
+            note: null,
+            kinds: [],
+            level: 0,
+          },
+          ...layers,
+        ];
+    return { km2, rows };
+  });
+  categories.sort((a, b) => b.km2 - a.km2);
+  for (const category of categories) out.push(...category.rows);
   return out;
 });
 
@@ -267,6 +300,7 @@ function onMenuOpen(value: boolean) {
         :dominant="stats.dominant"
         :focus="focus"
         :mark-year="timeline.activeYear"
+        @reset="focus = null"
       />
 
       <ContextMenuRoot :open="menuOpen" @update:open="onMenuOpen">
@@ -307,6 +341,7 @@ function onMenuOpen(value: boolean) {
                 class="landscape-item"
                 :class="{
                   'landscape-intact': row.key === 'intact',
+                  'is-layer': row.level === 1,
                   'is-faint': faint(row),
                 }"
               >
@@ -338,7 +373,7 @@ function onMenuOpen(value: boolean) {
                         aria-hidden="true"
                       />
                       <LayerIcon
-                        v-else
+                        v-else-if="row.level === 0"
                         class="landscape-icon"
                         :name="row.icon"
                         :size="15"
@@ -444,35 +479,88 @@ function onMenuOpen(value: boolean) {
                   side="top"
                   align="end"
                   :collision-padding="12"
-                  class="landscape-sources nw:z-[1200] nw:w-80 nw:gap-2 nw:shadow-none"
+                  class="landscape-sources nw:z-[1200] nw:w-96 nw:gap-2 nw:shadow-none"
                   aria-label="Sources and method"
                 >
                   <p class="landscape-sources-title">
-                    How the figures are counted
-                  </p>
-                  <p v-for="method in methods" :key="method.id">
-                    {{ method.text }}
+                    How intactness statistics are currently calculated
                   </p>
                   <p>
-                    Lines and points, such as roads and wells, count as the
-                    ground of the map’s 28 m pixels they cross, not as a length
-                    or a number of sites.
-                  </p>
-                  <p v-if="stats.dominant">
-                    <strong>All</strong>
-                    gives each pixel its first pressure, in this order: built,
-                    mines, oil and gas sites, power sites, dams, roads,
-                    railways, power lines, pipelines, water works, cropland,
-                    tree loss since 2001. A pixel with none of them, open water
-                    included, is Intact.
+                    Each approximately 30 m pixel is assigned a single category
+                    based on the dominant mapped human pressure, creating one
+                    classification map for each year. Where multiple pressures
+                    overlap, a predefined priority determines which is shown,
+                    avoiding double-counting. For example, an area that was
+                    first cleared of trees and subsequently cultivated is
+                    classified as cropland rather than tree-cover loss in the
+                    overall graph. To see the area of each individual pressure
+                    use the filter.
                   </p>
                   <p>
-                    A line runs from its first year to its latest. Tree loss
-                    adds up from 2001. A hatched year repeats a layer’s nearest
-                    data year.
+                    The area affected by each pressure is then calculated.
+                    <strong>
+                      Intactness is currently estimated as the proportion of
+                      land without any of the mapped pressures.
+                    </strong>
                   </p>
-                  <p class="landscape-method-id">
-                    Method {{ methods.map(method => method.id).join(', ') }}
+                  <p>
+                    This provides a simple, consistent way to compare Places and
+                    track changes over time. However, it is an estimate of
+                    <em>apparent intactness,</em>
+                    not a complete measure of ecological integrity. It may
+                    overestimate intactness because several important factors
+                    are not yet considered:
+                  </p>
+                  <ul class="landscape-caveats">
+                    <li>
+                      <strong>Edge effects:</strong>
+                      Human activities such as cropland, mining and
+                      infrastructure can affect surrounding habitats well beyond
+                      their physical boundaries.
+                    </li>
+                    <li>
+                      <strong>Rivers and watersheds:</strong>
+                      Land-use activities can have downstream impacts on water
+                      quality, sedimentation and aquatic ecosystems, even far
+                      from the original disturbance.
+                    </li>
+                    <li>
+                      <strong>Habitat fragmentation:</strong>
+                      The calculation considers the total area affected, but not
+                      how disturbances are distributed. Scattered clearing can
+                      fragment habitats, increase edge exposure and reduce
+                      interior habitat much more than the same area of
+                      concentrated clearing.
+                    </li>
+                    <li>
+                      <strong>Missing pressures:</strong>
+                      Not all human pressures are currently mapped. Examples
+                      include overgrazing, invasive species, hunting and
+                      historical land-cover changes predating the available
+                      datasets.
+                    </li>
+                    <li>
+                      <strong>Spatial scale:</strong>
+                      Calculations currently operate at approximately 30 m
+                      resolution without explicitly considering wider landscape
+                      patterns. Ecological impacts can extend across much larger
+                      areas, depending on the ecosystem and species concerned.
+                    </li>
+                    <li>
+                      <strong>Species integrity</strong>
+                      : Species distribution and interactions have not yet been
+                      considered: an area may have intact habitat detectable
+                      from space, but without any viable animal populations.
+                    </li>
+                  </ul>
+                  <p>
+                    <strong>In summary:</strong>
+                    The current statistics describe how much land is affected by
+                    the human pressures we can map, but not yet the full
+                    ecological consequences of those pressures. Future
+                    improvements will aim to incorporate landscape structure,
+                    connectivity and impacts extending beyond directly modified
+                    areas.
                   </p>
                   <p class="landscape-sources-title is-sources">Sources</p>
                   <ul>
@@ -494,6 +582,9 @@ function onMenuOpen(value: boolean) {
                       </span>
                     </li>
                   </ul>
+                  <p class="landscape-method-id">
+                    Method {{ methods.map(method => method.id).join(', ') }}
+                  </p>
                 </PopoverContent>
               </Popover>
             </div>
@@ -548,11 +639,13 @@ function onMenuOpen(value: boolean) {
  * The table of rows: on a wide screen only it scrolls, under the fixed chart,
  * and never sideways. Its padding leaves room for a pressed row's background.
  */
+/* Room between the rows and the scrollbar, which keeps its place. */
 .landscape-scroll {
   flex: 1 1 auto;
   min-height: 0;
   margin: 0 -4px;
-  padding: 0 4px;
+  padding: 0 12px 0 4px;
+  scrollbar-gutter: stable;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -609,7 +702,16 @@ function onMenuOpen(value: boolean) {
   list-style: none;
 }
 
-.landscape-item + .landscape-item {
+/* A layer sits under its category, indented, without a rule between them. */
+.landscape-item.is-layer .landscape-press {
+  padding-left: 12px;
+}
+
+.landscape-item.is-layer .landscape-kind-name {
+  padding-left: 26px;
+}
+
+.landscape-item + .landscape-item:not(.is-layer) {
   border-top: 1px solid var(--border);
 }
 
@@ -679,7 +781,7 @@ button.landscape-press {
 .landscape-fold {
   display: grid;
   flex: none;
-  width: 20px;
+  width: 16px;
   height: 20px;
   padding: 0;
   place-items: center;
@@ -868,6 +970,22 @@ button.landscape-press {
   display: flex;
   flex-direction: column;
   gap: 1px;
+}
+
+.landscape-sources em {
+  font-style: italic;
+}
+
+.landscape-sources ul.landscape-caveats {
+  gap: 4px;
+  padding-left: 16px;
+  list-style: disc;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.landscape-sources ul.landscape-caveats li {
+  display: list-item;
 }
 
 .landscape-sources a {
