@@ -1918,7 +1918,8 @@ describe('Place profile', () => {
     const panel = wrapper.get('[role="tabpanel"]').text();
     expect(panel).toContain('Cropland');
     expect(panel).toContain('1,146 ha');
-    expect(panel).toContain('< 0.1%');
+    // The rows give areas, not shares.
+    expect(wrapper.get('.landscape-list').text()).not.toContain('%');
     // Roads are one row, without their kinds.
     expect(panel).toContain('Roads');
     expect(panel).not.toContain('Tracks');

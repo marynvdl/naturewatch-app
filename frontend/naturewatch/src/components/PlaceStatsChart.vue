@@ -195,10 +195,19 @@ const legend = computed(() =>
 
 .stats-chart-legend li {
   display: inline-flex;
-  transition: opacity 150ms;
 }
 
-.stats-chart-legend li.is-faint {
+/*
+ * A part the plot does not draw is dimmed by colour, not opacity, and at
+ * once: an opacity change moves the chip to its own layer and back, which
+ * blinks its text.
+ */
+.stats-chart-legend li.is-faint .stats-chart-chip {
+  color: color-mix(in srgb, var(--foreground) 35%, transparent);
+  border-color: color-mix(in srgb, var(--border) 50%, transparent);
+}
+
+.stats-chart-legend li.is-faint .stats-chart-swatch {
   opacity: 0.35;
 }
 
@@ -242,8 +251,8 @@ button.stats-chart-chip.is-on {
 .is-carried-key {
   background: repeating-linear-gradient(
     45deg,
-    var(--muted-foreground) 0 2px,
-    var(--background) 2px 4px
+    color-mix(in srgb, var(--muted-foreground) 45%, transparent) 0 1px,
+    transparent 1px 3px
   );
 }
 </style>

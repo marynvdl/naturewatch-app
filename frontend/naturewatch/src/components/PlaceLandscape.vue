@@ -14,7 +14,6 @@ import { STATS_NOT_CALCULATED } from '@/places/display';
 import {
   buildPlaceStats,
   INTACT_COLOUR,
-  formatShare,
   formatStatHaShort,
   loadPlaceStats,
   statCredits,
@@ -33,7 +32,6 @@ interface LandscapeRow {
   /** km² by year, for the line, or null for one figure. */
   series: StatYear[] | null;
   km2: number;
-  share: number | null;
   note: string | null;
   kind: boolean;
 }
@@ -76,8 +74,7 @@ const hasTreeLoss = computed(() =>
 );
 /**
  * The rows: Intact first, then the layers in the legend's order, each with
- * its kinds. A row with years shows its first and last; Intact leaves its
- * share to the ring by the place's name.
+ * its kinds. A row with years shows its first and last area.
  */
 const list = computed<LandscapeRow[]>(() => {
   const out: LandscapeRow[] = [];
@@ -89,7 +86,6 @@ const list = computed<LandscapeRow[]>(() => {
       colour: INTACT_COLOUR,
       series: intact,
       km2: intact[intact.length - 1].km2,
-      share: null,
       note: null,
       kind: false,
     });
@@ -104,7 +100,6 @@ const list = computed<LandscapeRow[]>(() => {
         colour: theme.colour,
         series,
         km2: last ? last.km2 : theme.km2,
-        share: last ? last.share : theme.share,
         note: theme.seriesNote,
         kind: false,
       });
@@ -115,7 +110,6 @@ const list = computed<LandscapeRow[]>(() => {
           colour: null,
           series: null,
           km2: kind.km2,
-          share: null,
           note: null,
           kind: true,
         });
@@ -149,14 +143,16 @@ const list = computed<LandscapeRow[]>(() => {
           <span class="landscape-start">First</span>
           <span class="landscape-line" />
           <span class="landscape-end">Latest</span>
-          <span class="landscape-share">Share</span>
         </div>
         <dl class="landscape-rows">
           <div
             v-for="row in list"
             :key="row.key"
             class="landscape-row"
-            :class="{ 'landscape-kind': row.kind }"
+            :class="{
+              'landscape-kind': row.kind,
+              'landscape-intact': row.key === 'intact',
+            }"
           >
             <dt>
               <span
@@ -179,9 +175,6 @@ const list = computed<LandscapeRow[]>(() => {
               />
               <span class="landscape-end">
                 {{ formatStatHaShort(row.km2) }} ha
-              </span>
-              <span v-if="row.share !== null" class="landscape-share">
-                {{ formatShare(row.share) }}%
               </span>
             </dd>
           </div>
@@ -208,13 +201,12 @@ const list = computed<LandscapeRow[]>(() => {
           <p class="nw:text-sm nw:font-medium">Sources and method</p>
           <p class="landscape-note landscape-lines">
             Lines and points are counted as the ground of the map’s 28 m pixels
-            they cross, not as a length or a number of sites. A share is of the
-            place’s area, or of the ground the layer covers for cropland and
-            built. All is each pixel’s first pressure, in this order: built,
-            mines, oil and gas sites, power sites, dams, roads, railways, power
-            lines, pipelines, water works, cropland, tree loss since 2001. A
-            pixel with none of them, open water included, is Intact. A line runs
-            from 2015, or 2001 for tree loss, to the latest year.
+            they cross, not as a length or a number of sites. All is each
+            pixel’s first pressure, in this order: built, mines, oil and gas
+            sites, power sites, dams, roads, railways, power lines, pipelines,
+            water works, cropland, tree loss since 2001. A pixel with none of
+            them, open water included, is Intact. A line runs from 2015, or 2001
+            for tree loss, to the latest year.
           </p>
           <ul>
             <li v-for="credit in credits" :key="credit.title">
@@ -290,11 +282,11 @@ const list = computed<LandscapeRow[]>(() => {
 
 /*
  * One grid for the whole list: every row takes its columns, so the starts,
- * lines, ends and shares line up and each column fits its widest figure.
+ * lines and ends line up and each column fits its widest figure.
  */
 .landscape-list {
   display: grid;
-  grid-template-columns: minmax(72px, 1fr) auto 64px auto auto;
+  grid-template-columns: minmax(72px, 1fr) auto 64px auto;
   column-gap: 8px;
 }
 
@@ -318,6 +310,16 @@ const list = computed<LandscapeRow[]>(() => {
 
 .landscape-row:not(.landscape-kind) + .landscape-row:not(.landscape-kind) {
   border-top: 1px solid var(--border);
+}
+
+/* Intact is not a pressure: a heavier rule sets it apart from the rows below. */
+.landscape-intact {
+  border-bottom: 2px solid
+    color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+}
+
+.landscape-intact + .landscape-row {
+  border-top: 0 !important;
 }
 
 .landscape-row dt {
@@ -354,13 +356,6 @@ const list = computed<LandscapeRow[]>(() => {
   grid-column: 4;
   text-align: right;
   color: var(--foreground);
-  white-space: nowrap;
-}
-
-.landscape-share {
-  grid-column: 5;
-  text-align: right;
-  color: var(--muted-foreground);
   white-space: nowrap;
 }
 

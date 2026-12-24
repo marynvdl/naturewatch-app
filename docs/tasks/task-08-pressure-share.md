@@ -70,6 +70,8 @@ After the first preview, the user chose these on 23 December 2026:
 - **Legend.** Every chip is a button in both views: it draws its part alone on a fitted axis. Intact is not a chip under Pressures only.
 - **Rows.** One grid for the list, with column heads First, Latest and Share. A line has a dot at each end, and its hover gives the year and area. Labels carry no years, and one name is used throughout: Tree loss, Cropland.
 
+**After the fourth preview, the user chose these on 24 December 2026:** lighter hatching; no shares in the rows or the chart's hover, which give hectares; a heavier rule under Intact; legend chips that dim at once, without a fade.
+
 ## Do not
 
 - Do not add a chart library, a migration or a new stat.

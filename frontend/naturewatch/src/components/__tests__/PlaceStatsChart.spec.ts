@@ -212,7 +212,8 @@ describe('PlaceStatsChart', () => {
     await plot.trigger('pointermove', { clientX: 5 });
     const tip = wrapper.get('.dominant-tip').text();
     expect(tip).toContain('2015');
-    expect(tip).toContain('Transport 400 ha · 4.0%, carried from 2026');
+    expect(tip).toContain('Transport 400 ha, carried from 2026');
+    expect(tip).not.toContain('%');
   });
 
   it('without dominant rows, has no All and always shows a pressure', () => {

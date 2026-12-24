@@ -7,7 +7,6 @@ import {
   niceCeiling,
 } from '@/places/chartGeometry';
 import {
-  formatShare,
   formatStatHa,
   type DominantChart,
   type DominantSegment,
@@ -84,9 +83,9 @@ function tipSegments(item: DominantYear): DominantSegment[] {
   return shownSegments(item);
 }
 
-/** One segment in words: name, hectares and share. */
+/** One segment in words: name and hectares. */
 function describe(segment: DominantSegment): string {
-  return `${segment.label} ${formatStatHa(segment.km2)} ha · ${formatShare(segment.share)}%`;
+  return `${segment.label} ${formatStatHa(segment.km2)} ha`;
 }
 
 /** A year in words, for screen readers and the table. */
@@ -375,8 +374,8 @@ const markLabel = computed(() => {
 .dominant-segment.is-carried {
   background-image: repeating-linear-gradient(
     45deg,
-    transparent 0 4px,
-    color-mix(in srgb, var(--background) 55%, transparent) 4px 5px
+    transparent 0 5px,
+    color-mix(in srgb, var(--background) 30%, transparent) 5px 6px
   ) !important;
 }
 
