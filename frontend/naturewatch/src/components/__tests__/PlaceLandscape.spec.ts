@@ -125,29 +125,53 @@ describe('PlaceLandscape', () => {
     expect(wrapper.findAll('.sparkline-lead')).toHaveLength(2);
   });
 
-  it('gives Intact its first and latest share in pills that do not overlap', async () => {
+  it('gives Intact its first and latest share under its two figures', async () => {
     const wrapper = await mountTab();
-    const pills = wrapper.findAll('.landscape-pill');
-    expect(pills.map(pill => pill.text())).toEqual(['90.0%', '88.0%']);
-    const [first, last] = pills.map(pill =>
-      parseFloat((pill.element as HTMLElement).style.left)
-    );
-    expect(last - first).toBeGreaterThanOrEqual(34);
+    const intact = wrapper.get('.landscape-intact');
+    expect(intact.get('.landscape-start .landscape-pill').text()).toBe('90.0%');
+    expect(intact.get('.landscape-end .landscape-pill').text()).toBe('88.0%');
   });
 
-  it('copies a figure on a right-click', async () => {
+  it('ends the table with the citation', async () => {
+    setActivePinia(createPinia());
+    const wrapper = mount(PlaceLandscape, {
+      props: { placeId: 'p', areaKm2: 100, source: 'WDPCA October 2026' },
+    });
+    await flushPromises();
+    expect(wrapper.get('.landscape-scroll .landscape-citation').text()).toBe(
+      'WDPCA October 2026'
+    );
+  });
+
+  it('offers to copy a figure from its right-click menu', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText } });
     const wrapper = await mountTab();
-    const latest = wrapper
+    const figure = wrapper
       .findAll('.landscape-rows > .landscape-item')
       .find(item => item.text().includes('Roads'))!
-      .get('.landscape-end');
-    await latest.trigger('contextmenu');
+      .get('.landscape-end .landscape-figure');
+    await figure.trigger('pointerdown', { button: 2 });
+    await figure.trigger('contextmenu');
+    await flushPromises();
+    const item = document.body.querySelector<HTMLElement>(
+      '.landscape-menu-item'
+    );
+    expect(item?.textContent).toContain('Copy 400');
+    item!.click();
     await flushPromises();
     expect(writeText).toHaveBeenCalledWith('400');
-    expect(wrapper.get('.landscape-copied').text()).toBe(
-      'Copied 400 · Roads, ha'
-    );
+    expect(wrapper.get('.landscape-copied').text()).toBe('Copied 400');
+    wrapper.unmount();
+  });
+
+  it('opens no menu away from a figure', async () => {
+    const wrapper = await mountTab();
+    const name = wrapper.get('.landscape-press');
+    await name.trigger('pointerdown', { button: 2 });
+    await name.trigger('contextmenu');
+    await flushPromises();
+    expect(document.body.querySelector('.landscape-menu-item')).toBeNull();
+    wrapper.unmount();
   });
 });

@@ -9,24 +9,40 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 const SHOWN_FOR = 1800;
 
 /**
- * Copy a figure to the clipboard, on a right-click, and say so.
- * @param event - The `contextmenu` event, whose menu is replaced.
- * @param value - The bare number, such as "1335".
- * @param label - What it is, such as "Tree loss, 2025, ha".
+ * Copy through a hidden text box, for a page the Clipboard API refuses, such
+ * as one inside an editor's preview.
  */
-export async function copyFigure(
-  event: Event,
-  value: string,
-  label: string
-): Promise<void> {
-  event.preventDefault();
-  let message = `Copied ${value} · ${label}`;
+function copyBySelection(value: string): boolean {
+  const box = document.createElement('textarea');
+  box.value = value;
+  box.setAttribute('readonly', '');
+  box.style.position = 'fixed';
+  box.style.opacity = '0';
+  document.body.appendChild(box);
+  box.select();
+  try {
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    box.remove();
+  }
+}
+
+/**
+ * Copy a figure to the clipboard, from the Copy item of its right-click menu,
+ * and say so.
+ * @param value - The bare number, such as "1335".
+ */
+export async function copyFigure(value: string): Promise<void> {
+  let copied: boolean;
   try {
     await navigator.clipboard.writeText(value);
+    copied = true;
   } catch {
-    message = `Could not copy ${value}`;
+    copied = copyBySelection(value);
   }
-  copiedMessage.value = message;
+  copiedMessage.value = copied ? `Copied ${value}` : `Could not copy ${value}`;
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     copiedMessage.value = null;

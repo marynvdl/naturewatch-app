@@ -808,11 +808,15 @@ function onTabKey(event: KeyboardEvent, index: number) {
             v-else-if="activeTab === 'landscape'"
             :place-id="place.id"
             :area-km2="place.areaKm2"
+            :source="source"
           />
 
           <p v-else class="place-note">{{ SPECIES_NOTHING_YET }}</p>
         </div>
-        <p v-if="!relatedList" class="place-source">
+        <p
+          v-if="!relatedList && activeTab !== 'landscape'"
+          class="place-source"
+        >
           {{ source }}
         </p>
       </template>
@@ -1077,9 +1081,15 @@ function onTabKey(event: KeyboardEvent, index: number) {
     min-height: 0;
   }
 
-  .place-profile.is-list-tab .place-related,
-  .place-profile.is-list-tab .status,
+  /* Landscape keeps its chart fixed and scrolls only its table of rows. */
   .place-profile.is-list-tab .landscape {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .place-profile.is-list-tab .place-related,
+  .place-profile.is-list-tab .status {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;

@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
-import { ChevronRight, Info, Leaf } from '@lucide/vue';
+import { ChevronRight, Copy, Info, Leaf } from '@lucide/vue';
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuPortal,
+  ContextMenuRoot,
+  ContextMenuTrigger,
+} from 'reka-ui';
 import {
   Popover,
   PopoverContent,
@@ -50,6 +57,8 @@ const props = defineProps<{
   placeId: string;
   /** The place's area, the share's whole where a layer has no valid area. */
   areaKm2: number | null;
+  /** The place's citation, which ends the scrolling list. */
+  source?: string;
 }>();
 
 const timeline = useTimelineStore();
@@ -192,30 +201,6 @@ const axisYears = computed(() => {
   ];
 });
 
-/** The pill's width in px, and the room kept between two pills. */
-const PILL = 34;
-const PILL_GAP = 4;
-/** The First column and its gap, in px, as in the grid below. */
-const FIRST_COLUMN = 46;
-/** Intact's first and latest share, in pills under its line's ends that never overlap. */
-const intactPills = computed(() => {
-  const line = list.value.find(row => row.key === 'intact')?.series;
-  if (!line || line.length < 2) return [];
-  const first = line[0];
-  const last = line[line.length - 1];
-  // Under its row's figures, which leave room below them, a pill may reach
-  // into the columns beside the line.
-  const lastLeft = xOf(last.year) - PILL / 2;
-  const firstLeft = Math.max(
-    -FIRST_COLUMN,
-    Math.min(xOf(first.year) - PILL / 2, lastLeft - PILL - PILL_GAP)
-  );
-  return [
-    { item: first, left: `${firstLeft}px` },
-    { item: last, left: `${lastLeft}px` },
-  ];
-});
-
 /** A row the chart can draw alone. Under Pressures only, Intact cannot. */
 function pressable(row: LandscapeRow): boolean {
   return row.part !== null && (view.value === 'all' || row.part !== 'intact');
@@ -239,34 +224,26 @@ function faint(row: LandscapeRow): boolean {
   );
 }
 
-/** What a figure's hover says. */
-const copyTitle = 'Click or right-click to copy';
-/** Copy a row's first figure. */
-function copyFirst(event: MouseEvent, row: LandscapeRow) {
-  const first = row.series?.[0];
-  if (first)
-    copyFigure(event, copyHa(first.km2), `${row.label}, ${first.year}, ha`);
+/**
+ * The figure under the pointer when the right button went down, which the
+ * menu offers to copy. A figure, a pill or a line's hovered year carries its
+ * bare number in `data-copy`. Anywhere else, the menu does not open.
+ */
+const copyValue = ref<string | null>(null);
+const menuOpen = ref(false);
+/**
+ *
+ */
+function onPointerDown(event: PointerEvent) {
+  if (event.button !== 2) return;
+  const target = (event.target as Element | null)?.closest('[data-copy]');
+  copyValue.value = target?.getAttribute('data-copy') || null;
 }
-/** Copy a row's latest figure. */
-function copyLatest(event: MouseEvent, row: LandscapeRow) {
-  const year = row.series?.[row.series.length - 1].year;
-  copyFigure(
-    event,
-    copyHa(row.km2),
-    [row.label, year, 'ha'].filter(Boolean).join(', ')
-  );
-}
-/** Copy one of Intact's shares. */
-function copyPill(event: MouseEvent, item: StatYear) {
-  copyFigure(
-    event,
-    formatShare(item.share ?? 0),
-    `Intact, ${item.year}, % of the place`
-  );
-}
-/** Copy a kind's figure. */
-function copyKind(event: MouseEvent, row: LandscapeRow, kind: StatKind) {
-  copyFigure(event, copyHa(kind.km2), `${row.label}, ${kind.label}, ha`);
+/**
+ *
+ */
+function onMenuOpen(value: boolean) {
+  menuOpen.value = value && copyValue.value !== null;
 }
 </script>
 
@@ -282,247 +259,267 @@ function copyKind(event: MouseEvent, row: LandscapeRow, kind: StatKind) {
     <p v-else-if="!stats" class="landscape-note">{{ STATS_NOT_CALCULATED }}</p>
 
     <template v-else>
-      <div class="landscape-pinned">
-        <PlaceStatsChart
-          v-if="stats.charts.length || stats.dominant"
-          v-model:view="view"
-          :charts="stats.charts"
-          :dominant="stats.dominant"
-          :focus="focus"
-          :mark-year="timeline.activeYear"
-        />
-        <div
-          class="landscape-head"
-          :style="{ '--line': `${LINE_WIDTH}px` }"
-          aria-hidden="true"
-        >
-          <div v-if="axisYears.length" class="landscape-row">
-            <span />
-            <span />
-            <span class="landscape-axis">
-              <span
-                v-for="tick in axisYears"
-                :key="tick.year"
-                :class="`is-${tick.anchor}`"
-                :style="{ left: tick.left }"
-              >
-                {{ tick.year }}
-              </span>
-            </span>
-            <span />
-          </div>
-          <div class="landscape-row">
-            <span />
-            <span class="landscape-start">First</span>
-            <span />
-            <span class="landscape-end">Latest</span>
-          </div>
-        </div>
-      </div>
+      <PlaceStatsChart
+        v-if="stats.charts.length || stats.dominant"
+        v-model:view="view"
+        class="landscape-chart"
+        :charts="stats.charts"
+        :dominant="stats.dominant"
+        :focus="focus"
+        :mark-year="timeline.activeYear"
+      />
 
-      <ul class="landscape-rows" :style="{ '--line': `${LINE_WIDTH}px` }">
-        <li
-          v-for="row in list"
-          :key="row.key"
-          class="landscape-item"
-          :class="{
-            'landscape-intact': row.key === 'intact',
-            'is-faint': faint(row),
-          }"
-        >
+      <ContextMenuRoot :open="menuOpen" @update:open="onMenuOpen">
+        <ContextMenuTrigger as-child>
           <div
-            class="landscape-row"
-            :class="{ 'is-on': row.part !== null && row.part === focus }"
+            class="landscape-scroll"
+            :style="{ '--line': `${LINE_WIDTH}px` }"
+            @pointerdown.capture="onPointerDown"
           >
-            <span class="landscape-name">
-              <button
-                v-if="pressable(row)"
-                type="button"
-                class="landscape-press"
-                :aria-pressed="row.part === focus"
-                :title="`Draw ${row.label} alone in the chart`"
-                @click="press(row)"
-              >
-                <Leaf
-                  v-if="row.icon === null"
-                  class="landscape-icon"
-                  :size="15"
-                  :stroke-width="1.9"
-                  :color="row.colour"
-                  aria-hidden="true"
-                />
-                <LayerIcon
-                  v-else
-                  class="landscape-icon"
-                  :name="row.icon"
-                  :size="15"
-                  :style="{ color: row.colour }"
-                />
-                {{ row.label }}
-              </button>
-              <span v-else class="landscape-press">
-                <LayerIcon
-                  v-if="row.icon"
-                  class="landscape-icon"
-                  :name="row.icon"
-                  :size="15"
-                  :style="{ color: row.colour }"
-                />
-                <Leaf
-                  v-else
-                  class="landscape-icon"
-                  :size="15"
-                  :stroke-width="1.9"
-                  :color="row.colour"
-                  aria-hidden="true"
-                />
-                {{ row.label }}
-              </span>
-              <button
-                v-if="row.kinds.length"
-                type="button"
-                class="landscape-fold"
-                :class="{ 'is-open': open.has(row.key) }"
-                :aria-expanded="open.has(row.key)"
-                :aria-label="`${row.label} by kind`"
-                @click="toggleKinds(row)"
-              >
-                <ChevronRight :size="12" aria-hidden="true" />
-              </button>
-            </span>
-            <button
-              v-if="row.series"
-              type="button"
-              class="landscape-start landscape-figure"
-              :title="copyTitle"
-              @click="copyFirst($event, row)"
-              @contextmenu="copyFirst($event, row)"
-            >
-              {{ formatStatHaShort(row.series[0].km2) }}
-            </button>
-            <span v-else />
-            <span class="landscape-line">
-              <PlaceSparkline
-                v-if="row.series"
-                :years="row.series"
-                :colour="row.colour"
-                :note="row.note"
-                :axis="axis"
-                :label="row.label"
-                :width="LINE_WIDTH"
-              />
-              <template v-if="row.key === 'intact'">
-                <button
-                  v-for="pill in intactPills"
-                  :key="pill.item.year"
-                  type="button"
-                  class="landscape-pill"
-                  :style="{ left: pill.left }"
-                  :title="`Intact in ${pill.item.year}. ${copyTitle}`"
-                  @click="copyPill($event, pill.item)"
-                  @contextmenu="copyPill($event, pill.item)"
-                >
-                  {{ formatShare(pill.item.share ?? 0) }}%
-                </button>
-              </template>
-            </span>
-            <button
-              type="button"
-              class="landscape-end landscape-figure"
-              :title="copyTitle"
-              @click="copyLatest($event, row)"
-              @contextmenu="copyLatest($event, row)"
-            >
-              {{ formatStatHaShort(row.km2) }} ha
-            </button>
-          </div>
-          <ul v-if="open.has(row.key)" class="landscape-kinds">
-            <li v-for="kind in row.kinds" :key="kind.id" class="landscape-row">
-              <span class="landscape-kind-name">{{ kind.label }}</span>
-              <span />
-              <span />
-              <button
-                type="button"
-                class="landscape-end landscape-figure"
-                :title="copyTitle"
-                @click="copyKind($event, row, kind)"
-                @contextmenu="copyKind($event, row, kind)"
-              >
-                {{ formatStatHa(kind.km2) }} ha
-              </button>
-            </li>
-          </ul>
-        </li>
-      </ul>
+            <div class="landscape-head" aria-hidden="true">
+              <div v-if="axisYears.length" class="landscape-row">
+                <span />
+                <span />
+                <span class="landscape-axis">
+                  <span
+                    v-for="tick in axisYears"
+                    :key="tick.year"
+                    :class="`is-${tick.anchor}`"
+                    :style="{ left: tick.left }"
+                  >
+                    {{ tick.year }}
+                  </span>
+                </span>
+                <span />
+              </div>
+              <div class="landscape-row">
+                <span />
+                <span class="landscape-start">First</span>
+                <span />
+                <span class="landscape-end">Latest</span>
+              </div>
+            </div>
 
-      <div class="landscape-foot">
-        <p class="landscape-hint">Click or right-click a figure to copy it.</p>
-        <Popover>
-          <PopoverTrigger as-child>
-            <button
-              type="button"
-              class="landscape-info"
-              aria-label="Sources and method"
-            >
-              <Info aria-hidden="true" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent
-            side="top"
-            align="end"
-            :collision-padding="12"
-            class="landscape-sources nw:z-[1200] nw:w-80 nw:gap-2 nw:shadow-none"
-            aria-label="Sources and method"
-          >
-            <p class="landscape-sources-title">How the figures are counted</p>
-            <p v-for="method in methods" :key="method.id">{{ method.text }}</p>
-            <p>
-              Lines and points, such as roads and wells, count as the ground of
-              the map’s 28 m pixels they cross, not as a length or a number of
-              sites.
-            </p>
-            <p v-if="stats.dominant">
-              <strong>All</strong>
-              gives each pixel its first pressure, in this order: built, mines,
-              oil and gas sites, power sites, dams, roads, railways, power
-              lines, pipelines, water works, cropland, tree loss since 2001. A
-              pixel with none of them, open water included, is Intact.
-            </p>
-            <p>
-              A line runs from its first year to its latest. Tree loss adds up
-              from 2001. A hatched year repeats a layer’s nearest data year.
-            </p>
-            <p class="landscape-method-id">
-              Method {{ methods.map(method => method.id).join(', ') }}
-            </p>
-            <p class="landscape-sources-title is-sources">Sources</p>
-            <ul>
-              <li v-for="source in sources" :key="source.title">
-                <a
-                  v-if="source.url"
-                  :href="source.url"
-                  target="_blank"
-                  rel="noopener noreferrer"
+            <ul class="landscape-rows">
+              <li
+                v-for="row in list"
+                :key="row.key"
+                class="landscape-item"
+                :class="{
+                  'landscape-intact': row.key === 'intact',
+                  'is-faint': faint(row),
+                }"
+              >
+                <div
+                  class="landscape-row"
+                  :class="{ 'is-on': row.part !== null && row.part === focus }"
                 >
-                  {{ source.title }}
-                </a>
-                <span v-else class="landscape-source-title">
-                  {{ source.title }}
-                </span>
-                <span class="landscape-source-use">
-                  {{ source.layers.join(', ') }}
-                  <template v-if="source.note">· {{ source.note }}</template>
-                </span>
+                  <span class="landscape-name">
+                    <component
+                      :is="pressable(row) ? 'button' : 'span'"
+                      :type="pressable(row) ? 'button' : undefined"
+                      class="landscape-press"
+                      :aria-pressed="
+                        pressable(row) ? row.part === focus : undefined
+                      "
+                      :title="
+                        pressable(row)
+                          ? `Draw ${row.label} alone in the chart`
+                          : undefined
+                      "
+                      @click="press(row)"
+                    >
+                      <Leaf
+                        v-if="row.icon === null"
+                        class="landscape-icon"
+                        :size="15"
+                        :stroke-width="1.9"
+                        :color="row.colour"
+                        aria-hidden="true"
+                      />
+                      <LayerIcon
+                        v-else
+                        class="landscape-icon"
+                        :name="row.icon"
+                        :size="15"
+                        :style="{ color: row.colour }"
+                      />
+                      {{ row.label }}
+                    </component>
+                    <button
+                      v-if="row.kinds.length"
+                      type="button"
+                      class="landscape-fold"
+                      :class="{ 'is-open': open.has(row.key) }"
+                      :aria-expanded="open.has(row.key)"
+                      :aria-label="`${row.label} by kind`"
+                      @click="toggleKinds(row)"
+                    >
+                      <ChevronRight :size="12" aria-hidden="true" />
+                    </button>
+                  </span>
+                  <span v-if="row.series" class="landscape-start">
+                    <span
+                      class="landscape-figure"
+                      :data-copy="copyHa(row.series[0].km2)"
+                    >
+                      {{ formatStatHaShort(row.series[0].km2) }}
+                    </span>
+                    <span
+                      v-if="row.key === 'intact'"
+                      class="landscape-pill"
+                      :title="`Intact in ${row.series[0].year}`"
+                      :data-copy="formatShare(row.series[0].share ?? 0)"
+                    >
+                      {{ formatShare(row.series[0].share ?? 0) }}%
+                    </span>
+                  </span>
+                  <span v-else />
+                  <span class="landscape-line">
+                    <PlaceSparkline
+                      v-if="row.series"
+                      :years="row.series"
+                      :colour="row.colour"
+                      :note="row.note"
+                      :axis="axis"
+                      :width="LINE_WIDTH"
+                    />
+                  </span>
+                  <span class="landscape-end">
+                    <span class="landscape-figure" :data-copy="copyHa(row.km2)">
+                      {{ formatStatHaShort(row.km2) }} ha
+                    </span>
+                    <span
+                      v-if="row.key === 'intact' && row.series"
+                      class="landscape-pill"
+                      :title="`Intact in ${row.series[row.series.length - 1].year}`"
+                      :data-copy="
+                        formatShare(
+                          row.series[row.series.length - 1].share ?? 0
+                        )
+                      "
+                    >
+                      {{
+                        formatShare(
+                          row.series[row.series.length - 1].share ?? 0
+                        )
+                      }}%
+                    </span>
+                  </span>
+                </div>
+                <ul v-if="open.has(row.key)" class="landscape-kinds">
+                  <li
+                    v-for="kind in row.kinds"
+                    :key="kind.id"
+                    class="landscape-row"
+                  >
+                    <span class="landscape-kind-name">{{ kind.label }}</span>
+                    <span />
+                    <span />
+                    <span class="landscape-end">
+                      <span
+                        class="landscape-figure"
+                        :data-copy="copyHa(kind.km2)"
+                      >
+                        {{ formatStatHa(kind.km2) }} ha
+                      </span>
+                    </span>
+                  </li>
+                </ul>
               </li>
             </ul>
-          </PopoverContent>
-        </Popover>
-      </div>
+
+            <div class="landscape-foot">
+              <Popover>
+                <PopoverTrigger as-child>
+                  <button
+                    type="button"
+                    class="landscape-info"
+                    aria-label="Sources and method"
+                  >
+                    <Info aria-hidden="true" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  side="top"
+                  align="end"
+                  :collision-padding="12"
+                  class="landscape-sources nw:z-[1200] nw:w-80 nw:gap-2 nw:shadow-none"
+                  aria-label="Sources and method"
+                >
+                  <p class="landscape-sources-title">
+                    How the figures are counted
+                  </p>
+                  <p v-for="method in methods" :key="method.id">
+                    {{ method.text }}
+                  </p>
+                  <p>
+                    Lines and points, such as roads and wells, count as the
+                    ground of the map’s 28 m pixels they cross, not as a length
+                    or a number of sites.
+                  </p>
+                  <p v-if="stats.dominant">
+                    <strong>All</strong>
+                    gives each pixel its first pressure, in this order: built,
+                    mines, oil and gas sites, power sites, dams, roads,
+                    railways, power lines, pipelines, water works, cropland,
+                    tree loss since 2001. A pixel with none of them, open water
+                    included, is Intact.
+                  </p>
+                  <p>
+                    A line runs from its first year to its latest. Tree loss
+                    adds up from 2001. A hatched year repeats a layer’s nearest
+                    data year.
+                  </p>
+                  <p class="landscape-method-id">
+                    Method {{ methods.map(method => method.id).join(', ') }}
+                  </p>
+                  <p class="landscape-sources-title is-sources">Sources</p>
+                  <ul>
+                    <li v-for="item in sources" :key="item.title">
+                      <a
+                        v-if="item.url"
+                        :href="item.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {{ item.title }}
+                      </a>
+                      <span v-else class="landscape-source-title">
+                        {{ item.title }}
+                      </span>
+                      <span class="landscape-source-use">
+                        {{ item.layers.join(', ') }}
+                        <template v-if="item.note">· {{ item.note }}</template>
+                      </span>
+                    </li>
+                  </ul>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <p v-if="source" class="landscape-citation">{{ source }}</p>
+          </div>
+        </ContextMenuTrigger>
+        <ContextMenuPortal>
+          <ContextMenuContent class="landscape-menu nw" :collision-padding="8">
+            <ContextMenuItem
+              class="landscape-menu-item"
+              @select="copyValue !== null && copyFigure(copyValue)"
+            >
+              <Copy :size="14" aria-hidden="true" />
+              Copy {{ copyValue }}
+            </ContextMenuItem>
+          </ContextMenuContent>
+        </ContextMenuPortal>
+      </ContextMenuRoot>
 
       <p v-if="copiedMessage" class="landscape-copied" role="status">
         {{ copiedMessage }}
       </p>
     </template>
+    <p v-if="source && (status !== 'ok' || !stats)" class="landscape-citation">
+      {{ source }}
+    </p>
   </div>
 </template>
 
@@ -531,7 +528,9 @@ function copyKind(event: MouseEvent, row: LandscapeRow, kind: StatKind) {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 16px;
+  min-width: 0;
+  overflow-x: hidden;
 }
 
 .landscape-note {
@@ -541,24 +540,26 @@ function copyKind(event: MouseEvent, row: LandscapeRow, kind: StatKind) {
   color: var(--muted-foreground);
 }
 
-/*
- * The toggle, the chart and the column heads stay at the top of the scrolling
- * box, the tab on a wide screen and the profile on a phone, while the rows
- * scroll under them.
- */
-.landscape-pinned {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding-bottom: 2px;
-  background: var(--background);
-  box-shadow: 0 8px 8px -8px rgb(0 0 0 / 18%);
+.landscape-chart {
+  flex: none;
 }
 
-/* Fixed columns, so the pinned heads line up with the rows below them. */
+/*
+ * The table of rows: on a wide screen only it scrolls, under the fixed chart,
+ * and never sideways. Its padding leaves room for a pressed row's background.
+ */
+.landscape-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 0 4px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* Fixed columns, so the heads line up with the rows below them. */
 .landscape-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 40px var(--line, 96px) 64px;
@@ -568,11 +569,16 @@ function copyKind(event: MouseEvent, row: LandscapeRow, kind: StatKind) {
   font-variant-numeric: tabular-nums;
 }
 
+/* The heads stay over the rows as they scroll. */
 .landscape-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 1px;
   padding-bottom: 2px;
+  background: var(--background);
   font-size: 11px;
   color: var(--muted-foreground);
 }
@@ -627,14 +633,15 @@ function copyKind(event: MouseEvent, row: LandscapeRow, kind: StatKind) {
   opacity: 0.4;
 }
 
-/* Intact is not a pressure: a heavier rule sets it apart, with room for its pills. */
+/* Intact is not a pressure: a heavier rule and a gap set it apart. */
 .landscape-intact {
+  margin-bottom: 8px;
   border-bottom: 2px solid
     color-mix(in srgb, var(--muted-foreground) 45%, transparent);
 }
 
 .landscape-intact > .landscape-row {
-  padding-bottom: 18px;
+  padding-bottom: 6px;
 }
 
 .landscape-intact + .landscape-item {
@@ -691,10 +698,17 @@ button.landscape-press {
   transform: rotate(90deg);
 }
 
-.landscape-start {
-  text-align: right;
-  color: var(--muted-foreground);
+.landscape-start,
+.landscape-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
   white-space: nowrap;
+}
+
+.landscape-start {
+  color: var(--muted-foreground);
 }
 
 .landscape-line {
@@ -702,45 +716,23 @@ button.landscape-press {
   display: flex;
 }
 
-.landscape-end {
-  text-align: right;
-  white-space: nowrap;
-}
-
 .landscape-figure {
-  padding: 0 2px;
-  margin: 0 -2px;
-  border: 0;
   border-radius: 3px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: copy;
-}
-
-.landscape-start.landscape-figure {
-  color: var(--muted-foreground);
 }
 
 .landscape-figure:hover {
   background: var(--on);
 }
 
+/* Intact's share in its first and latest year, under its two figures. */
 .landscape-pill {
-  position: absolute;
-  top: 22px;
-  width: 34px;
-  box-sizing: border-box;
-  padding: 2px 0;
+  padding: 2px 5px;
   border: 1px solid color-mix(in srgb, #a3ad8e 55%, white);
   border-radius: 999px;
   background: color-mix(in srgb, #a3ad8e 18%, white);
   color: #4d5540;
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1;
-  text-align: center;
-  white-space: nowrap;
-  cursor: copy;
 }
 
 .landscape-kinds .landscape-row {
@@ -755,15 +747,15 @@ button.landscape-press {
 
 .landscape-foot {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-end;
   margin-top: 12px;
 }
 
-.landscape-hint {
-  margin: 0;
-  font-size: 11px;
+/* The place's citation ends the list and scrolls with it. */
+.landscape-citation {
+  margin: 8px 0 4px;
+  font-size: 10px;
+  line-height: 1.5;
   color: var(--muted-foreground);
 }
 
@@ -801,8 +793,34 @@ button.landscape-press {
 }
 </style>
 
-<!-- The sources open in a popover outside the tab, so these are not scoped. -->
+<!-- The sources and the copy menu open outside the tab, so these are not scoped. -->
 <style>
+.landscape-menu {
+  z-index: 1300;
+  min-width: 120px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.landscape-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  outline: none;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.landscape-menu-item[data-highlighted] {
+  background: var(--on);
+}
+
 .landscape-sources {
   max-height: min(60vh, 520px);
   overflow-y: auto;

@@ -1951,9 +1951,11 @@ describe('Place profile', () => {
     await openTab(wrapper, 'Landscape');
     await flushPromises();
 
-    expect(wrapper.get('[role="tabpanel"]').text()).toBe(
+    expect(wrapper.get('.landscape-note').text()).toBe(
       'The landscape has not been calculated for this place yet.'
     );
+    // The citation ends the tab's content.
+    expect(wrapper.get('.landscape-citation').text()).toContain('WDPCA');
   });
 
   it('says there is nothing to show under Species without claiming none live there', async () => {

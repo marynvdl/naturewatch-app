@@ -160,29 +160,32 @@ function describe(bar: (typeof bars.value)[number]): string {
       </div>
     </div>
 
-    <table class="sr-only">
-      <caption>
-        {{ chart.label }}
-        by year
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Year</th>
-          <th scope="col">Area and share</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="bar in bars" :key="bar.year">
-          <th scope="row">{{ bar.year }}</th>
-          <td>
-            {{ describe(bar) }}
-            <template v-if="bar.carriedFrom !== null">
-              (carried from {{ bar.carriedFrom }})
-            </template>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- A table does not shrink to 1px, so a box hides it. -->
+    <div class="sr-only">
+      <table>
+        <caption>
+          {{ chart.label }}
+          by year
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Year</th>
+            <th scope="col">Area and share</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="bar in bars" :key="bar.year">
+            <th scope="row">{{ bar.year }}</th>
+            <td>
+              {{ describe(bar) }}
+              <template v-if="bar.carriedFrom !== null">
+                (carried from {{ bar.carriedFrom }})
+              </template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 

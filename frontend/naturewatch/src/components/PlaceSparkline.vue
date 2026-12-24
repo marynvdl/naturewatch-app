@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { sparklinePoints } from '@/places/chartGeometry';
-import { copyFigure } from '@/places/copyFigure';
 import { copyHa, formatStatHa, type StatYear } from '@/places/stats';
 
 const props = withDefaults(
@@ -16,11 +15,9 @@ const props = withDefaults(
      * the axis starts further right, after a dotted lead-in.
      */
     axis?: { first: number; last: number } | null;
-    /** The row's name, for what a copy says. */
-    label?: string;
     width?: number;
   }>(),
-  { note: null, axis: null, label: '', width: 96 }
+  { note: null, axis: null, width: 96 }
 );
 
 const HEIGHT = 20;
@@ -87,16 +84,10 @@ function onPointer(event: PointerEvent) {
   active.value = best;
 }
 
-/** A right-click copies the year under the pointer. */
-function onCopy(event: MouseEvent) {
-  const point = activePoint.value;
-  if (!point) return;
-  copyFigure(
-    event,
-    copyHa(point.item.km2),
-    `${props.label}, ${point.item.year}, ha`
-  );
-}
+/** The hovered year, for the tab's right-click menu to copy. */
+const copyValue = computed(() =>
+  activePoint.value ? copyHa(activePoint.value.item.km2) : undefined
+);
 
 /** The hover is fixed to the window, so the tab's scrolling box does not clip it. */
 const tipStyle = computed(() => {
@@ -117,9 +108,12 @@ const ariaLabel = computed(() => {
 </script>
 
 <template>
-  <span class="sparkline" role="img" :aria-label="ariaLabel">
-    <!-- A right-click copies the hovered year; each figure is also a copy button. -->
-    <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
+  <span
+    class="sparkline"
+    role="img"
+    :aria-label="ariaLabel"
+    :data-copy="copyValue"
+  >
     <svg
       ref="svg"
       :width="width"
@@ -128,7 +122,6 @@ const ariaLabel = computed(() => {
       aria-hidden="true"
       @pointermove="onPointer"
       @pointerleave="active = null"
-      @contextmenu="onCopy"
     >
       <line
         v-if="leadIn"
