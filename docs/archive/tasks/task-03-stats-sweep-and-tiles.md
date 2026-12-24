@@ -1,6 +1,6 @@
 # Task 03 — Stats sweep and tiles
 
-Parcel: [Central African Units](../parcels/central-african-units.md).
+Parcel: [Central African Units](../../parcels/central-african-units.md).
 
 Repository: naturewatch-analysis, with billable Batch runs and a hosted load. Branch `data/task-03-stats-sweep-and-tiles` from `main` there, and one pull request into `main`. This file is on the branch of the same name in naturewatch-app, with its own pull request into `develop`. Task 02 merged in #570.
 
@@ -46,7 +46,7 @@ From the repos, the bucket's records and the hosted database (read-only), on 24 
 On 24 December 2026:
 
 - The sweep counts both the ledger columns and the dominant-pressure years.
-- The tile rebuild depends on [Stats Ledger](../parcels/stats-ledger.md) task 10, the pressure filter, which is being planned in parallel. If task 10 puts a pressure value in the protected-area tiles, this task does not rebuild them: task 10's one rebuild draws the new units. If task 10 filters the map by ids, or keeps the value out of the tiles, this task rebuilds them.
+- The tile rebuild depends on [Stats Ledger](../../parcels/stats-ledger.md) task 10, the pressure filter, which is being planned in parallel. If task 10 puts a pressure value in the protected-area tiles, this task does not rebuild them: task 10's one rebuild draws the new units. If task 10 filters the map by ids, or keeps the value out of the tiles, this task rebuilds them.
 
 ## Do this
 
