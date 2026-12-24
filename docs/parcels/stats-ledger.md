@@ -60,7 +60,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* On sample windows, build the dominant-pressure sprout for 2015–2025 in the order of the Design, and check it against the sprouts. Write the expected cost and stop for approval. Then build it, tally it and count it as a ledger column on Batch, register its stats, load it, and record the cost.
 - [x] [Task 08 — Pressure share on the profile](../archive/tasks/task-08-pressure-share.md) — naturewatch-app
   - *Goal:* The profile's chart gets a first button, All: a 100% stacked bar a year, 2015–2025, of every dominant pressure with the remainder as Old-growth, and an Old-growth sparkline. A year a class carries from a snapshot has its own shading and says "Carried from <year>", as cropland 2025 does. Tree loss on the chart is cumulative, each bar the loss since 2001, as in the dominant pressure.
-- [ ] Task 09 — Design of the stats — naturewatch-app
+- [ ] [Task 09 — Design of the stats](../tasks/task-09-stats-design.md) — naturewatch-app
   - *Goal:* A careful design of how the profile shows the ledger and dominant-pressure stats, with the user, then the change and a browser check.
 - [ ] Task 10 — Filter places by pressure — both repos
   - *Goal:* One materialized row a place with its dominant-pressure class shares for the latest year, refreshed by the load, and a filter on the places list, such as Intact at least 80%. The cards on the list show the place's Intact ring, as the profile does (task 08). A weighted score, the sum of a weight per class times its share, with the weights in a small table. It is a first proxy for intactness until the weighted, smoothed pressure of [Pressure and Cores](pressure-and-cores.md) replaces it.

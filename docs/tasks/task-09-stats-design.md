@@ -1,0 +1,58 @@
+# Task 09 — Design of the stats
+
+Parcel: [Stats Ledger](../parcels/stats-ledger.md).
+
+Repository: naturewatch-app. Branch `feat/task-09-stats-design` from `develop`, and open one pull request into `develop`. Task 08 merged in #569.
+
+## Goal
+
+The Landscape tab reads well at both widths. The legend is lighter, the rows have room, and the sources and method panel holds only the essentials, with the method first. The design is chosen from mockups with the user before the app changes.
+
+## Facts already stored
+
+From the code and a browser check of Kruger National Park on `develop`, 24 December 2026:
+
+- **The tab** (`PlaceLandscape.vue`, `PlaceStatsChart.vue`, `PlaceDominantChart.vue`, `PlaceSparkline.vue`, model in `src/places/stats.ts`, shared maths in `src/places/chartGeometry.ts`) shows the All and Pressures only buttons, the stacked bar for 2015–2025, a legend of chips, then the rows with First, a line, and Latest. An info button opens the Sources and method popover. The Intact ring beside the place's name (`PlaceIntactToken.vue`) gives Intact's share in 2025.
+- **Legend.** Kruger's legend has 12 chips, Intact and 11 pressures, plus "Carried from another year". They take three lines on a wide screen.
+- **Rows.** On a wide screen the chart and legend leave the rows a scroll box about four rows high, above the place's citation.
+- **Narrow.** At 390 px with Places open, the profile sits under the Places list, and only the top of the chart is above the fold.
+- **Sources and method.** The popover opens with a paragraph on lines and points and the dominant-pressure order. Next is one line per sprout with its sources. The "Dominant pressure 2015–2025" line repeats every source of the other lines. After that come the tree loss caveat, and last the method `area-weighted-ledger-v1` with its text.
+- **Fixed:** the Overview tab and the header stay as they are. The All view keeps the whole place as its default, so a mostly intact place still shows a mostly green bar.
+
+## Do this
+
+1. **Mockups.** Make two or three static HTML mockups of the Landscape tab with Kruger's real figures, each shown at the profile's wide width and at 390 px. Publish them as one private artifact. They cover:
+   - a lighter legend, such as fewer chips, or the rows acting as the legend;
+   - more room for the rows, such as a shorter chart or one list without its own scroll box;
+   - the narrow layout;
+   - the sources and method panel: first the method, in plain words, saying how a figure is counted and what the dominant pressure is; then each source once; then the tree loss caveat.
+   Stop, and record the user's choice in this file under "Decided".
+2. **The change.** Build the chosen design in those components. Keep every control that stays in the design working, and use the Landscape and Measure panel style.
+3. **Tests.** Update the Vitest tests of the tab and the model to match the new design, including one that checks each source appears once. Run the catalog suite, `npm run type-check`, and `npm run lint`.
+4. **Docs.** Update `docs/user/using-the-map.md` wherever the controls change. Update `docs/user/data.md` only if the wording of the method moves there.
+5. **Browser check** on `localhost:5173` against the hosted database, at wide and narrow sizes. Check Kruger, a farmed place, and a small place. Look at the legend, the rows, the narrow layout, and the sources panel, and report any console errors.
+
+## Decided
+
+*(Filled in after the mockups.)*
+
+## Do not
+
+- Do not change the Overview tab, the header, or the Intact ring.
+- Do not add a chart library, a migration, or a new stat, and do not change any stat rows.
+- Do not show the same figure or source twice on the tab.
+- Do not start task 10's filter.
+- Do not deploy to production.
+
+## Done when
+
+- The Landscape tab shows the chosen design at both widths, and the sources panel puts the method first and lists each source once.
+- The tests pass, and the browser check shows what step 5 lists.
+- The user docs are updated.
+- The task is archived on this branch.
+
+## How to work
+
+- Serve the preview on `localhost:5173`. The Mapbox token and the tiles only allow that origin.
+- Read the `dataviz` skill before changing the charts.
+- Open a place on the map from Places search. `/places/<id>` is the plain page, not the profile.
