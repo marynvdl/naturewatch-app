@@ -1,6 +1,6 @@
 # Task 07 — Dominant pressure
 
-Parcel: [Stats Ledger](../../parcels/stats-ledger.md).
+Parcel: [Stats Ledger](../parcels/stats-ledger.md).
 
 Repository: both. naturewatch-analysis holds the dams sprout v4, the Hansen datamask seed, the dominant-pressure sprout, its tallies, the count and the load. naturewatch-app holds the migration, this file, the parcel and the blueprint. Task 06 merged in #562.
 

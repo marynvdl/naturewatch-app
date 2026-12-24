@@ -2,7 +2,7 @@
 
 Gives each dam a start year, so the main timeline filters the Dams layer. Each dam becomes one record with one card. Builds on the [Water](water.md) parcel, which made the layer.
 
-*Defined 12 December 2026, from the Water parcel's Deferred section. It goes before [Stats Ledger](../../parcels/stats-ledger.md).*
+*Defined 12 December 2026, from the Water parcel's Deferred section. It goes before [Stats Ledger](stats-ledger.md).*
 
 ## Goal
 

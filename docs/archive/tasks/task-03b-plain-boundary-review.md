@@ -129,7 +129,7 @@ With the user, 27 November 2026:
      - §4.6: the renamed lists, as labels only;
      - §6: the RPC list.
    - [Record 8](../../database/decisions.md#8-stats-eligibility-is-stored-and-changed-only-on-purpose): one line saying `review_boundary` changes eligibility on purpose too, and that eligibility no longer implies being under the vertex cap.
-   - The [Stats Ledger](../../parcels/stats-ledger.md) parcel, Design: the run applies the vertex cap from the `vertex_count` finding and records it in its `selection`.
+   - The [Stats Ledger](../parcels/stats-ledger.md) parcel, Design: the run applies the vertex cap from the `vertex_count` finding and records it in its `selection`.
    - This parcel: add this task before task 04.
 
 ## Do not

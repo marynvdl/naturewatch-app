@@ -2,7 +2,7 @@
 
 The timeline shows which years each layer on the map covers, and where a layer carries an earlier year forward.
 
-*Defined 23 December 2026, from a mockup the user reviewed. The user chose the lanes that grow the timeline upward (variant G). It can run beside the [Stats Ledger](../../parcels/stats-ledger.md). No task here needs a tile rebuild or a cloud job. Reopened on 23 December 2026 for task 02, after task 01 merged in #563, and again for task 03, which finishes the phone layout task 02 started.*
+*Defined 23 December 2026, from a mockup the user reviewed. The user chose the lanes that grow the timeline upward (variant G). It can run beside the [Stats Ledger](stats-ledger.md). No task here needs a tile rebuild or a cloud job. Reopened on 23 December 2026 for task 02, after task 01 merged in #563, and again for task 03, which finishes the phone layout task 02 started.*
 
 ## Goal
 

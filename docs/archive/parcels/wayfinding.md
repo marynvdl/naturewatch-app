@@ -63,7 +63,7 @@ As an admin, I can:
 
 ## Deferred
 
-- A higher Built floor through a tile rebuild, or Google's 0.2 presence cutoff. Task 06 records the false positives instead. The cleaned sprout is task 1 of [Stats Ledger](../../parcels/stats-ledger.md).
+- A higher Built floor through a tile rebuild, or Google's 0.2 presence cutoff. Task 06 records the false positives instead. The cleaned sprout is task 1 of [Stats Ledger](stats-ledger.md).
 - A button for photo suggestions.
 - Chip icons per place type, such as one for ecoregions and one for conservation areas, as a visual system for the sets on the map.
 - The Attention and Withdrawn admin lists as filters on the places list, like the photo queue.

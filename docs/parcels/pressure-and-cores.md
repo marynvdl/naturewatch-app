@@ -2,7 +2,7 @@
 
 A combined human-pressure layer built from the threat layers, and from it the large, connected areas with the lowest footprint. Those areas become places of type `old_growth`.
 
-*Started 26 November 2026 as notes, from the user's brainstorm. Not defined yet. It follows the [Stats Ledger](stats-ledger.md).*
+*Started 26 November 2026 as notes, from the user's brainstorm. Not defined yet. It follows the [Stats Ledger](../archive/parcels/stats-ledger.md).*
 
 ## Order
 

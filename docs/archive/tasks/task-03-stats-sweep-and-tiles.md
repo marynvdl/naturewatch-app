@@ -46,7 +46,7 @@ From the repos, the bucket's records and the hosted database (read-only), on 24 
 On 24 December 2026:
 
 - The sweep counts both the ledger columns and the dominant-pressure years.
-- The tile rebuild depends on [Stats Ledger](../../parcels/stats-ledger.md) task 10, the pressure filter, which is being planned in parallel. If task 10 puts a pressure value in the protected-area tiles, this task does not rebuild them: task 10's one rebuild draws the new units. If task 10 filters the map by ids, or keeps the value out of the tiles, this task rebuilds them.
+- The tile rebuild depends on [Stats Ledger](../parcels/stats-ledger.md) task 10, the pressure filter, which is being planned in parallel. If task 10 puts a pressure value in the protected-area tiles, this task does not rebuild them: task 10's one rebuild draws the new units. If task 10 filters the map by ids, or keeps the value out of the tiles, this task rebuilds them.
 
 ## Do this
 

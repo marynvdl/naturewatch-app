@@ -1,6 +1,6 @@
 # Task 10 — Filter places by pressure
 
-Parcel: [Stats Ledger](../../parcels/stats-ledger.md).
+Parcel: [Stats Ledger](../parcels/stats-ledger.md).
 
 Repository: both. naturewatch-app holds the migration, the list reads, the frontend, this file, the parcel and the docs. naturewatch-analysis holds the one change to the load. Task 09 merged in #571.
 

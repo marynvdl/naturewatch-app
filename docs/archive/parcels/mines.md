@@ -32,7 +32,7 @@ The shared design is in [Threat Layers](threat-layers.md#shared-design). For Min
 
 ## Deferred
 
-- **Mined land by year in the ledger.** It waits for the [Stats Ledger](../../parcels/stats-ledger.md).
+- **Mined land by year in the ledger.** It waits for the [Stats Ledger](stats-ledger.md).
 - **Reclaimed land.** Xu records reclaimed area per polygon and year, but not where in the polygon, and OpenStreetMap maps some pits as rehabilitated. Neither is used yet.
 - **Commodity and owner points** from mine databases, since no footprint source records a commodity, if the sandbox shows a need.
 
