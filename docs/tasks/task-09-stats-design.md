@@ -68,7 +68,7 @@ After the third build, the user chose these on 24 December 2026:
 - **Folding.** A category with several layers folds them away; they start closed.
 - **Intact** has no heavier rule, only the gap.
 - **Pressing.** A click anywhere in a category's rows presses it.
-- **Names.** Category rows use the Landscape panel's names, such as Treeloss and Crops.
+- **Names.** Category rows and the chart's hover use the Landscape panel's names, such as Treeloss and Crops.
 
 ## Do not
 

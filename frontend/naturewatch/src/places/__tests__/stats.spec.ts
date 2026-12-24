@@ -138,10 +138,10 @@ describe('buildPlaceStats', () => {
       2025
     );
     expect(stats?.sections.map(section => section.label)).toEqual([
-      'Cropland',
+      'Crops',
       'Transport',
       'Built',
-      'Tree loss',
+      'Treeloss',
       'Mines',
       'Energy',
       'Oil and gas',
@@ -229,7 +229,7 @@ describe('buildPlaceStats', () => {
     ]);
     const in2015 = buildPlaceStats(cropRows, 1000, 2025);
     expect(in2015?.sections[0].themes[0]).toMatchObject({
-      label: 'Cropland',
+      label: 'Crops',
       km2: 4,
       share: 0.4,
     });
@@ -272,7 +272,7 @@ describe('buildPlaceStats', () => {
       2025
     );
     expect(stats?.sections[0].themes[0]).toMatchObject({
-      label: 'Tree loss',
+      label: 'Treeloss',
       km2: 6,
       share: 6,
     });
@@ -369,7 +369,7 @@ describe('buildDominant', () => {
     ]);
     const last = buildDominant(dominantRows)!.years[10];
     expect(last.segments[1]).toMatchObject({
-      label: 'Cropland',
+      label: 'Crops',
       carriedFrom: 2024,
     });
   });
@@ -384,7 +384,7 @@ describe('buildDominant', () => {
 
   it('lists in the legend only the segments with area', () => {
     expect(buildDominant(dominantRows)!.legend.map(item => item.label)).toEqual(
-      ['Intact', 'Built', 'Cropland', 'Transport', 'Dams']
+      ['Intact', 'Built', 'Crops', 'Transport', 'Dams']
     );
     const [intact, built] = buildDominant(dominantRows)!.legend;
     expect(intact.icon).toBeNull();
@@ -497,7 +497,7 @@ describe('statSources', () => {
     expect(sources[0].layers).toEqual(['Roads', 'Railways']);
     expect(sources[0].url).toBe('https://osm.org');
     // A source of All alone says so; Hansen's caveat goes with Hansen.
-    expect(sources[1].layers).toEqual(['Tree loss']);
+    expect(sources[1].layers).toEqual(['Treeloss']);
     expect(sources[1].note).toContain('not an area estimate');
     expect(sources[2].layers).toEqual(['All']);
   });

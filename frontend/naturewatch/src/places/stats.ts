@@ -227,8 +227,8 @@ const SECTIONS: { id: string; label: string; themes: ThemeSpec[] }[] = [
   },
   {
     id: 'treeloss',
-    label: 'Tree loss',
-    themes: [{ id: 'tree_loss', label: 'Tree loss', stat: 'tree_loss_area' }],
+    label: 'Treeloss',
+    themes: [{ id: 'tree_loss', label: 'Treeloss', stat: 'tree_loss_area' }],
   },
   {
     id: 'mines',
@@ -237,8 +237,8 @@ const SECTIONS: { id: string; label: string; themes: ThemeSpec[] }[] = [
   },
   {
     id: 'cropland',
-    label: 'Cropland',
-    themes: [{ id: 'crops', label: 'Cropland', stat: 'crops_area' }],
+    label: 'Crops',
+    themes: [{ id: 'crops', label: 'Crops', stat: 'crops_area' }],
   },
   {
     id: 'roads',
@@ -384,9 +384,9 @@ const DOMINANT_SEGMENTS: {
   },
   {
     id: 'treeloss',
-    label: 'Tree loss',
+    label: 'Treeloss',
     colour: TREE_LOSS_COLOUR,
-    classes: [['tree_loss', 'Tree loss']],
+    classes: [['tree_loss', 'Treeloss']],
   },
   {
     id: 'mines',
@@ -396,9 +396,9 @@ const DOMINANT_SEGMENTS: {
   },
   {
     id: 'cropland',
-    label: 'Cropland',
+    label: 'Crops',
     colour: CROPS_COLOUR,
-    classes: [['cropland', 'Cropland']],
+    classes: [['cropland', 'Crops']],
   },
   {
     id: 'roads',
