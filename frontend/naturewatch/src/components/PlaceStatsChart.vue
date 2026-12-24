@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import LayerIcon from '@/components/LayerIcon.vue';
+import { computed, ref } from 'vue';
 import PlaceDominantChart from '@/components/PlaceDominantChart.vue';
 import PlaceYearChart from '@/components/PlaceYearChart.vue';
 import {
@@ -16,10 +15,12 @@ const props = defineProps<{
   dominant: DominantChart | null;
   /** The timeline's year, marked on the chart. */
   markYear: number;
+  /** The part the tab's rows pressed, drawn alone, or null. */
+  focus?: string | null;
 }>();
 
 /** All: the whole place by first pressure. Pressures: the pressures only. */
-const view = ref<'all' | 'pressures'>('all');
+const view = defineModel<'all' | 'pressures'>('view', { default: 'all' });
 /** Clicking the chosen view again keeps it: one view is always chosen. */
 const viewModel = computed({
   get: () => view.value,
@@ -27,31 +28,6 @@ const viewModel = computed({
     if (value === 'all' || value === 'pressures') view.value = value;
   },
 });
-
-/**
- * The part whose legend chip is on: the plot shows it alone. Null shows the
- * view's parts. Intact is not a pressure, so Pressures only lets it go.
- */
-const focusId = ref<string | null>(null);
-watch(view, () => {
-  if (
-    view.value === 'pressures' &&
-    !props.dominant?.legend.find(item => item.id === focusId.value)?.pressure
-  )
-    focusId.value = null;
-});
-watch(
-  () => props.dominant?.legend.map(item => item.id).join(),
-  () => {
-    if (!props.dominant?.legend.some(item => item.id === focusId.value))
-      focusId.value = null;
-  }
-);
-
-/** A part's chip turns it on, or off again to show them all. */
-function toggle(id: string) {
-  focusId.value = focusId.value === id ? null : id;
-}
 
 /** Without the dominant pressure, the chosen chart of years. */
 const yearId = ref<string | null>(props.charts[0]?.id ?? null);
@@ -63,21 +39,6 @@ const yearChart = computed(
 );
 
 const scale = computed(() => (view.value === 'all' ? 'whole' : 'pressures'));
-
-/**
- * The legend lists every part the place has, in both views, so it keeps its
- * place. A part the plot does not draw is faint.
- */
-const legend = computed(() =>
-  (props.dominant?.legend ?? []).map(item => ({
-    ...item,
-    /** Under Pressures only, Intact is not a chip. */
-    chip: view.value === 'all' || item.pressure,
-    drawn: focusId.value
-      ? focusId.value === item.id
-      : view.value === 'all' || item.pressure,
-  }))
-);
 </script>
 
 <template>
@@ -96,54 +57,19 @@ const legend = computed(() =>
           Pressures only
         </SegmentedControlItem>
       </SegmentedControl>
+      <span class="stats-chart-key">
+        <span class="stats-chart-swatch is-carried-key" />
+        Carried from another year
+      </span>
     </div>
 
-    <template v-if="dominant">
-      <PlaceDominantChart
-        :dominant="dominant"
-        :mark-year="markYear"
-        :scale="scale"
-        :only="focusId"
-      />
-
-      <ul class="stats-chart-legend" aria-label="Legend">
-        <li
-          v-for="item in legend"
-          :key="item.id"
-          :class="{ 'is-faint': !item.drawn }"
-        >
-          <button
-            v-if="item.chip"
-            type="button"
-            class="stats-chart-chip"
-            :class="{ 'is-on': item.id === focusId }"
-            :aria-pressed="item.id === focusId"
-            @click="toggle(item.id)"
-          >
-            <span
-              class="stats-chart-swatch"
-              :style="{ background: item.colour }"
-            />
-            <LayerIcon v-if="item.icon" :name="item.icon" :size="12" />
-            {{ item.label }}
-          </button>
-          <span v-else class="stats-chart-chip">
-            <span
-              class="stats-chart-swatch"
-              :style="{ background: item.colour }"
-            />
-            <LayerIcon v-if="item.icon" :name="item.icon" :size="12" />
-            {{ item.label }}
-          </span>
-        </li>
-        <li>
-          <span class="stats-chart-chip">
-            <span class="stats-chart-swatch is-carried-key" />
-            Carried from another year
-          </span>
-        </li>
-      </ul>
-    </template>
+    <PlaceDominantChart
+      v-if="dominant"
+      :dominant="dominant"
+      :mark-year="markYear"
+      :scale="scale"
+      :only="focus ?? null"
+    />
 
     <template v-else-if="yearChart">
       <PlaceYearChart :chart="yearChart" :mark-year="markYear" />
@@ -177,6 +103,7 @@ const legend = computed(() =>
 
 .stats-chart-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -193,22 +120,17 @@ const legend = computed(() =>
   color: var(--muted-foreground);
 }
 
+.stats-chart-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
 .stats-chart-legend li {
   display: inline-flex;
-}
-
-/*
- * A part the plot does not draw is dimmed by colour, not opacity, and at
- * once: an opacity change moves the chip to its own layer and back, which
- * blinks its text.
- */
-.stats-chart-legend li.is-faint .stats-chart-chip {
-  color: color-mix(in srgb, var(--foreground) 35%, transparent);
-  border-color: color-mix(in srgb, var(--border) 50%, transparent);
-}
-
-.stats-chart-legend li.is-faint .stats-chart-swatch {
-  opacity: 0.35;
 }
 
 /* A chip is the same size as a span and as a button, so nothing moves. */

@@ -1,0 +1,153 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import PlaceLandscape from '@/components/PlaceLandscape.vue';
+import PlaceStatsChart from '@/components/PlaceStatsChart.vue';
+import type { PlaceStatRow } from '@/places/stats';
+
+const stored: [string, number, number, string][] = [
+  ['dominant_none_area', 2015, 90, 'all'],
+  ['dominant_roads_area', 2015, 4, 'all'],
+  ['dominant_cropland_area', 2015, 6, 'all'],
+  ['dominant_none_area', 2025, 88, 'all'],
+  ['dominant_roads_area', 2025, 4, 'all'],
+  ['dominant_cropland_area', 2025, 8, 'all'],
+  ['crops_area', 2015, 6, 'crops'],
+  ['crops_area', 2024, 8, 'crops'],
+  ['tree_loss_area', 2001, 0.5, 'loss'],
+  ['tree_loss_area', 2020, 0.25, 'loss'],
+  ['roads_track_area', 2026, 3, 'roads'],
+  ['roads_main_area', 2026, 1, 'roads'],
+  ['railways_working_area', 2026, 0.5, 'rail'],
+  ['railways_abandoned_area', 2026, 0.25, 'rail'],
+];
+const rows: PlaceStatRow[] = stored.map(([statId, year, value, sproutId]) => ({
+  statId,
+  year,
+  value,
+  sproutId,
+  methodId: 'area-weighted-ledger-v1',
+}));
+
+vi.mock('@/places/stats', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/places/stats')>()),
+  loadPlaceStats: async () => ({
+    status: 'ok',
+    rows,
+    sprouts: [
+      {
+        id: 'roads',
+        title: 'Overture roads',
+        sources: [{ title: 'OpenStreetMap', publisher: null, url: null }],
+      },
+    ],
+  }),
+}));
+
+/**
+ *
+ */
+async function mountTab() {
+  setActivePinia(createPinia());
+  const wrapper = mount(PlaceLandscape, {
+    props: { placeId: 'p', areaKm2: 100 },
+  });
+  await flushPromises();
+  return wrapper;
+}
+
+const rowNames = (wrapper: Awaited<ReturnType<typeof mountTab>>) =>
+  wrapper
+    .findAll('.landscape-rows > .landscape-item .landscape-press')
+    .map(item => item.text());
+
+describe('PlaceLandscape', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('lists Intact first, then the layers, as the legend', async () => {
+    const wrapper = await mountTab();
+    expect(rowNames(wrapper)).toEqual([
+      'Intact',
+      'Cropland',
+      'Roads',
+      'Railways',
+      'Tree loss',
+    ]);
+    expect(wrapper.find('.stats-chart-legend').exists()).toBe(false);
+  });
+
+  it('draws a pressed row alone, and all again on a second press', async () => {
+    const wrapper = await mountTab();
+    const chart = wrapper.getComponent(PlaceStatsChart);
+    const roads = wrapper
+      .findAll('button.landscape-press')
+      .find(button => button.text() === 'Roads')!;
+    await roads.trigger('click');
+    expect(chart.props('focus')).toBe('roads');
+    expect(roads.attributes('aria-pressed')).toBe('true');
+    // Railways shares Transport with roads, so it is not faint.
+    expect(wrapper.findAll('.landscape-item.is-faint')).toHaveLength(2);
+    await roads.trigger('click');
+    expect(chart.props('focus')).toBeNull();
+  });
+
+  it('lets Intact go under Pressures only', async () => {
+    const wrapper = await mountTab();
+    const intact = () =>
+      wrapper
+        .findAll('.landscape-press')
+        .find(item => item.text() === 'Intact')!;
+    await intact().trigger('click');
+    expect(wrapper.getComponent(PlaceStatsChart).props('focus')).toBe('intact');
+    wrapper.getComponent(PlaceStatsChart).vm.$emit('update:view', 'pressures');
+    await flushPromises();
+    expect(wrapper.getComponent(PlaceStatsChart).props('focus')).toBeNull();
+    expect(intact().element.tagName).toBe('SPAN');
+  });
+
+  it('folds the kinds under their row', async () => {
+    const wrapper = await mountTab();
+    const fold = wrapper.get('.landscape-fold');
+    expect(wrapper.find('.landscape-kinds').exists()).toBe(false);
+    await fold.trigger('click');
+    expect(fold.attributes('aria-expanded')).toBe('true');
+    expect(
+      wrapper.findAll('.landscape-kinds li').map(item => item.text())
+    ).toEqual(['Working50 ha', 'Abandoned25 ha']);
+  });
+
+  it('puts every line on one axis, labelled 2001, 2015 and 2025', async () => {
+    const wrapper = await mountTab();
+    expect(
+      wrapper.findAll('.landscape-axis span').map(tick => tick.text())
+    ).toEqual(['2001', '2015', '2025']);
+    // Tree loss starts with the axis; the others after a lead-in.
+    expect(wrapper.findAll('.sparkline-lead')).toHaveLength(2);
+  });
+
+  it('gives Intact its first and latest share in pills that do not overlap', async () => {
+    const wrapper = await mountTab();
+    const pills = wrapper.findAll('.landscape-pill');
+    expect(pills.map(pill => pill.text())).toEqual(['90.0%', '88.0%']);
+    const [first, last] = pills.map(pill =>
+      parseFloat((pill.element as HTMLElement).style.left)
+    );
+    expect(last - first).toBeGreaterThanOrEqual(34);
+  });
+
+  it('copies a figure on a right-click', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const wrapper = await mountTab();
+    const latest = wrapper
+      .findAll('.landscape-rows > .landscape-item')
+      .find(item => item.text().includes('Roads'))!
+      .get('.landscape-end');
+    await latest.trigger('contextmenu');
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledWith('400');
+    expect(wrapper.get('.landscape-copied').text()).toBe(
+      'Copied 400 · Roads, ha'
+    );
+  });
+});

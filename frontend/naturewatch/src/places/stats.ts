@@ -121,6 +121,8 @@ export interface StatSection {
   /** The catalog layer id. */
   id: string;
   label: string;
+  /** The map layer's icon name. */
+  icon: string | null;
   themes: StatTheme[];
 }
 
@@ -348,8 +350,8 @@ const SECTIONS: { id: string; label: string; themes: ThemeSpec[] }[] = [
 const CROPS_COLOUR = '#e59139';
 const TREE_LOSS_COLOUR = '#d487a4';
 
-/** Intact in the All chart, its row and its token. */
-export const INTACT_COLOUR = '#9cbf86';
+/** Intact in the All chart, its row, its pills and its token: a muted green. */
+export const INTACT_COLOUR = '#a3ad8e';
 
 /** The segment of the All chart that is not a pressure. */
 const INTACT = 'intact';
@@ -836,6 +838,7 @@ export function buildPlaceStats(
     return {
       id: section.id,
       label: section.label,
+      icon: sectionIcon(section.id),
       themes: section.themes
         .map(spec => theme(spec, colour))
         .filter(
@@ -908,47 +911,98 @@ export function formatShare(percent: number): string {
   return percent.toFixed(1);
 }
 
-/** One line of the sources list. */
-export interface StatCredit {
-  /** The sprout's title, with a year range where years share one line. */
+/** One source in the sources list, with the layers it feeds. */
+export interface StatSource {
   title: string;
-  sources: StatSprout['sources'];
+  url: string | null;
+  /** The rows it feeds, such as Roads and Railways; "All" when it feeds only the dominant pressure. */
+  layers: string[];
+  /** The publisher's caveat, when it has one. */
+  note: string | null;
+}
+
+/** The row a stat feeds, by the stat's id, or "All" for the dominant pressure. */
+function statLayer(statId: string): string | null {
+  if (statId.startsWith('dominant_')) return 'All';
+  for (const section of SECTIONS)
+    for (const spec of section.themes) {
+      if (
+        spec.stat &&
+        (statId === spec.stat || statId.startsWith(`${spec.id}_`))
+      )
+        return spec.label;
+      if (!spec.stat && statId.startsWith(`${spec.id}_`)) return spec.label;
+    }
+  return null;
+}
+
+/** Hansen et al.'s caveat goes with their source. */
+const TREE_LOSS_NOTE = 'The loss Hansen et al. map, not an area estimate.';
+
+/**
+ * The sources list: each source once, with the rows it feeds. A source that
+ * feeds a row is not also listed under All, which uses every source.
+ * @param sprouts - From `loadPlaceStats()`.
+ * @param rows - The place's rows, which name their sprouts.
+ * @returns The sources that feed most rows first, then by title.
+ */
+export function statSources(
+  sprouts: StatSprout[],
+  rows: PlaceStatRow[]
+): StatSource[] {
+  const layersOf = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const layer = statLayer(row.statId);
+    if (!layer) continue;
+    const set = layersOf.get(row.sproutId) ?? new Set<string>();
+    set.add(layer);
+    layersOf.set(row.sproutId, set);
+  }
+  const sources = new Map<string, StatSource>();
+  for (const sprout of sprouts)
+    for (const source of sprout.sources) {
+      const entry = sources.get(source.title) ?? {
+        title: source.title,
+        url: source.url,
+        layers: [],
+        note: /global forest change/i.test(source.title)
+          ? TREE_LOSS_NOTE
+          : null,
+      };
+      for (const layer of layersOf.get(sprout.id) ?? [])
+        if (!entry.layers.includes(layer)) entry.layers.push(layer);
+      entry.url ??= source.url;
+      sources.set(source.title, entry);
+    }
+  const order = SECTIONS.flatMap(section =>
+    section.themes.map(spec => spec.label)
+  );
+  return [...sources.values()]
+    .map(entry => {
+      const own = entry.layers.filter(layer => layer !== 'All');
+      return {
+        ...entry,
+        layers: (own.length ? own : entry.layers).sort(
+          (a, b) => order.indexOf(a) - order.indexOf(b)
+        ),
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.layers.length - a.layers.length || a.title.localeCompare(b.title)
+    );
 }
 
 /**
- * The sources list: one line a sprout, and one line for sprouts that differ
- * only by a year at the end of the title, such as cropland 2015–2024.
- * @param sprouts - From `loadPlaceStats()`.
- * @returns Lines in a fixed order: by title.
+ * A figure as copied: the bare number, without separators or unit.
+ * @param km2 - An area in km².
+ * @returns Hectares: whole from 10, one decimal from 0.1, else two significant figures.
  */
-export function statCredits(sprouts: StatSprout[]): StatCredit[] {
-  const groups = new Map<
-    string,
-    { stem: string; years: number[]; sources: StatSprout['sources'] }
-  >();
-  for (const sprout of sprouts) {
-    const match = sprout.title.match(/^(.*\S)\s+(\d{4})$/);
-    const stem = match ? match[1] : sprout.title;
-    const key = `${stem}|${sprout.sources.map(source => source.title).join('|')}`;
-    const group = groups.get(key) ?? {
-      stem,
-      years: [],
-      sources: sprout.sources,
-    };
-    if (match) group.years.push(Number(match[2]));
-    groups.set(key, group);
-  }
-  return [...groups.values()]
-    .map(group => {
-      const years = group.years.sort((a, b) => a - b);
-      const range = !years.length
-        ? ''
-        : years.length === 1
-          ? ` ${years[0]}`
-          : ` ${years[0]}–${years[years.length - 1]}`;
-      return { title: `${group.stem}${range}`, sources: group.sources };
-    })
-    .sort((a, b) => a.title.localeCompare(b.title));
+export function copyHa(km2: number): string {
+  const ha = km2 * 100;
+  if (ha >= 10) return String(Math.round(ha));
+  if (ha >= 0.1) return ha.toFixed(1);
+  return ha > 0 ? String(Number(ha.toPrecision(2))) : '0';
 }
 
 /** The methods in plain words, by `stat_methods.id`. */

@@ -1,33 +1,70 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { columnAt, sparklinePoints } from '@/places/chartGeometry';
-import { formatStatHa, type StatYear } from '@/places/stats';
+import { sparklinePoints } from '@/places/chartGeometry';
+import { copyFigure } from '@/places/copyFigure';
+import { copyHa, formatStatHa, type StatYear } from '@/places/stats';
 
-const props = defineProps<{
-  years: StatYear[];
-  /** The part's colour, for the end dots. */
-  colour: string;
-  /** What the line shows, on hover, when it is not the row's own figure. */
-  note?: string | null;
-}>();
+const props = withDefaults(
+  defineProps<{
+    years: StatYear[];
+    /** The part's colour, for the end dots and the lead-in. */
+    colour: string;
+    /** What the line shows, on hover, when it is not the row's own figure. */
+    note?: string | null;
+    /**
+     * The years every line of the tab shares. A line that starts later than
+     * the axis starts further right, after a dotted lead-in.
+     */
+    axis?: { first: number; last: number } | null;
+    /** The row's name, for what a copy says. */
+    label?: string;
+    width?: number;
+  }>(),
+  { note: null, axis: null, label: '', width: 96 }
+);
 
-const WIDTH = 64;
 const HEIGHT = 20;
 /** Room for the dots at the edges. */
 const PAD = 4;
 
+const span = computed(() => {
+  const list = props.years;
+  return (
+    props.axis ?? {
+      first: list[0]?.year ?? 0,
+      last: list[list.length - 1]?.year ?? 0,
+    }
+  );
+});
+
+/** x of a year on the shared axis. */
+function xOf(year: number): number {
+  const { first, last } = span.value;
+  const inner = props.width - 2 * PAD;
+  return last > first ? PAD + ((year - first) / (last - first)) * inner : PAD;
+}
+
 const points = computed(() => {
   const at = sparklinePoints(
     props.years.map(item => item.km2),
-    { width: WIDTH, height: HEIGHT, pad: PAD }
+    { width: props.width, height: HEIGHT, pad: PAD }
   );
-  return props.years.map((item, index) => ({ item, ...at[index] }));
+  return props.years.map((item, index) => ({
+    item,
+    x: xOf(item.year),
+    y: at[index].y,
+  }));
 });
 /** With nothing in any year, the line lies on the baseline in the part's colour. */
 const empty = computed(() => props.years.every(item => item.km2 <= 0));
 const ends = computed(() => {
   const list = points.value;
   return list.length ? [list[0], list[list.length - 1]] : [];
+});
+/** The dotted lead-in from the axis's start to a line that starts later. */
+const leadIn = computed(() => {
+  const first = ends.value[0];
+  return first && first.x > PAD + 1 ? first : null;
 });
 
 /** The year under the pointer, or null. */
@@ -37,13 +74,27 @@ const activePoint = computed(() =>
 );
 const svg = ref<SVGSVGElement | null>(null);
 
-/** The pointer picks the nearest year. */
+/** The pointer picks the nearest year of the line. */
 function onPointer(event: PointerEvent) {
   const box = (event.currentTarget as Element).getBoundingClientRect();
-  active.value = columnAt(
-    event.clientX - box.left,
-    box.width,
-    points.value.length
+  if (!box.width || !points.value.length) return;
+  const x = ((event.clientX - box.left) / box.width) * props.width;
+  let best = 0;
+  points.value.forEach((point, index) => {
+    if (Math.abs(point.x - x) < Math.abs(points.value[best].x - x))
+      best = index;
+  });
+  active.value = best;
+}
+
+/** A right-click copies the year under the pointer. */
+function onCopy(event: MouseEvent) {
+  const point = activePoint.value;
+  if (!point) return;
+  copyFigure(
+    event,
+    copyHa(point.item.km2),
+    `${props.label}, ${point.item.year}, ha`
   );
 }
 
@@ -52,12 +103,12 @@ const tipStyle = computed(() => {
   if (!activePoint.value || !svg.value) return {};
   const box = svg.value.getBoundingClientRect();
   return {
-    left: `${box.left + (activePoint.value.x / WIDTH) * box.width}px`,
+    left: `${box.left + (activePoint.value.x / props.width) * box.width}px`,
     top: `${box.top - 6}px`,
   };
 });
 
-const label = computed(() => {
+const ariaLabel = computed(() => {
   const [first, last] = ends.value;
   if (!first || !last) return undefined;
   const range = `${first.item.year} to ${last.item.year}`;
@@ -66,20 +117,30 @@ const label = computed(() => {
 </script>
 
 <template>
-  <span
-    class="sparkline"
-    role="img"
-    :aria-label="label"
-    @pointermove="onPointer"
-    @pointerleave="active = null"
-  >
+  <span class="sparkline" role="img" :aria-label="ariaLabel">
+    <!-- A right-click copies the hovered year; each figure is also a copy button. -->
+    <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
     <svg
       ref="svg"
-      :width="WIDTH"
+      :width="width"
       :height="HEIGHT"
-      :viewBox="`0 0 ${WIDTH} ${HEIGHT}`"
+      :viewBox="`0 0 ${width} ${HEIGHT}`"
       aria-hidden="true"
+      @pointermove="onPointer"
+      @pointerleave="active = null"
+      @contextmenu="onCopy"
     >
+      <line
+        v-if="leadIn"
+        class="sparkline-lead"
+        :x1="PAD"
+        :y1="leadIn.y"
+        :x2="leadIn.x"
+        :y2="leadIn.y"
+        :stroke="colour"
+        stroke-width="1"
+        stroke-dasharray="1.5 3"
+      />
       <polyline
         :points="points.map(point => `${point.x},${point.y}`).join(' ')"
         fill="none"
@@ -129,6 +190,10 @@ const label = computed(() => {
 
 .sparkline svg {
   overflow: visible;
+}
+
+.sparkline-lead {
+  opacity: 0.8;
 }
 
 .sparkline-tip {

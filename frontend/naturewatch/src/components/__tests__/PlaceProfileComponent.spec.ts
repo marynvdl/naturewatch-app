@@ -114,7 +114,9 @@ vi.mock('@/places/stats', async importOriginal => {
         {
           id: 'cropland-2024-v2',
           title: 'GLAD annual cropland 2024',
-          sources: [],
+          sources: [
+            { title: 'GLAD annual cropland', publisher: null, url: null },
+          ],
         },
       ],
     })),
@@ -1918,20 +1920,24 @@ describe('Place profile', () => {
     const panel = wrapper.get('[role="tabpanel"]').text();
     expect(panel).toContain('Cropland');
     expect(panel).toContain('1,146 ha');
-    // The rows give areas, not shares.
-    expect(wrapper.get('.landscape-list').text()).not.toContain('%');
+    // The rows give areas; only Intact's pills give shares.
+    for (const item of wrapper.findAll(
+      '.landscape-item:not(.landscape-intact)'
+    ))
+      expect(item.text()).not.toContain('%');
     // Roads are one row, without their kinds.
     expect(panel).toContain('Roads');
     expect(panel).not.toContain('Tracks');
     // The sources open in a panel from the info button.
     expect(document.body.textContent).not.toContain(
-      'GLAD annual cropland 2024'
+      'How the figures are counted'
     );
     await wrapper
       .get('button[aria-label="Sources and method"]')
       .trigger('click');
     await flushPromises();
-    expect(document.body.textContent).toContain('GLAD annual cropland 2024');
+    expect(document.body.textContent).toContain('How the figures are counted');
+    expect(document.body.textContent).toContain('GLAD annual cropland');
     wrapper.unmount();
   });
 

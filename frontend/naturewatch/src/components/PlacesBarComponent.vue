@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { useMediaQuery } from '@vueuse/core';
 import {
   ArrowDownUp,
   Check,
@@ -284,6 +285,27 @@ function showBoundaries() {
  * areas is switched on, so the place shows on the map even when the list came
  * from a search.
  * @param place - The chosen card's place.
+ */
+/** A phone. */
+const narrow = useMediaQuery('(max-width: 720px)');
+/** The search was used since the open place was chosen. */
+const searching = ref(false);
+watch(
+  () => placesStore.selectedId,
+  () => {
+    searching.value = false;
+  }
+);
+/**
+ * On a phone, an open place shrinks Places to its heading and search, so the
+ * profile has the screen. Using the search brings the list back.
+ */
+const compact = computed(
+  () => narrow.value && !!placesStore.selectedId && !searching.value
+);
+
+/**
+ *
  */
 function chooseResult(place: PlaceSummary) {
   const id = place.id;
@@ -926,7 +948,10 @@ watch(
 </script>
 
 <template>
-  <div class="places-frame" :class="{ 'has-detail': placesStore.selectedId }">
+  <div
+    class="places-frame"
+    :class="{ 'has-detail': placesStore.selectedId, 'is-compact': compact }"
+  >
     <div
       class="places-bar places-results map-panel nw"
       :class="{ 'has-results': anyType || adminFilterMode }"
@@ -939,6 +964,7 @@ watch(
           type="search"
           placeholder="Search places"
           aria-label="Search places"
+          @focus="searching = true"
         />
         <kbd class="places-kbd" aria-hidden="true">/</kbd>
       </div>
@@ -1246,6 +1272,22 @@ watch(
   .places-list {
     flex: none;
     overflow: visible;
+  }
+
+  /* An open place leaves Places its heading and search. */
+  .places-frame.is-compact {
+    height: auto;
+  }
+
+  .places-frame.is-compact .places-results {
+    height: auto;
+    overflow: visible;
+  }
+
+  .places-frame.is-compact
+    .places-results
+    > :not(.places-title, .places-search) {
+    display: none;
   }
 }
 
