@@ -57,3 +57,19 @@ Fly certificates are free for the first 10. No new machine. Porkbun forwarding i
 - Do not remove or change any existing CORS origin or method.
 - Do not touch Supabase Auth.
 - Do not commit any value Fly, Porkbun, gcloud or Mapbox prints.
+
+## Run record
+
+24 December 2026. Code merged in #578.
+
+| | |
+| --- | --- |
+| Certificate | Fly certificate for sooty.earth issued (RSA and ECDSA) |
+| DNS | set by the user at Porkbun: apex to the `sooty-earth` app, www forwarded with a 301 to https://sooty.earth. HTTPS on www answered only after Porkbun's forwarding certificate spread, within the hour |
+| Tile bucket | `https://sooty.earth` added to the CORS origins of `nature-watch-tiles`; read back, no other origin, method, header or max age changed |
+| Mapbox | the user added `https://sooty.earth` to the token's URL restrictions. The first save did not take, which showed as 403 on every basemap request until it was saved again |
+| Tab | favicon is the Nature Watch mark (`favicon.png`, 64 px); `favicon.ico` (the Vuetify logo) removed; title "Sooty Earth" |
+| Beta redeploy | workflow run 51659400407, manual on `develop` after the develop push run 51658787150 had succeeded; Test suite and Deploy Beta App succeeded, the other deploys skipped. One machine in `lhr` |
+| Checks | sooty.earth returns 200 with `x-robots-tag`; Chromium shows the tab "Sooty Earth" with `favicon.png`. The browser check, wide and narrow: basemap and Crops tiles load with no console errors or failed requests, and `/places` lists 37,448 places. Bucket CORS answers sooty.earth, test.naturewatch.space and naturewatch.space with their own origins |
+| Also | `naturewatch-demo` scaled from two machines to one in `lax` (about $2 a month saved); naturewatch.space still returns 200 |
+| Cost | no new machine; certificate, forwarding and the CORS change are free |

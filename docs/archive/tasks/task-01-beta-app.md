@@ -1,6 +1,6 @@
 # Task 01 — Beta app
 
-Parcel: [Sooty Earth Beta](../../parcels/sooty-earth-beta.md).
+Parcel: [Sooty Earth Beta](../parcels/sooty-earth-beta.md).
 
 Repository: naturewatch-app. The parcel was defined in #575.
 
