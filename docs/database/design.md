@@ -247,6 +247,8 @@ where b.is_current
 
 Since Backlog Bits task 08 (`20261222100000_restricted_photo_licences.sql`), two photograph licences have `allows_reuse` false and no URL: `used-with-permission`, where the rights holder allowed Nature Watch to show the photograph, and `all-rights-reserved`, shown with credit and no permission beyond that. Only an upload (`sooty-earth-contributors`) with an `http` or `https` `source_url`, its source page, can carry one: `add_place_image()` refuses anything else.
 
+Since Central African Units task 02 (`20261224100000_contributed_sources.sql`), the licence `published-with-permission` (no URL, attribution required, `allows_reuse` true) covers boundary files whose publishers allowed Nature Watch to publish and redistribute them. It is the licence of the sources `car-sdat-2026` (the 2026 land-use plan of eastern Central African Republic) and `ssd-nuf-nord-ubangi` (the proposed Nord-Ubangi units). `supabase/load_contributed.py` loads their units from the match files in `supabase/contributed/`. A unit that matches a WDPCA place is a new boundary version of it, through `submit_boundary`. Any other unit is a new place, inserted as the owner with its `conservation_area_details` and a version 1 boundary from that source, keyed by `source_record_id`.
+
 **`sources`** — anything a record can come from.
 
 | Column | Type | Notes |
