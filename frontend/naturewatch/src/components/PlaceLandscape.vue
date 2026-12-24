@@ -53,6 +53,8 @@ interface LandscapeRow {
   kinds: StatKind[];
   /** 0 for Intact and the Landscape panel's categories, 1 for a layer under one. */
   level: 0 | 1;
+  /** The category a layer row sits under, or a heading row folds open. */
+  category: string | null;
 }
 
 const props = defineProps<{
@@ -135,6 +137,7 @@ const list = computed<LandscapeRow[]>(() => {
       note: null,
       kinds: [],
       level: 0,
+      category: null,
     });
   // The Landscape panel's categories, largest first. A category of one layer
   // of the same name, such as Built, is one row; any other, such as
@@ -157,17 +160,18 @@ const list = computed<LandscapeRow[]>(() => {
           note: theme.seriesNote,
           kinds: theme.kinds,
           level: 1 as const,
+          category: section.id,
         };
       })
       .sort((a, b) => b.km2 - a.km2);
     const km2 = layers.reduce((sum, layer) => sum + layer.km2, 0);
     const single = layers.length === 1 && layers[0].label === section.label;
     const rows: LandscapeRow[] = single
-      ? [{ ...layers[0], level: 0 }]
+      ? [{ ...layers[0], label: section.title, level: 0, category: null }]
       : [
           {
             key: `section-${section.id}`,
-            label: section.label,
+            label: section.title,
             colour: layers[0].colour,
             icon: section.icon,
             part,
@@ -176,6 +180,7 @@ const list = computed<LandscapeRow[]>(() => {
             note: null,
             kinds: [],
             level: 0,
+            category: section.id,
           },
           ...layers,
         ];
@@ -185,6 +190,35 @@ const list = computed<LandscapeRow[]>(() => {
   for (const category of categories) out.push(...category.rows);
   return out;
 });
+
+/** The categories folded open; they start closed. */
+const openCategories = ref(new Set<string>());
+watch(
+  () => props.placeId,
+  () => {
+    openCategories.value = new Set();
+  }
+);
+/** A heading row over a category's layers. */
+function heading(row: LandscapeRow): boolean {
+  return row.level === 0 && row.category !== null;
+}
+/** Fold a category's layers open or shut. */
+function toggleCategory(row: LandscapeRow) {
+  if (row.category === null) return;
+  const next = new Set(openCategories.value);
+  if (next.has(row.category)) next.delete(row.category);
+  else next.add(row.category);
+  openCategories.value = next;
+}
+/** The rows shown: a layer only while its category is open. */
+const shown = computed(() =>
+  list.value.filter(
+    row =>
+      row.level === 0 ||
+      (row.category !== null && openCategories.value.has(row.category))
+  )
+);
 
 /** The years every line shares: the earliest first year to the latest last year. */
 const axis = computed(() => {
@@ -335,15 +369,22 @@ function onMenuOpen(value: boolean) {
             </div>
 
             <ul class="landscape-rows">
+              <!--
+                A click anywhere in a row presses it. Its name is the button a
+                keyboard reaches, and its click reaches the row.
+              -->
+              <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
               <li
-                v-for="row in list"
+                v-for="row in shown"
                 :key="row.key"
                 class="landscape-item"
                 :class="{
                   'landscape-intact': row.key === 'intact',
                   'is-layer': row.level === 1,
+                  'is-pressable': pressable(row),
                   'is-faint': faint(row),
                 }"
+                @click="press(row)"
               >
                 <div
                   class="landscape-row"
@@ -362,7 +403,6 @@ function onMenuOpen(value: boolean) {
                           ? `Draw ${row.label} alone in the chart`
                           : undefined
                       "
-                      @click="press(row)"
                     >
                       <Leaf
                         v-if="row.icon === null"
@@ -388,7 +428,20 @@ function onMenuOpen(value: boolean) {
                       :class="{ 'is-open': open.has(row.key) }"
                       :aria-expanded="open.has(row.key)"
                       :aria-label="`${row.label} by kind`"
-                      @click="toggleKinds(row)"
+                      @click.stop="toggleKinds(row)"
+                    >
+                      <ChevronRight :size="12" aria-hidden="true" />
+                    </button>
+                    <button
+                      v-if="heading(row)"
+                      type="button"
+                      class="landscape-fold"
+                      :class="{
+                        'is-open': openCategories.has(row.category ?? ''),
+                      }"
+                      :aria-expanded="openCategories.has(row.category ?? '')"
+                      :aria-label="`${row.label} by layer`"
+                      @click.stop="toggleCategory(row)"
                     >
                       <ChevronRight :size="12" aria-hidden="true" />
                     </button>
@@ -735,19 +788,17 @@ function onMenuOpen(value: boolean) {
   opacity: 0.4;
 }
 
-/* Intact is not a pressure: a heavier rule and a gap set it apart. */
+/* Intact is not a pressure: a gap sets it apart. */
 .landscape-intact {
   margin-bottom: 8px;
-  border-bottom: 2px solid
-    color-mix(in srgb, var(--muted-foreground) 45%, transparent);
 }
 
 .landscape-intact > .landscape-row {
   padding-bottom: 6px;
 }
 
-.landscape-intact + .landscape-item {
-  border-top: 0;
+.landscape-item.is-pressable {
+  cursor: pointer;
 }
 
 .landscape-name {

@@ -64,38 +64,47 @@ const rowNames = (wrapper: Awaited<ReturnType<typeof mountTab>>) =>
 describe('PlaceLandscape', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('lists Intact, then the categories and their layers, largest first', async () => {
+  it('lists Intact, then the panel categories, largest first, folded', async () => {
     const wrapper = await mountTab();
-    // Cropland 800 ha, Transport 475 ha (Roads 400, Railways 75), Tree loss 75 ha.
+    // Crops 800 ha, Transport 475 ha (Roads 400, Railways 75), Treeloss 75 ha.
     expect(rowNames(wrapper)).toEqual([
       'Intact',
-      'Cropland',
+      'Crops',
+      'Transport',
+      'Treeloss',
+    ]);
+    const fold = wrapper.get('button[aria-label="Transport by layer"]');
+    expect(fold.attributes('aria-expanded')).toBe('false');
+    await fold.trigger('click');
+    expect(rowNames(wrapper)).toEqual([
+      'Intact',
+      'Crops',
       'Transport',
       'Roads',
       'Railways',
-      'Tree loss',
+      'Treeloss',
     ]);
-    expect(
-      wrapper.findAll('.landscape-item.is-layer').map(item => item.text())
-    ).toEqual([
-      expect.stringContaining('Roads'),
-      expect.stringContaining('Railways'),
-    ]);
+    // Folding does not press the row.
+    expect(wrapper.getComponent(PlaceStatsChart).props('focus')).toBeNull();
     expect(wrapper.find('.stats-chart-legend').exists()).toBe(false);
   });
 
-  it('draws a pressed row alone, and all again on a second press', async () => {
+  it('draws a row clicked anywhere alone, and all again on a second click', async () => {
     const wrapper = await mountTab();
     const chart = wrapper.getComponent(PlaceStatsChart);
-    const roads = wrapper
-      .findAll('button.landscape-press')
-      .find(button => button.text() === 'Roads')!;
-    await roads.trigger('click');
+    const transport = () =>
+      wrapper
+        .findAll('.landscape-rows > .landscape-item')
+        .find(item => item.text().includes('Transport'))!;
+    await transport().get('.landscape-end').trigger('click');
     expect(chart.props('focus')).toBe('roads');
-    expect(roads.attributes('aria-pressed')).toBe('true');
-    // Railways shares Transport with roads, so it is not faint.
+    expect(transport().get('.landscape-press').attributes('aria-pressed')).toBe(
+      'true'
+    );
+    // Crops and Treeloss are faint.
     expect(wrapper.findAll('.landscape-item.is-faint')).toHaveLength(2);
-    await roads.trigger('click');
+    // The name button reaches the row too, once.
+    await transport().get('.landscape-press').trigger('click');
     expect(chart.props('focus')).toBeNull();
   });
 
@@ -104,7 +113,7 @@ describe('PlaceLandscape', () => {
     const chart = wrapper.getComponent(PlaceStatsChart);
     await wrapper
       .findAll('button.landscape-press')
-      .find(button => button.text() === 'Cropland')!
+      .find(button => button.text() === 'Crops')!
       .trigger('click');
     expect(chart.props('focus')).toBe('cropland');
     // All is already chosen; pressing it again still clears the row.
@@ -131,7 +140,10 @@ describe('PlaceLandscape', () => {
 
   it('folds the kinds under their row', async () => {
     const wrapper = await mountTab();
-    const fold = wrapper.get('.landscape-fold');
+    await wrapper
+      .get('button[aria-label="Transport by layer"]')
+      .trigger('click');
+    const fold = wrapper.get('button[aria-label="Railways by kind"]');
     expect(wrapper.find('.landscape-kinds').exists()).toBe(false);
     await fold.trigger('click');
     expect(fold.attributes('aria-expanded')).toBe('true');
@@ -173,7 +185,7 @@ describe('PlaceLandscape', () => {
     const wrapper = await mountTab();
     const figure = wrapper
       .findAll('.landscape-rows > .landscape-item')
-      .find(item => item.text().includes('Roads'))!
+      .find(item => item.text().includes('Transport'))!
       .get('.landscape-end .landscape-figure');
     await figure.trigger('pointerdown', { button: 2 });
     await figure.trigger('contextmenu');
@@ -181,11 +193,11 @@ describe('PlaceLandscape', () => {
     const item = document.body.querySelector<HTMLElement>(
       '.landscape-menu-item'
     );
-    expect(item?.textContent).toContain('Copy 400');
+    expect(item?.textContent).toContain('Copy 475');
     item!.click();
     await flushPromises();
-    expect(writeText).toHaveBeenCalledWith('400');
-    expect(wrapper.get('.landscape-copied').text()).toBe('Copied 400');
+    expect(writeText).toHaveBeenCalledWith('475');
+    expect(wrapper.get('.landscape-copied').text()).toBe('Copied 475');
     wrapper.unmount();
   });
 

@@ -63,6 +63,13 @@ After the second build, the user chose these on 24 December 2026:
 - **Scrollbar** has room between it and the rows.
 - **Method text.** The panel opens with the user's text, "How intactness statistics are currently calculated", with its caveats, then the sources, then the method's id.
 
+After the third build, the user chose these on 24 December 2026:
+
+- **Folding.** A category with several layers folds them away; they start closed.
+- **Intact** has no heavier rule, only the gap.
+- **Pressing.** A click anywhere in a category's rows presses it.
+- **Names.** Category rows use the Landscape panel's names, such as Treeloss and Crops.
+
 ## Do not
 
 - Do not change the Overview tab, the header, or the Intact ring, apart from the Places list on a phone.

@@ -123,6 +123,8 @@ export interface StatSection {
   label: string;
   /** The map layer's icon name. */
   icon: string | null;
+  /** The map layer's name in the Landscape panel, such as Treeloss. */
+  title: string;
   themes: StatTheme[];
 }
 
@@ -839,6 +841,9 @@ export function buildPlaceStats(
       id: section.id,
       label: section.label,
       icon: sectionIcon(section.id),
+      title:
+        catalog.layers.find(layer => layer.id === section.id)?.title ??
+        section.label,
       themes: section.themes
         .map(spec => theme(spec, colour))
         .filter(

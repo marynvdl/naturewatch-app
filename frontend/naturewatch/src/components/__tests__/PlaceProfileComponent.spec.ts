@@ -1918,16 +1918,22 @@ describe('Place profile', () => {
 
     expect(loadPlaceStats).toHaveBeenCalledWith(kruger.id);
     const panel = wrapper.get('[role="tabpanel"]').text();
-    expect(panel).toContain('Cropland');
+    expect(panel).toContain('Crops');
     expect(panel).toContain('1,146 ha');
     // The rows give areas; only Intact's pills give shares.
     for (const item of wrapper.findAll(
       '.landscape-item:not(.landscape-intact)'
     ))
       expect(item.text()).not.toContain('%');
+    // Transport is folded: its layers show once it is opened.
+    expect(panel).toContain('Transport');
+    expect(panel).not.toContain('Roads');
+    await wrapper
+      .get('button[aria-label="Transport by layer"]')
+      .trigger('click');
+    expect(wrapper.get('[role="tabpanel"]').text()).toContain('Roads');
     // Roads are one row, without their kinds.
-    expect(panel).toContain('Roads');
-    expect(panel).not.toContain('Tracks');
+    expect(wrapper.get('[role="tabpanel"]').text()).not.toContain('Tracks');
     // The sources open in a panel from the info button.
     expect(document.body.textContent).not.toContain(
       'How intactness statistics are currently calculated'
