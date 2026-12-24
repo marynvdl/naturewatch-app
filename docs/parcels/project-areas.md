@@ -8,7 +8,7 @@ An overarching place for units that are managed together, such as a landscape, a
 
 A national park, a nature reserve and a hunting area that all belong to one Nord-Ubangi project area. Each has its own boundary and designation, and all three stay management units. The project area lists them on its profile, and each unit's profile names the project area.
 
-The first two come from [Central African Units](central-african-units.md): Nord Ubangi Forest (the six Likame-Liango-Loba and Kambe-Eredika units) and Chinko (the Chinko area's park, hunting sectors and community zones).
+The first two come from [Central African Units](../archive/parcels/central-african-units.md): Nord Ubangi Forest (the six Likame-Liango-Loba and Kambe-Eredika units) and Chinko (the Chinko area's park, hunting sectors and community zones).
 
 ## Design so far
 

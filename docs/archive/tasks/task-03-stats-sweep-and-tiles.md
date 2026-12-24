@@ -1,6 +1,6 @@
 # Task 03 — Stats sweep and tiles
 
-Parcel: [Central African Units](../../parcels/central-african-units.md).
+Parcel: [Central African Units](../parcels/central-african-units.md).
 
 Repository: naturewatch-analysis, with billable Batch runs and a hosted load. Branch `data/task-03-stats-sweep-and-tiles` from `main` there, and one pull request into `main`. This file is on the branch of the same name in naturewatch-app, with its own pull request into `develop`. Task 02 merged in #570.
 
