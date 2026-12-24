@@ -1,6 +1,6 @@
 # Task 08 — Pressure share on the profile
 
-Parcel: [Stats Ledger](../parcels/stats-ledger.md).
+Parcel: [Stats Ledger](../../parcels/stats-ledger.md).
 
 Repository: naturewatch-app. Branch `feat/task-08-pressure-share` from `develop`, and open one pull request into `develop`. Task 07 merged in #567.
 

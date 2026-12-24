@@ -58,7 +58,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* The Landscape tab of the place profile shows every ledger stat from `place_stats_preferred`: area and share for each pressure with its kinds, a chart for each type with years, sparklines, and one list of sources. Update `docs/user/` and `docs/blueprint.md`. Run the tests and a browser check.
 - [x] [Task 07 — Dominant pressure](../archive/tasks/task-07-dominant-pressure.md) — naturewatch-analysis, with an app migration
   - *Goal:* On sample windows, build the dominant-pressure sprout for 2015–2025 in the order of the Design, and check it against the sprouts. Write the expected cost and stop for approval. Then build it, tally it and count it as a ledger column on Batch, register its stats, load it, and record the cost.
-- [ ] [Task 08 — Pressure share on the profile](../tasks/task-08-pressure-share.md) — naturewatch-app
+- [x] [Task 08 — Pressure share on the profile](../archive/tasks/task-08-pressure-share.md) — naturewatch-app
   - *Goal:* The profile's chart gets a first button, All: a 100% stacked bar a year, 2015–2025, of every dominant pressure with the remainder as Old-growth, and an Old-growth sparkline. A year a class carries from a snapshot has its own shading and says "Carried from <year>", as cropland 2025 does. Tree loss on the chart is cumulative, each bar the loss since 2001, as in the dominant pressure.
 - [ ] Task 09 — Design of the stats — naturewatch-app
   - *Goal:* A careful design of how the profile shows the ledger and dominant-pressure stats, with the user, then the change and a browser check.
