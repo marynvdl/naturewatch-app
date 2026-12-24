@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Image } from '@lucide/vue';
 import { computed } from 'vue';
+import PlaceIntactToken from '@/components/PlaceIntactToken.vue';
 import PlaceMark from '@/components/PlaceMark.vue';
 import {
   countryName,
@@ -13,6 +14,8 @@ const props = defineProps<{
   name: string;
   iso3: string | null;
   areaKm2: number | null;
+  /** Intact percent in the latest year, shown as a ring. None without it. */
+  intactPercent?: number | null;
   /** Marks the card as the open place. */
   current?: boolean;
   /** `place_types.id`, shown as a coloured label. */
@@ -97,10 +100,21 @@ const country = computed(() => countryName(props.iso3));
         </span>
       </span>
     </span>
+    <PlaceIntactToken
+      v-if="intactPercent != null"
+      class="place-card-intact"
+      :share="intactPercent"
+      small
+    />
   </button>
 </template>
 
 <style scoped>
+.place-card-intact {
+  align-self: center;
+  margin-left: auto;
+}
+
 /* One height for every card. It fits a name over three lines. */
 .place-result {
   display: flex;

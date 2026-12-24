@@ -278,21 +278,24 @@ const markLabel = computed(() => {
       </div>
     </div>
 
-    <table class="sr-only">
-      <caption>Dominant pressure by year</caption>
-      <thead>
-        <tr>
-          <th scope="col">Year</th>
-          <th scope="col">Area and share</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="bar in bars" :key="bar.item.year">
-          <th scope="row">{{ bar.item.year }}</th>
-          <td>{{ describeYear(bar.item) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- A table does not shrink to 1px, so a box hides it. -->
+    <div class="sr-only">
+      <table>
+        <caption>Dominant pressure by year</caption>
+        <thead>
+          <tr>
+            <th scope="col">Year</th>
+            <th scope="col">Area and share</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="bar in bars" :key="bar.item.year">
+            <th scope="row">{{ bar.item.year }}</th>
+            <td>{{ describeYear(bar.item) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 

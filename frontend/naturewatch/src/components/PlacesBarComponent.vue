@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { useMediaQuery } from '@vueuse/core';
 import {
   ArrowDownUp,
   Check,
@@ -133,6 +134,7 @@ const storedCount = ref(0);
 const statsKey = ref<string | null>(null);
 const sizeFull = ref<FigureRange>([1, 1]);
 const sizeBins = ref<number[]>([]);
+const intactBins = ref<number[]>([]);
 const query = ref('');
 const resultsList = ref<HTMLElement | null>(null);
 const moreSentinel = ref<HTMLElement | null>(null);
@@ -168,6 +170,8 @@ const allSortOptions: { id: PlaceSort; label: string }[] = [
   { id: 'size-asc', label: 'Size, smallest first' },
   { id: 'cropland-desc', label: 'Cropland %, highest first' },
   { id: 'cropland-asc', label: 'Cropland %, lowest first' },
+  { id: 'intact-desc', label: 'Intact %, highest first' },
+  { id: 'intact-asc', label: 'Intact %, lowest first' },
 ];
 /** Recognition and ecoregion lists sort by name and size only. */
 const sortOptions = computed(() =>
@@ -249,6 +253,8 @@ function listQuery(offset = 0): PlaceWindowQuery {
     sizeMax: placesStore.sizeKept[1],
     cropMin: CROPLAND_FULL[0],
     cropMax: CROPLAND_FULL[1],
+    intactMin: placesStore.intactKept[0],
+    intactMax: placesStore.intactKept[1],
     extent: listExtent.value,
     offset,
     placeTypes: queryTypes.value,
@@ -284,6 +290,27 @@ function showBoundaries() {
  * areas is switched on, so the place shows on the map even when the list came
  * from a search.
  * @param place - The chosen card's place.
+ */
+/** A phone. */
+const narrow = useMediaQuery('(max-width: 720px)');
+/** The search was used since the open place was chosen. */
+const searching = ref(false);
+watch(
+  () => placesStore.selectedId,
+  () => {
+    searching.value = false;
+  }
+);
+/**
+ * On a phone, an open place shrinks Places to its heading and search, so the
+ * profile has the screen. Using the search brings the list back.
+ */
+const compact = computed(
+  () => narrow.value && !!placesStore.selectedId && !searching.value
+);
+
+/**
+ *
  */
 function chooseResult(place: PlaceSummary) {
   const id = place.id;
@@ -386,6 +413,7 @@ async function ensureStats() {
   storedCount.value = result.stats.placeCount;
   sizeFull.value = result.stats.sizeFull;
   sizeBins.value = result.stats.sizeBins;
+  intactBins.value = result.stats.intactBins;
 }
 
 /** Load the names that match the current list query. */
@@ -540,6 +568,8 @@ watch(
       placesStore.overlapReview,
       placesStore.countryCodes.join(','),
       JSON.stringify(placesStore.designationNames),
+      placesStore.intactKept[0],
+      placesStore.intactKept[1],
     ] as const,
   (next, previous) => {
     if (!showList.value && !searchingAll.value) return;
@@ -926,7 +956,10 @@ watch(
 </script>
 
 <template>
-  <div class="places-frame" :class="{ 'has-detail': placesStore.selectedId }">
+  <div
+    class="places-frame"
+    :class="{ 'has-detail': placesStore.selectedId, 'is-compact': compact }"
+  >
     <div
       class="places-bar places-results map-panel nw"
       :class="{ 'has-results': anyType || adminFilterMode }"
@@ -939,6 +972,7 @@ watch(
           type="search"
           placeholder="Search places"
           aria-label="Search places"
+          @focus="searching = true"
         />
         <kbd class="places-kbd" aria-hidden="true">/</kbd>
       </div>
@@ -1014,6 +1048,7 @@ watch(
           v-model:open="filterOpen"
           :size-full="sizeFull"
           :size-bins="sizeBins"
+          :intact-bins="intactBins"
           :search="needle"
           :search-prefix="searchingAll"
           :extent="listExtent"
@@ -1092,6 +1127,7 @@ watch(
                 :name="place.name"
                 :iso3="place.iso3"
                 :area-km2="place.area_km2"
+                :intact-percent="place.intact_percent"
                 :designation="place.designation"
                 :place-type-id="
                   place.place_type_id ?? listedTypes[0] ?? PLACE_TYPE
@@ -1246,6 +1282,22 @@ watch(
   .places-list {
     flex: none;
     overflow: visible;
+  }
+
+  /* An open place leaves Places its heading and search. */
+  .places-frame.is-compact {
+    height: auto;
+  }
+
+  .places-frame.is-compact .places-results {
+    height: auto;
+    overflow: visible;
+  }
+
+  .places-frame.is-compact
+    .places-results
+    > :not(.places-title, .places-search) {
+    display: none;
   }
 }
 

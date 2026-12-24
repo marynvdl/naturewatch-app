@@ -149,6 +149,7 @@ const stats = {
     sizeFull,
     sizeBins: new Array(40).fill(0),
     croplandBins: new Array(40).fill(0),
+    intactBins: new Array(40).fill(0),
   },
 };
 
@@ -700,7 +701,7 @@ describe('Places panel', () => {
     expect(store.visible).toBe(false);
   });
 
-  it('offers no cropland sorts for a recognition list', async () => {
+  it('offers the Intact sorts but no cropland sorts for a recognition list', async () => {
     const wrapper = mountPlaces(true);
     await flushPromises();
     await wrapper.get('.place-type-more').trigger('click');
@@ -716,6 +717,8 @@ describe('Places panel', () => {
       'Name',
       'Size, largest first',
       'Size, smallest first',
+      'Intact %, highest first',
+      'Intact %, lowest first',
     ]);
     wrapper.unmount();
   });
@@ -762,6 +765,7 @@ describe('Places panel', () => {
         sizeFull: [10, 20000],
         sizeBins: new Array(40).fill(0),
         croplandBins: new Array(40).fill(0),
+        intactBins: new Array(40).fill(0),
       },
     });
     vi.mocked(loadPilotPlaceWindow).mockResolvedValue({
@@ -803,6 +807,7 @@ describe('Places panel', () => {
         sizeFull: [10, 20000],
         sizeBins: new Array(40).fill(0),
         croplandBins: new Array(40).fill(0),
+        intactBins: new Array(40).fill(0),
       },
     });
     vi.mocked(loadPilotPlaceWindow).mockImplementation(async query => {

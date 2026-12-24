@@ -114,7 +114,9 @@ vi.mock('@/places/stats', async importOriginal => {
         {
           id: 'cropland-2024-v2',
           title: 'GLAD annual cropland 2024',
-          sources: [],
+          sources: [
+            { title: 'GLAD annual cropland', publisher: null, url: null },
+          ],
         },
       ],
     })),
@@ -1916,22 +1918,34 @@ describe('Place profile', () => {
 
     expect(loadPlaceStats).toHaveBeenCalledWith(kruger.id);
     const panel = wrapper.get('[role="tabpanel"]').text();
-    expect(panel).toContain('Cropland');
+    expect(panel).toContain('Crops');
     expect(panel).toContain('1,146 ha');
-    // The rows give areas, not shares.
-    expect(wrapper.get('.landscape-list').text()).not.toContain('%');
+    // The rows give areas; only Intact's pills give shares.
+    for (const item of wrapper.findAll(
+      '.landscape-item:not(.landscape-intact)'
+    ))
+      expect(item.text()).not.toContain('%');
+    // Transport is folded: its layers show once it is opened.
+    expect(panel).toContain('Transport');
+    expect(panel).not.toContain('Roads');
+    await wrapper
+      .get('button[aria-label="Transport by layer"]')
+      .trigger('click');
+    expect(wrapper.get('[role="tabpanel"]').text()).toContain('Roads');
     // Roads are one row, without their kinds.
-    expect(panel).toContain('Roads');
-    expect(panel).not.toContain('Tracks');
+    expect(wrapper.get('[role="tabpanel"]').text()).not.toContain('Tracks');
     // The sources open in a panel from the info button.
     expect(document.body.textContent).not.toContain(
-      'GLAD annual cropland 2024'
+      'How intactness statistics are currently calculated'
     );
     await wrapper
       .get('button[aria-label="Sources and method"]')
       .trigger('click');
     await flushPromises();
-    expect(document.body.textContent).toContain('GLAD annual cropland 2024');
+    expect(document.body.textContent).toContain(
+      'How intactness statistics are currently calculated'
+    );
+    expect(document.body.textContent).toContain('GLAD annual cropland');
     wrapper.unmount();
   });
 
@@ -1945,9 +1959,11 @@ describe('Place profile', () => {
     await openTab(wrapper, 'Landscape');
     await flushPromises();
 
-    expect(wrapper.get('[role="tabpanel"]').text()).toBe(
+    expect(wrapper.get('.landscape-note').text()).toBe(
       'The landscape has not been calculated for this place yet.'
     );
+    // The citation ends the tab's content.
+    expect(wrapper.get('.landscape-citation').text()).toContain('WDPCA');
   });
 
   it('says there is nothing to show under Species without claiming none live there', async () => {

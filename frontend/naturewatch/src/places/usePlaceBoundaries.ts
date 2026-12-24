@@ -808,6 +808,8 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
   }
 
   let fitRun = 0;
+  /** Drops an extent read still waiting when a newer fit replaces it. */
+  let fitAbort: AbortController | null = null;
 
   /** Move to the places the applied filter keeps, of the listed types. */
   async function fitKeptPlaces() {
@@ -815,17 +817,24 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
     const types = [...placesStore.listTypes];
     if (!mapInstance || !types.length) return;
     const run = ++fitRun;
-    const result = await loadPlaceExtent({
-      placeTypes: types,
-      sizeMin: placesStore.sizeKept[0],
-      sizeMax: placesStore.sizeKept[1],
-      ecoregionIds: [...placesStore.ecoregionIds],
-      countries: [...placesStore.countryCodes],
-      designations: [...placesStore.designationNames],
-      photoSuggestions: placesStore.photoSuggestions,
-      boundaryReview: placesStore.boundaryReview,
-      overlapReview: placesStore.overlapReview,
-    });
+    fitAbort?.abort();
+    fitAbort = new AbortController();
+    const result = await loadPlaceExtent(
+      {
+        placeTypes: types,
+        sizeMin: placesStore.sizeKept[0],
+        sizeMax: placesStore.sizeKept[1],
+        ecoregionIds: [...placesStore.ecoregionIds],
+        countries: [...placesStore.countryCodes],
+        designations: [...placesStore.designationNames],
+        photoSuggestions: placesStore.photoSuggestions,
+        boundaryReview: placesStore.boundaryReview,
+        overlapReview: placesStore.overlapReview,
+        intactMin: placesStore.intactKept[0],
+        intactMax: placesStore.intactKept[1],
+      },
+      fitAbort.signal
+    );
     if (run !== fitRun || result.status !== 'ok') return;
     await panelsSettled(mapInstance);
     if (run === fitRun) moveToBounds(mapInstance, result.bounds);
