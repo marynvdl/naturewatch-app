@@ -17,7 +17,8 @@ From the code and a browser check of Kruger National Park on `develop`, 24 Decem
 - **Rows.** On a wide screen the chart and legend leave the rows a scroll box about four rows high, above the place's citation.
 - **Narrow.** At 390 px with Places open, the profile sits under the Places list, and only the top of the chart is above the fold.
 - **Sources and method.** The popover opens with a paragraph on lines and points and the dominant-pressure order. Next is one line per sprout with its sources. The "Dominant pressure 2015–2025" line repeats every source of the other lines. After that come the tree loss caveat, and last the method `area-weighted-ledger-v1` with its text.
-- **Fixed:** the Overview tab and the header stay as they are. The All view keeps the whole place as its default, so a mostly intact place still shows a mostly green bar.
+- **Fixed:** the Overview tab and the header stay as they are.
+- **Places on a phone.** `PlacesBarComponent.vue` and `MapComponent.vue` lay out Places and the profile. At 390 px with Places open, the profile sits under the full list. The All view keeps the whole place as its default, so a mostly intact place still shows a mostly green bar.
 
 ## Do this
 
@@ -34,11 +35,23 @@ From the code and a browser check of Kruger National Park on `develop`, 24 Decem
 
 ## Decided
 
-*(Filled in after the mockups.)*
+The user chose these on 24 December 2026, from the [mockups](https://claude.ai/artifact/KBKoYrRVCY8FMxMRuf4iP4):
+
+- **C, the chart stays put.** The toggle and the chart stay pinned at the top of the tab, and only the rows scroll under them. The chips go: each row is the key and the filter, and pressing one draws it alone in the chart. A row's kinds fold under it, closed by default.
+- **Sources and method** as mockup Sources: first the method in plain words, with its id last and small. Then each source once, with the layers it feeds. The Dominant pressure line goes, and the tree loss caveat sits with its source.
+- **Intact pills.** Intact's line carries its share in the first and the latest year, in small pills under its two ends that never overlap. The ring beside the name stays.
+- **Phone.** On a narrow screen, opening a profile shrinks the Places list to its search bar, so the profile, and the tab's chart, sit higher on the screen.
+
+After the interactive mockups, the user chose these on 24 December 2026 (option 1, "Shared axis, dotted lead-in"):
+
+- **One time axis.** Every line sits on one axis from the earliest year of the place's lines (2001 with tree loss) to 2025, so tree loss is longer and a line from 2015 starts further right. A dotted lead-in in the line's colour joins the First figure to the start of its line, so the First and Latest columns stay aligned. The head of the line column labels the axis's first year, 2015 and 2025. No year is written under a figure; the hover gives the year and the value at each point.
+- **Icons.** Each row shows its layer's map icon (`LayerIcon`) in the layer's colour, in place of the coloured block. Intact has a leaf.
+- **Copy.** Right-clicking a figure, an Intact pill or a hover label copies the bare number, such as 1335, and a short message says so.
+- **Intact colour.** Intact is `#a3ad8e` everywhere: the chart, its row, its pills and the ring.
 
 ## Do not
 
-- Do not change the Overview tab, the header, or the Intact ring.
+- Do not change the Overview tab, the header, or the Intact ring, apart from the Places list on a phone.
 - Do not add a chart library, a migration, or a new stat, and do not change any stat rows.
 - Do not show the same figure or source twice on the tab.
 - Do not start task 10's filter.
