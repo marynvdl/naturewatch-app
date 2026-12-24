@@ -8,27 +8,28 @@
 -- A range of 0 to 100 keeps every place, with a figure or not. Bodies are otherwise as
 -- in 20261219100000_designation_country_filter.sql.
 
--- Building the view reads every place's dominant rows for one year, about a minute.
+-- Building the view reads every place's dominant rows for one year: a few minutes on the
+-- hosted database. The year is a scalar subquery, so the read is by index on that year
+-- alone; as a join it read every year's rows.
 set statement_timeout = 0;
 
 create materialized view public.place_intact_percent
 as
-with latest as (
-  -- The latest year the dominant pressure is selected for.
-  select max(selection.period_start) as period_start
-  from public.stat_selections as selection
-  where selection.stat_id like 'dominant\_%' escape '\'
-)
 select
   preferred.place_id,
-  extract(year from latest.period_start)::integer as year,
+  extract(year from preferred.period_start)::integer as year,
   100 * coalesce(sum(preferred.value) filter (
     where preferred.stat_id in ('dominant_none_area', 'dominant_water_area')
   ), 0) / sum(preferred.value) as percent
 from public.place_stats_preferred as preferred
-join latest on latest.period_start = preferred.period_start
 where preferred.stat_id like 'dominant\_%' escape '\'
-group by preferred.place_id, latest.period_start
+  -- The latest year the dominant pressure is selected for.
+  and preferred.period_start = (
+    select max(selection.period_start)
+    from public.stat_selections as selection
+    where selection.stat_id like 'dominant\_%' escape '\'
+  )
+group by preferred.place_id, preferred.period_start
 having sum(preferred.value) > 0;
 
 create unique index place_intact_percent_place_id_key
