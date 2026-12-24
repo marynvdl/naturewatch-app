@@ -1,6 +1,6 @@
 # Task 01 — Beta app
 
-Parcel: [Sooty Earth Beta](../parcels/sooty-earth-beta.md).
+Parcel: [Sooty Earth Beta](../../parcels/sooty-earth-beta.md).
 
 Repository: naturewatch-app. The parcel was defined in #575.
 
@@ -50,3 +50,16 @@ One shared-cpu-1x 256 MB machine that stays running, about $2 a month. The app g
 - Do not change `naturewatch-demo`, `main` or naturewatch.space.
 - Do not pass a Fly secret or set `fly secrets` for this app. The build values come from the existing GitHub secrets.
 - Do not commit any value Fly, GitHub or PostHog prints.
+
+## Run record
+
+24 December 2026. Code merged in #576.
+
+| | |
+| --- | --- |
+| App | `sooty-earth`, created in the personal organisation |
+| Deploy | workflow run 51654025097, manual on `develop`: Test suite and Deploy Beta App succeeded; the test and demo deploys were skipped |
+| Machines | one, shared-cpu-1x 256 MB, in `lhr`, started, check passing |
+| Header | `sooty-earth.fly.dev` returns 200 with `x-robots-tag: noindex, nofollow`; test.naturewatch.space returns 200 without it |
+| Side effect | the manual run shares the `tests-refs/heads/develop` concurrency group, so it cancelled the push run of #576. That run's changes did not affect `naturewatch`, which redeploys at the next push to `develop` |
+| Cost | about $2 a month for the machine |
