@@ -9,7 +9,8 @@ import {
   formatStatHa,
   formatStatHaShort,
   loadPlaceStats,
-  statCredits,
+  copyHa,
+  statSources,
   statMethods,
   type PlaceStatRow,
 } from '@/places/stats';
@@ -137,10 +138,10 @@ describe('buildPlaceStats', () => {
       2025
     );
     expect(stats?.sections.map(section => section.label)).toEqual([
-      'Cropland',
+      'Crops',
       'Transport',
       'Built',
-      'Tree loss',
+      'Treeloss',
       'Mines',
       'Energy',
       'Oil and gas',
@@ -228,7 +229,7 @@ describe('buildPlaceStats', () => {
     ]);
     const in2015 = buildPlaceStats(cropRows, 1000, 2025);
     expect(in2015?.sections[0].themes[0]).toMatchObject({
-      label: 'Cropland',
+      label: 'Crops',
       km2: 4,
       share: 0.4,
     });
@@ -271,7 +272,7 @@ describe('buildPlaceStats', () => {
       2025
     );
     expect(stats?.sections[0].themes[0]).toMatchObject({
-      label: 'Tree loss',
+      label: 'Treeloss',
       km2: 6,
       share: 6,
     });
@@ -368,7 +369,7 @@ describe('buildDominant', () => {
     ]);
     const last = buildDominant(dominantRows)!.years[10];
     expect(last.segments[1]).toMatchObject({
-      label: 'Cropland',
+      label: 'Crops',
       carriedFrom: 2024,
     });
   });
@@ -383,7 +384,7 @@ describe('buildDominant', () => {
 
   it('lists in the legend only the segments with area', () => {
     expect(buildDominant(dominantRows)!.legend.map(item => item.label)).toEqual(
-      ['Intact', 'Built', 'Cropland', 'Transport', 'Dams']
+      ['Intact', 'Built', 'Crops', 'Transport', 'Dams']
     );
     const [intact, built] = buildDominant(dominantRows)!.legend;
     expect(intact.icon).toBeNull();
@@ -444,22 +445,71 @@ describe('formats', () => {
   });
 });
 
-describe('statCredits', () => {
-  it('joins sprouts that differ only by the year', () => {
-    const glad = [{ title: 'GLAD', publisher: null, url: null }];
-    expect(
-      statCredits([
-        { id: 'a', title: 'GLAD annual cropland 2016', sources: glad },
-        { id: 'b', title: 'GLAD annual cropland 2015', sources: glad },
-        { id: 'c', title: 'GLAD annual cropland 2024', sources: glad },
-        { id: 'd', title: 'Buildings 2023', sources: [] },
-        { id: 'e', title: 'Tree loss 2001-2025', sources: [] },
-      ]).map(credit => credit.title)
-    ).toEqual([
-      'Buildings 2023',
-      'GLAD annual cropland 2015–2024',
-      'Tree loss 2001-2025',
+describe('statSources', () => {
+  const osm = {
+    title: 'OpenStreetMap',
+    publisher: null,
+    url: 'https://osm.org',
+  };
+  const gfc = {
+    title: 'Global Forest Change GFC-2025-v1.13',
+    publisher: null,
+    url: null,
+  };
+  const nid = {
+    title: 'National Inventory of Dams',
+    publisher: null,
+    url: null,
+  };
+  const sproutRows = (list: [string, string][]) =>
+    list.map(([statId, sproutId]) => ({
+      statId,
+      year: 2025,
+      value: 1,
+      sproutId,
+      methodId: 'area-weighted-ledger-v1',
+    }));
+
+  it('lists each source once, with the rows it feeds', () => {
+    const sources = statSources(
+      [
+        { id: 'roads', title: 'Overture roads', sources: [osm] },
+        { id: 'rail', title: 'Overture railways', sources: [osm] },
+        { id: 'loss', title: 'Tree loss 2001-2025', sources: [gfc] },
+        {
+          id: 'all',
+          title: 'Dominant pressure 2025',
+          sources: [osm, gfc, nid],
+        },
+      ],
+      sproutRows([
+        ['roads_track_area', 'roads'],
+        ['railways_working_area', 'rail'],
+        ['tree_loss_area', 'loss'],
+        ['dominant_none_area', 'all'],
+      ])
+    );
+    expect(sources.map(source => source.title)).toEqual([
+      'OpenStreetMap',
+      'Global Forest Change GFC-2025-v1.13',
+      'National Inventory of Dams',
     ]);
+    expect(sources[0].layers).toEqual(['Roads', 'Railways']);
+    expect(sources[0].url).toBe('https://osm.org');
+    // A source of All alone says so; Hansen's caveat goes with Hansen.
+    expect(sources[1].layers).toEqual(['Treeloss']);
+    expect(sources[1].note).toContain('not an area estimate');
+    expect(sources[2].layers).toEqual(['All']);
+  });
+});
+
+describe('copyHa', () => {
+  it('copies the bare hectares', () => {
+    expect(copyHa(13.353)).toBe('1335');
+    expect(copyHa(18871.14)).toBe('1887114');
+    expect(copyHa(0.053)).toBe('5.3');
+    expect(copyHa(0.00034)).toBe('0.034');
+    expect(copyHa(0)).toBe('0');
   });
 });
 

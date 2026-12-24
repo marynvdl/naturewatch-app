@@ -132,10 +132,18 @@ const featureCard = useFeatureCard(
 const profileWidth = ref(0);
 let profileObserver: ResizeObserver | null = null;
 
+/** On a phone, the height Places takes above an open profile, in px. */
+const placesBarHeight = ref(0);
+
 /** Measure the profile column, which follows `--place-column`. */
 function measureProfile() {
   const profile = document.querySelector('.map-place');
   const beside = !window.matchMedia(NARROW).matches;
+  const bar = document.querySelector('.places-bar');
+  placesBarHeight.value =
+    !beside && placesOpen.value && bar instanceof HTMLElement
+      ? Math.ceil(bar.getBoundingClientRect().height)
+      : 0;
   profileWidth.value =
     beside && profile instanceof HTMLElement
       ? profile.getBoundingClientRect().width
@@ -901,7 +909,12 @@ function addSourceAndLayer(
   <div class="map-parent">
     <div
       class="map-frame"
-      :style="{ '--timeline-clearance': `${timelineClearance}px` }"
+      :style="{
+        '--timeline-clearance': `${timelineClearance}px`,
+        '--places-bar-height': placesBarHeight
+          ? `${placesBarHeight}px`
+          : undefined,
+      }"
       :class="{
         'has-list': placesOpen,
         'has-place': !!placesStore.selectedId,
@@ -1252,9 +1265,10 @@ function addSourceAndLayer(
     grid-row: 1 / -1;
   }
 
+  /* Under Places, which shrinks to its search while a place is open. */
   .has-list .map-place {
     align-self: end;
-    height: 50dvh;
+    height: calc(100dvh - var(--places-bar-height, 50dvh));
   }
 
   /* The timeline spans the map beside any open column, above the Mapbox logo and the attribution line. */
