@@ -1,0 +1,2577 @@
+{
+  "set": "chinko",
+  "checks": {
+    "units": 141,
+    "space_holders": 16,
+    "corridors": 30,
+    "all_valid": true,
+    "no_overlaps": true,
+    "near_miss_km": 62.7,
+    "km2_before": 193993.8,
+    "km2_after": 194170.2,
+    "change_pct": 0.091
+  },
+  "units": [
+    {
+      "record_id": "chinko.kml#2.0",
+      "source_name": "PPP-WCS_Parc-National-Manovo-Gounda_1923114ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Manovo-Gounda",
+      "designation": "National Park",
+      "designation_fr": "Parc national",
+      "iucn_category": "II",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Designated",
+      "status_year": null,
+      "recognised_by": "86162abc-e54f-4049-9ba2-9434aa050062",
+      "source_km2": 19120.561,
+      "km2": 19108.811,
+      "shift_m": 1399.3
+    },
+    {
+      "record_id": "chinko.kml#2.1",
+      "source_name": "PPP-WCS_Parc-National-Bamingui-Bangoran-Awakaba_1344049ha",
+      "decision": "new_boundary",
+      "place_id": "8b888cd4-6fb4-46f2-ba32-9c72d4b0957e",
+      "name": "Bamingui-Bangoran-Awakaba",
+      "designation": "National Park",
+      "designation_fr": "Parc national",
+      "iucn_category": "II",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": null,
+      "status_year": null,
+      "note": "keeps the place's WDPCA legal status and year",
+      "source_km2": 13384.034,
+      "km2": 13384.034,
+      "shift_m": 0.0
+    },
+    {
+      "record_id": "chinko.kml#2.2",
+      "source_name": "Parc-National-Chinko_2430000ha",
+      "decision": "new_boundary",
+      "place_id": "45905169-301a-4373-82ef-cd476ef5f6dc",
+      "name": null,
+      "designation": "National Park",
+      "designation_fr": "Parc national",
+      "iucn_category": "II",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": null,
+      "status_year": null,
+      "note": "keeps the place's WDPCA legal status and year",
+      "source_km2": 24189.334,
+      "km2": 24189.259,
+      "shift_m": 39.9
+    },
+    {
+      "record_id": "chinko.kml#2.3",
+      "source_name": "Parc-National-Zemongo_3129148ha",
+      "decision": "new_boundary",
+      "place_id": "25c06e1a-942e-4ce1-8927-4016ff7716a3",
+      "name": null,
+      "designation": "National Park",
+      "designation_fr": "Parc national",
+      "iucn_category": "II",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": null,
+      "status_year": null,
+      "note": "keeps the place's WDPCA legal status and year",
+      "source_km2": 31160.057,
+      "km2": 31169.451,
+      "shift_m": 436.3
+    },
+    {
+      "record_id": "chinko.kml#2.4",
+      "source_name": "Parc-National-Yata-Ngaya_822794ha",
+      "decision": "new_boundary",
+      "place_id": "51f2dd8d-cb53-4d07-ab7f-cf205ca9054d",
+      "name": null,
+      "designation": "National Park",
+      "designation_fr": "Parc national",
+      "iucn_category": "II",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": null,
+      "status_year": null,
+      "note": "keeps the place's WDPCA legal status and year",
+      "source_km2": 8194.059,
+      "km2": 8194.601,
+      "shift_m": 322.5
+    },
+    {
+      "record_id": "chinko.kml#3.0",
+      "source_name": "PPP-WCS_Réserve-de-Faune-de-Ouandja-Vakaga_594313ha",
+      "decision": "new_boundary",
+      "place_id": "fe845292-82f4-45f7-a3ae-d5e9c0bad36d",
+      "name": null,
+      "designation": "Faunal Reserve",
+      "designation_fr": "Réserve de faune",
+      "iucn_category": "IV",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": null,
+      "status_year": null,
+      "note": "keeps the place's WDPCA legal status and year",
+      "source_km2": 5921.897,
+      "km2": 5931.139,
+      "shift_m": 320.0
+    },
+    {
+      "record_id": "chinko.kml#3.1",
+      "source_name": "PPP-WCS_Réserve-de-Faune-de-L'Aouk-Aoukale",
+      "decision": "new_boundary",
+      "place_id": "2ca2603c-9006-4adb-9325-5910082591ee",
+      "name": null,
+      "designation": "Faunal Reserve",
+      "designation_fr": "Réserve de faune",
+      "iucn_category": "IV",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": null,
+      "status_year": null,
+      "note": "keeps the place's WDPCA legal status and year",
+      "source_km2": 3285.498,
+      "km2": 3291.688,
+      "shift_m": 430.5
+    },
+    {
+      "record_id": "chinko.kml#4.0",
+      "source_name": "SDC-32_Chasse-au-trophée-32-Simindou_181041ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Simindou (SDC 32)",
+      "designation": "Hunting Sector",
+      "designation_fr": "Secteur de chasse",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 1802.234,
+      "km2": 1802.35,
+      "shift_m": 71.8
+    },
+    {
+      "record_id": "chinko.kml#4.1",
+      "source_name": "SDC-36_Chasse-au-trophée-36-Trois-Rivières_580123ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Trois-Rivières (SDC 36)",
+      "designation": "Hunting Sector",
+      "designation_fr": "Secteur de chasse",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 5776.934,
+      "km2": 5776.905,
+      "shift_m": 151.7
+    },
+    {
+      "record_id": "chinko.kml#4.2",
+      "source_name": "SDC-37_Chasse-au-trophée-37-Vovodo_221749ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Vovodo (SDC 37)",
+      "designation": "Hunting Sector",
+      "designation_fr": "Secteur de chasse",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 2205.915,
+      "km2": 2205.831,
+      "shift_m": 78.1
+    },
+    {
+      "record_id": "chinko.kml#4.3",
+      "source_name": "SDC-42_Chasse-au-trophée-42-Daradou_166087ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Daradou (SDC 42)",
+      "designation": "Hunting Sector",
+      "designation_fr": "Secteur de chasse",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 1655.723,
+      "km2": 1655.661,
+      "shift_m": 113.5
+    },
+    {
+      "record_id": "chinko.kml#4.4",
+      "source_name": "SDC-43_Chasse-au-trophée-43-Djéma_48701ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Djéma (SDC 43)",
+      "designation": "Hunting Sector",
+      "designation_fr": "Secteur de chasse",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 484.579,
+      "km2": 484.765,
+      "shift_m": 163.4
+    },
+    {
+      "record_id": "chinko.kml#5.0",
+      "source_name": "SDC-70-Bria_Maka-Boulouba_427441ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bria – Maka-Boulouba (SDC 70)",
+      "designation": "Hunting Sector",
+      "designation_fr": "Secteur de chasse",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 4255.923,
+      "km2": 4263.23,
+      "shift_m": 494.6
+    },
+    {
+      "record_id": "chinko.kml#5.1",
+      "source_name": "PPP-WCS_SDC-31-Ouadda_Népi_544476ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ouadda – Népi (SDC 31)",
+      "designation": "Hunting Sector",
+      "designation_fr": "Secteur de chasse",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 5421.335,
+      "km2": 5430.037,
+      "shift_m": 570.0
+    },
+    {
+      "record_id": "chinko.kml#6.0",
+      "source_name": "ZCV-60-Obo_Mbomou_74038ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Obo – Mbomou (ZCV 60)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 738.116,
+      "km2": 739.676,
+      "shift_m": 116.8
+    },
+    {
+      "record_id": "chinko.kml#6.1",
+      "source_name": "ZCV-63-Bambouti_Mbomou_100741ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bambouti – Mbomou (ZCV 63)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 1003.036,
+      "km2": 1003.055,
+      "shift_m": 32.5
+    },
+    {
+      "record_id": "chinko.kml#6.2",
+      "source_name": "ZCV-65-Zémio_Gambaro-Boula-Ngo_52225ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Zémio – Gambaro-Boula-Ngo (ZCV 65)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 519.477,
+      "km2": 518.369,
+      "shift_m": 213.7
+    },
+    {
+      "record_id": "chinko.kml#6.3",
+      "source_name": "ZCV-Bakouma_Mourou-Fadama_Guinigo_214005ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bakouma – Mourou-Fadama – Guinigo",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 2136.606,
+      "km2": 2158.027,
+      "shift_m": 496.0
+    },
+    {
+      "record_id": "chinko.kml#6.4",
+      "source_name": "ZCV-4-5-Belakoutou_Ongongo-Yata_76935ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Belakoutou – Ongongo-Yata (ZCV 4-5)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 769.04,
+      "km2": 769.2,
+      "shift_m": 87.9
+    },
+    {
+      "record_id": "chinko.kml#6.5",
+      "source_name": "ZCV-5-Karkar-Nord_Séringa_55527ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Karkar-Nord – Séringa (ZCV 5)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 553.017,
+      "km2": 553.239,
+      "shift_m": 36.4
+    },
+    {
+      "record_id": "chinko.kml#6.6",
+      "source_name": "ZCV-9-Ouandjia_Mbongo-Koumbal_40011ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ouandjia – Mbongo-Koumbal (ZCV 9)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 393.396,
+      "km2": 393.752,
+      "shift_m": 87.9
+    },
+    {
+      "record_id": "chinko.kml#6.7",
+      "source_name": "ZCV-9-Ouanda-Djallé-Nord-Est_Dara-Oumyawa_60843ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ouanda-Djallé-Nord-Est – Dara-Oumyawa (ZCV 9)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 606.388,
+      "km2": 606.786,
+      "shift_m": 106.5
+    },
+    {
+      "record_id": "chinko.kml#6.8",
+      "source_name": "ZCV-9-Ouanda-Djallé-Est_Oumyawa_42118ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ouanda-Djallé-Est – Oumyawa (ZCV 9)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 419.275,
+      "km2": 419.286,
+      "shift_m": 117.9
+    },
+    {
+      "record_id": "chinko.kml#6.9",
+      "source_name": "ZCV-9-Ouanda-Djallé-Sud-Est_Ouandjia-Source_49312ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ouanda-Djallé-Sud-Est – Ouandjia-Source (ZCV 9)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 490.867,
+      "km2": 491.227,
+      "shift_m": 84.1
+    },
+    {
+      "record_id": "chinko.kml#6.10",
+      "source_name": "ZCV-Yata-Ngaya-Ouandja-Kotto_Kotto_54269ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Yata-Ngaya-Ouandja-Kotto – Kotto",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 540.383,
+      "km2": 544.281,
+      "shift_m": 456.5
+    },
+    {
+      "record_id": "chinko.kml#6.11",
+      "source_name": "ZCV-17-Bangana-Kaouadja_Woulou_90367ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bangana-Kaouadja – Woulou (ZCV 17)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 898.993,
+      "km2": 900.712,
+      "shift_m": 227.3
+    },
+    {
+      "record_id": "chinko.kml#6.12",
+      "source_name": "ZCV-17-Ouandja-Kotto_Guita-Kotto_48247ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ouandja-Kotto – Guita-Kotto (ZCV 17)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 480.147,
+      "km2": 481.954,
+      "shift_m": 212.1
+    },
+    {
+      "record_id": "chinko.kml#6.13",
+      "source_name": "ZCV-17-Ouandja-Kotto_Kawadjia-Va_173541ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ouandja-Kotto – Kawadjia-Va (ZCV 17)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 1728.555,
+      "km2": 1734.45,
+      "shift_m": 243.3
+    },
+    {
+      "record_id": "chinko.kml#6.14",
+      "source_name": "ZCV-17-Ouandja-Kotto_Guita_64560ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ouandja-Kotto – Guita (ZCV 17)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 642.902,
+      "km2": 642.984,
+      "shift_m": 39.5
+    },
+    {
+      "record_id": "chinko.kml#6.15",
+      "source_name": "ZCV-17-Kotto-I-II-III_Woulou-Kawadjia-Va_29744ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Kotto-I-II-III – Woulou-Kawadjia-Va (ZCV 17)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 296.2,
+      "km2": 300.081,
+      "shift_m": 486.5
+    },
+    {
+      "record_id": "chinko.kml#6.16",
+      "source_name": "ZCV-32-Bangana_Woulou-Sud_86071ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bangana – Woulou-Sud (ZCV 32)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 858.435,
+      "km2": 859.852,
+      "shift_m": 286.5
+    },
+    {
+      "record_id": "chinko.kml#6.17",
+      "source_name": "ZCV-32-Bangana_Dji-Kpéo-Nord-Source_80936ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bangana – Dji-Kpéo-Nord-Source (ZCV 32)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 812.468,
+      "km2": 812.91,
+      "shift_m": 75.1
+    },
+    {
+      "record_id": "chinko.kml#6.18",
+      "source_name": "ZCV-32-Bani_Dji-Kpéo-Nord_46453ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bani – Dji-Kpéo-Nord (ZCV 32)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 462.575,
+      "km2": 462.758,
+      "shift_m": 189.4
+    },
+    {
+      "record_id": "chinko.kml#6.19",
+      "source_name": "ZCV-42-Derbissaka_Ali-Est_29528ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Derbissaka – Ali-Est (ZCV 42)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 293.991,
+      "km2": 294.373,
+      "shift_m": 118.8
+    },
+    {
+      "record_id": "chinko.kml#6.20",
+      "source_name": "ZCV-49-Rafaï_Outou-Mbili_41430ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Rafaï – Outou-Mbili (ZCV 49)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 412.96,
+      "km2": 415.429,
+      "shift_m": 175.6
+    },
+    {
+      "record_id": "chinko.kml#6.21",
+      "source_name": "ZCV-49-Dembia_G(b)ali_54072ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Dembia – G(b)ali (ZCV 49)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 539.114,
+      "km2": 542.169,
+      "shift_m": 216.4
+    },
+    {
+      "record_id": "chinko.kml#6.22",
+      "source_name": "ZCV-49-Baroua-Derbissaka_Aka_49724ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Baroua-Derbissaka – Aka (ZCV 49)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 499.387,
+      "km2": 499.464,
+      "shift_m": 32.3
+    },
+    {
+      "record_id": "chinko.kml#6.23",
+      "source_name": "ZCV-50-Dembia_Degili-Bingi-Dengeri_55021ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Dembia – Degili-Bingi-Dengeri (ZCV 50)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 546.007,
+      "km2": 547.405,
+      "shift_m": 181.0
+    },
+    {
+      "record_id": "chinko.kml#6.24",
+      "source_name": "ZCV-50-Baroua_Banmili-Boteri_58497ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Baroua – Banmili-Boteri (ZCV 50)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 583.401,
+      "km2": 583.938,
+      "shift_m": 103.9
+    },
+    {
+      "record_id": "chinko.kml#6.25",
+      "source_name": "ZCV-50-Derbissaka_Lei-Lomé_56198ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Derbissaka – Lei-Lomé (ZCV 50)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 559.495,
+      "km2": 559.746,
+      "shift_m": 197.3
+    },
+    {
+      "record_id": "chinko.kml#6.26",
+      "source_name": "ZCV-50-Derbissaka_Ouarangou_39720ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Derbissaka – Ouarangou (ZCV 50)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 395.471,
+      "km2": 395.716,
+      "shift_m": 105.8
+    },
+    {
+      "record_id": "chinko.kml#6.27",
+      "source_name": "ZCV-51-Ngouyo_Ouara-Sud_21339ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ngouyo – Ouara-Sud (ZCV 51)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 212.482,
+      "km2": 212.534,
+      "shift_m": 43.0
+    },
+    {
+      "record_id": "chinko.kml#6.28",
+      "source_name": "ZCV-51-Dembia_Ougamou_26698ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Dembia – Ougamou (ZCV 51)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 265.811,
+      "km2": 266.322,
+      "shift_m": 144.2
+    },
+    {
+      "record_id": "chinko.kml#6.29",
+      "source_name": "ZCV-51-Zémio-Tabane_Marga_37403ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Zémio-Tabane – Marga (ZCV 51)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 372.306,
+      "km2": 371.261,
+      "shift_m": 201.1
+    },
+    {
+      "record_id": "chinko.kml#6.30",
+      "source_name": "ZCV-51-Zémio_Lounge_27917ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Zémio – Lounge (ZCV 51)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 277.976,
+      "km2": 278.5,
+      "shift_m": 175.2
+    },
+    {
+      "record_id": "chinko.kml#6.31",
+      "source_name": "ZCV-51-Banangui-Ngouyo_Ramé-Ouara_38757ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Banangui-Ngouyo – Ramé-Ouara (ZCV 51)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 385.451,
+      "km2": 384.745,
+      "shift_m": 189.5
+    },
+    {
+      "record_id": "chinko.kml#6.32",
+      "source_name": "ZCV-55-Bandé-Ouest_Kéré_47287ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bandé-Ouest – Kéré (ZCV 55)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 470.847,
+      "km2": 472.884,
+      "shift_m": 443.7
+    },
+    {
+      "record_id": "chinko.kml#6.33",
+      "source_name": "ZCV-56-Obo-Ouest_Kéré_47725ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Obo-Ouest – Kéré (ZCV 56)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 486.388,
+      "km2": 488.348,
+      "shift_m": 377.8
+    },
+    {
+      "record_id": "chinko.kml#6.34",
+      "source_name": "ZCV-58-Obo_Salangou_24999ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Obo – Salangou (ZCV 58)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 248.714,
+      "km2": 249.448,
+      "shift_m": 122.6
+    },
+    {
+      "record_id": "chinko.kml#6.35",
+      "source_name": "ZCV-59-Obo_Mbokou_143431ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Obo – Mbokou (ZCV 59)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 1427.075,
+      "km2": 1436.221,
+      "shift_m": 343.0
+    },
+    {
+      "record_id": "chinko.kml#6.36",
+      "source_name": "ZCV-61-Bambouti_Lili_16386ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bambouti – Lili (ZCV 61)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 163.146,
+      "km2": 163.371,
+      "shift_m": 81.9
+    },
+    {
+      "record_id": "chinko.kml#6.37",
+      "source_name": "ZCV-61-Obo_Lili_48438ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Obo – Lili (ZCV 61, 482 km²)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 481.717,
+      "km2": 483.321,
+      "shift_m": 373.8
+    },
+    {
+      "record_id": "chinko.kml#6.38",
+      "source_name": "ZCV-61-Obo_Lili_5604ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Obo – Lili (ZCV 61, 56 km²)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 55.801,
+      "km2": 56.315,
+      "shift_m": 136.5
+    },
+    {
+      "record_id": "chinko.kml#6.39",
+      "source_name": "ZCV-62-Bambouti_Mbokou-Lili_140669ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bambouti – Mbokou-Lili (ZCV 62)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 1404.992,
+      "km2": 1405.318,
+      "shift_m": 185.6
+    },
+    {
+      "record_id": "chinko.kml#6.40",
+      "source_name": "ZCV-62-Bambouti_Mbokou-Lili-Sud_4345ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bambouti – Mbokou-Lili-Sud (ZCV 62)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 43.256,
+      "km2": 43.319,
+      "shift_m": 41.6
+    },
+    {
+      "record_id": "chinko.kml#7.0",
+      "source_name": "ZCV-43-Djéma_Goangoa_37531ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Djéma – Goangoa (ZCV 43)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 373.592,
+      "km2": 373.747,
+      "shift_m": 62.1
+    },
+    {
+      "record_id": "chinko.kml#7.1",
+      "source_name": "ZCV-44-45-Djéma_Goangoa-Bouyé_95214ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Djéma – Goangoa-Bouyé (ZCV 44-45)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 948.738,
+      "km2": 948.564,
+      "shift_m": 188.1
+    },
+    {
+      "record_id": "chinko.kml#7.2",
+      "source_name": "ZCV-50-51-Djéma-Ngouyo_Goangoa-Ouara_53091ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Djéma-Ngouyo – Goangoa-Ouara (ZCV 50-51)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 528.711,
+      "km2": 529.269,
+      "shift_m": 154.3
+    },
+    {
+      "record_id": "chinko.kml#7.3",
+      "source_name": "ZCV-52-53_Djéma_Sud-Est_60853ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Djéma – Sud-Est (ZCV 52-53)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 605.553,
+      "km2": 605.838,
+      "shift_m": 325.5
+    },
+    {
+      "record_id": "chinko.kml#8.0",
+      "source_name": "ZCV-Birao-Sud_Varangolo",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Birao-Sud – Varangolo",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 495.64,
+      "km2": 495.678,
+      "shift_m": 6.2
+    },
+    {
+      "record_id": "chinko.kml#8.1",
+      "source_name": "ZCV-Delembe_Varangolo",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Delembe – Varangolo",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 499.503,
+      "km2": 499.316,
+      "shift_m": 36.0
+    },
+    {
+      "record_id": "chinko.kml#8.2",
+      "source_name": "ZCV-Sergobo-Delembe_Sere",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Sergobo-Delembe – Sere",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 526.72,
+      "km2": 526.841,
+      "shift_m": 26.8
+    },
+    {
+      "record_id": "chinko.kml#8.3",
+      "source_name": "ZCV-4-Koumbal_Kotmirokoto-Goskoudou",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Koumbal – Kotmirokoto-Goskoudou (ZCV 4)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 371.122,
+      "km2": 371.252,
+      "shift_m": 24.1
+    },
+    {
+      "record_id": "chinko.kml#8.4",
+      "source_name": "ZCV-Délembé-Sergobo_Vao-Nord_50136ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Délembé-Sergobo – Vao-Nord",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 500.117,
+      "km2": 501.742,
+      "shift_m": 264.9
+    },
+    {
+      "record_id": "chinko.kml#8.5",
+      "source_name": "ZCV-Délembé-Sergobo_Vao-Sud_49787ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Délembé-Sergobo – Vao-Sud",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 496.423,
+      "km2": 496.635,
+      "shift_m": 143.6
+    },
+    {
+      "record_id": "chinko.kml#8.6",
+      "source_name": "ZCV-BAOV-Tiroungoulou_Ouandja_49502ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "BAOV-Tiroungoulou – Ouandja",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 497.963,
+      "km2": 497.967,
+      "shift_m": 121.4
+    },
+    {
+      "record_id": "chinko.kml#8.7",
+      "source_name": "ZCV-BAOV_202063ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "BAOV",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 2012.458,
+      "km2": 2013.956,
+      "shift_m": 121.0
+    },
+    {
+      "record_id": "chinko.kml#8.8",
+      "source_name": "ZCV-Ouadda_Boungou-Ouadda_Narégué-Goulika-Boto_172478ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ouadda – Boungou-Ouadda – Narégué-Goulika-Boto",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 1734.181,
+      "km2": 1734.909,
+      "shift_m": 451.3
+    },
+    {
+      "record_id": "chinko.kml#8.9",
+      "source_name": "ZCV-Monovo-Zamza-Ouadda_Zamza-Nord",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Monovo-Zamza-Ouadda – Zamza-Nord",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 1426.046,
+      "km2": 1429.236,
+      "shift_m": 278.7
+    },
+    {
+      "record_id": "chinko.kml#8.10",
+      "source_name": "ZCV-14-Ouanda-Djallé_Col-Quijoux_72541ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ouanda-Djallé – Col-Quijoux (ZCV 14)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 694.433,
+      "km2": 695.441,
+      "shift_m": 206.1
+    },
+    {
+      "record_id": "chinko.kml#8.11",
+      "source_name": "ZCV-14-Ouandja-Kotto_Koumou-Ouandjia_101151ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ouandja-Kotto – Koumou-Ouandjia (ZCV 14)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 1007.318,
+      "km2": 1002.459,
+      "shift_m": 800.8
+    },
+    {
+      "record_id": "chinko.kml#8.12",
+      "source_name": "ZCV-14-Ouadda_Pipi-Koumou_211380ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ouadda – Pipi-Koumou (ZCV 14)",
+      "designation": "Community Hunting Zone",
+      "designation_fr": "Zone cynégétique villageoise",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 2104.986,
+      "km2": 2101.884,
+      "shift_m": 472.7
+    },
+    {
+      "record_id": "chinko.kml#9.0",
+      "source_name": "DFC-Ndolo-Mbari_Zone-de-Conservation-et-Tourisme_Secteur-fermé-à-la-chasse-et-à-tout-autre-prélèvement-de-ressources-naturelles_67240ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ndolo-Mbari",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 670.773,
+      "km2": 670.767,
+      "shift_m": 23.2
+    },
+    {
+      "record_id": "chinko.kml#9.1",
+      "source_name": "DFC-Agoumar_Moi-Chinko-Mbomou_12709ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Agoumar – Moi-Chinko-Mbomou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 132.484,
+      "km2": 138.129,
+      "shift_m": 342.5
+    },
+    {
+      "record_id": "chinko.kml#9.2",
+      "source_name": "DFC-Bakouma-Bago-Ngunde_Zako_26580ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bakouma-Bago-Ngunde – Zako",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 264.639,
+      "km2": 264.835,
+      "shift_m": 53.3
+    },
+    {
+      "record_id": "chinko.kml#9.3",
+      "source_name": "DFC-Bakouma_Fifi-Source_30275ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bakouma – Fifi-Source",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 301.658,
+      "km2": 302.677,
+      "shift_m": 124.3
+    },
+    {
+      "record_id": "chinko.kml#9.4",
+      "source_name": "DFC-Banda_Guinigo_24320ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Banda – Guinigo",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 242.136,
+      "km2": 242.29,
+      "shift_m": 69.9
+    },
+    {
+      "record_id": "chinko.kml#9.5",
+      "source_name": "DFC-Bangassou_Mbari-Mbomou_9484ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bangassou – Mbari-Mbomou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 97.157,
+      "km2": 95.907,
+      "shift_m": 477.9
+    },
+    {
+      "record_id": "chinko.kml#9.6",
+      "source_name": "DFC-Bangassou_Mbomou_39819ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bangassou – Mbomou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 367.262,
+      "km2": 378.349,
+      "shift_m": 411.7
+    },
+    {
+      "record_id": "chinko.kml#9.7",
+      "source_name": "DFC-Bema_Bokolo_7559ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bema – Bokolo",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 75.256,
+      "km2": 75.306,
+      "shift_m": 26.4
+    },
+    {
+      "record_id": "chinko.kml#9.8",
+      "source_name": "DFC-Birao_Bhar-Oulou-Nord_33176ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Birao – Bhar-Oulou-Nord",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 330.416,
+      "km2": 330.45,
+      "shift_m": 32.2
+    },
+    {
+      "record_id": "chinko.kml#9.9",
+      "source_name": "DFC-Birao_Goz-Binat-Ouest_18848ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Birao – Goz-Binat-Ouest",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 187.725,
+      "km2": 187.805,
+      "shift_m": 17.1
+    },
+    {
+      "record_id": "chinko.kml#9.10",
+      "source_name": "DFC-Birao_Goz-Sassoulko_55471ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Birao – Goz-Sassoulko",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 552.482,
+      "km2": 552.648,
+      "shift_m": 41.5
+    },
+    {
+      "record_id": "chinko.kml#9.11",
+      "source_name": "DFC-Boromata_Aoukale-Cherhek_122593ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Boromata – Aoukale-Cherhek",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 1219.917,
+      "km2": 1220.161,
+      "shift_m": 16.3
+    },
+    {
+      "record_id": "chinko.kml#9.12",
+      "source_name": "DFC-Bria-Ndokora_Ngoyo_48627ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bria-Ndokora – Ngoyo",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 483.802,
+      "km2": 483.904,
+      "shift_m": 210.6
+    },
+    {
+      "record_id": "chinko.kml#9.13",
+      "source_name": "DFC-Bria_Grao_38073ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bria – Grao",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 378.599,
+      "km2": 378.876,
+      "shift_m": 68.6
+    },
+    {
+      "record_id": "chinko.kml#9.14",
+      "source_name": "DFC-Bria_Kotto-Banga_31472ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bria – Kotto-Banga",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 312.611,
+      "km2": 314.624,
+      "shift_m": 178.9
+    },
+    {
+      "record_id": "chinko.kml#9.15",
+      "source_name": "DFC-Bria-Ndokora_Aza-Mbaranza_49599ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bria-Ndokora – Aza-Mbaranza",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 493.919,
+      "km2": 494.24,
+      "shift_m": 69.4
+    },
+    {
+      "record_id": "chinko.kml#9.16",
+      "source_name": "DFC-Bria_Yambili-Aza_18755ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bria – Yambili-Aza",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 186.756,
+      "km2": 187.136,
+      "shift_m": 113.9
+    },
+    {
+      "record_id": "chinko.kml#9.17",
+      "source_name": "DFC-Gambo-Ouango_Mbraye-Mamboutouka_24653ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Gambo-Ouango – Mbraye-Mamboutouka",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 245.453,
+      "km2": 246.139,
+      "shift_m": 225.8
+    },
+    {
+      "record_id": "chinko.kml#9.18",
+      "source_name": "DFC-Gambo_Bakili-Mbomou_16944ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Gambo – Bakili-Mbomou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 168.692,
+      "km2": 168.792,
+      "shift_m": 26.6
+    },
+    {
+      "record_id": "chinko.kml#9.19",
+      "source_name": "DFC-Gambo_Mbraye-Zanza-Samo-Loua_48928ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Gambo – Mbraye-Zanza-Samo-Loua",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 487.652,
+      "km2": 488.22,
+      "shift_m": 86.1
+    },
+    {
+      "record_id": "chinko.kml#9.20",
+      "source_name": "DFC-Kididji_Bhar-Oulou-Nord_37778ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Kididji – Bhar-Oulou-Nord",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 376.254,
+      "km2": 376.816,
+      "shift_m": 49.5
+    },
+    {
+      "record_id": "chinko.kml#9.21",
+      "source_name": "DFC-Kididji_Bhar-Oulou-Sud_40402ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Kididji – Bhar-Oulou-Sud",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 402.378,
+      "km2": 402.418,
+      "shift_m": 18.5
+    },
+    {
+      "record_id": "chinko.kml#9.22",
+      "source_name": "DFC-Ndambissoa-Bakouma_Guinigo-Fifi_28271ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ndambissoa-Bakouma – Guinigo-Fifi",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 281.476,
+      "km2": 282.016,
+      "shift_m": 77.2
+    },
+    {
+      "record_id": "chinko.kml#9.23",
+      "source_name": "DFC-Ngouroundou_Banga_62101ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ngouroundou – Banga",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 618.647,
+      "km2": 623.852,
+      "shift_m": 332.4
+    },
+    {
+      "record_id": "chinko.kml#9.24",
+      "source_name": "DFC-Nguila_Ngui_37115ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Nguila – Ngui",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 369.357,
+      "km2": 371.79,
+      "shift_m": 398.2
+    },
+    {
+      "record_id": "chinko.kml#9.25",
+      "source_name": "DFC-Touaka_Lingizala-Voundou-Kotto_14490ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Touaka – Lingizala-Voundou-Kotto",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 144.305,
+      "km2": 144.42,
+      "shift_m": 43.6
+    },
+    {
+      "record_id": "chinko.kml#9.26",
+      "source_name": "DFC-Yalinga_Moki-Fakadou_16740ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Yalinga – Moki-Fakadou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 166.69,
+      "km2": 168.377,
+      "shift_m": 186.4
+    },
+    {
+      "record_id": "chinko.kml#9.27",
+      "source_name": "DFC-Yalinga_Moki-Pami-Mborou_58083ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Yalinga – Moki-Pami-Mborou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 577.88,
+      "km2": 579.444,
+      "shift_m": 179.7
+    },
+    {
+      "record_id": "chinko.kml#9.28",
+      "source_name": "DFC-Yakossi_Zianga-Zako-Mbari_14835ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Yakossi – Zianga-Zako-Mbari",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 147.706,
+      "km2": 147.704,
+      "shift_m": 7.3
+    },
+    {
+      "record_id": "chinko.kml#9.29",
+      "source_name": "DFC-Denguiro_Mpatou-Zako-Zianga_43484ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Denguiro – Mpatou-Zako-Zianga",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 434.349,
+      "km2": 434.158,
+      "shift_m": 133.9
+    },
+    {
+      "record_id": "chinko.kml#9.30",
+      "source_name": "DFC-Lengo_Mpatou-Zako_16535ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Lengo – Mpatou-Zako",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 164.63,
+      "km2": 164.61,
+      "shift_m": 138.6
+    },
+    {
+      "record_id": "chinko.kml#9.31",
+      "source_name": "DFC-Fode_Bananzi_49775ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Fode – Bananzi",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 495.463,
+      "km2": 495.563,
+      "shift_m": 31.4
+    },
+    {
+      "record_id": "chinko.kml#9.32",
+      "source_name": "DFC-Agoumar_Ngawa-Ouest_50703ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Agoumar – Ngawa-Ouest",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 505.003,
+      "km2": 505.031,
+      "shift_m": 19.7
+    },
+    {
+      "record_id": "chinko.kml#9.33",
+      "source_name": "DFC-Agoumar_Moi_34826ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Agoumar – Moi",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 347.358,
+      "km2": 347.394,
+      "shift_m": 30.9
+    },
+    {
+      "record_id": "chinko.kml#9.34",
+      "source_name": "DFC-Banabongo_Kourou_28096ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Banabongo – Kourou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 279.697,
+      "km2": 279.876,
+      "shift_m": 78.2
+    },
+    {
+      "record_id": "chinko.kml#9.35",
+      "source_name": "DFC-Niakari-Ndoussé_Balaka-Kourou_41062ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Niakari-Ndoussé – Balaka-Kourou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 408.874,
+      "km2": 408.895,
+      "shift_m": 16.4
+    },
+    {
+      "record_id": "chinko.kml#9.36",
+      "source_name": "DFC-Ndanda_Sandiki-Manzia-Gouloungou_68161ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ndanda – Sandiki-Manzia-Gouloungou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 678.39,
+      "km2": 678.376,
+      "shift_m": 68.4
+    },
+    {
+      "record_id": "chinko.kml#9.37",
+      "source_name": "DFC-Ndanda_Sandiki-Bazougba_41600ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ndanda – Sandiki-Bazougba",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 414.185,
+      "km2": 414.508,
+      "shift_m": 237.8
+    },
+    {
+      "record_id": "chinko.kml#9.38",
+      "source_name": "DFC-Ndanda_Sandiki-Dabambissa_64901ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ndanda – Sandiki-Dabambissa",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 646.607,
+      "km2": 645.657,
+      "shift_m": 192.2
+    },
+    {
+      "record_id": "chinko.kml#9.39",
+      "source_name": "DFC-Bakouma_Bazougba-Gouloungou_44566ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bakouma – Bazougba-Gouloungou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 443.756,
+      "km2": 443.715,
+      "shift_m": 14.5
+    },
+    {
+      "record_id": "chinko.kml#9.40",
+      "source_name": "DFC-Bakouma_Gouloungou-Kourou_41197ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bakouma – Gouloungou-Kourou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 409.684,
+      "km2": 409.71,
+      "shift_m": 18.9
+    },
+    {
+      "record_id": "chinko.kml#9.41",
+      "source_name": "DFC-Mami_Mbari_45156ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Mami – Mbari",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 449.976,
+      "km2": 450.16,
+      "shift_m": 23.5
+    },
+    {
+      "record_id": "chinko.kml#9.42",
+      "source_name": "DFC-Bakouma-Banabongo_Kourou_46672ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bakouma-Banabongo – Kourou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 465.235,
+      "km2": 466.217,
+      "shift_m": 130.7
+    },
+    {
+      "record_id": "chinko.kml#9.43",
+      "source_name": "DFC-Bakouma-Ouanda_Bandigui_48129ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Bakouma-Ouanda – Bandigui",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 485.015,
+      "km2": 485.988,
+      "shift_m": 113.6
+    },
+    {
+      "record_id": "chinko.kml#9.44",
+      "source_name": "DFC-Gambo_Bakili_63278ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Gambo – Bakili",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 629.957,
+      "km2": 633.054,
+      "shift_m": 299.4
+    },
+    {
+      "record_id": "chinko.kml#9.45",
+      "source_name": "DFC-Mingala_Bakili_62539ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Mingala – Bakili",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 633.368,
+      "km2": 642.997,
+      "shift_m": 482.5
+    },
+    {
+      "record_id": "chinko.kml#9.46",
+      "source_name": "DFC-Ndanda_Sandiki_50246ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ndanda – Sandiki",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 500.554,
+      "km2": 500.844,
+      "shift_m": 200.1
+    },
+    {
+      "record_id": "chinko.kml#9.47",
+      "source_name": "DFC-Gambo_Sandiki_60543ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Gambo – Sandiki",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 602.853,
+      "km2": 604.958,
+      "shift_m": 255.0
+    },
+    {
+      "record_id": "chinko.kml#9.48",
+      "source_name": "DFC-Fode_Mbala_52376ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Fode – Mbala",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 521.294,
+      "km2": 521.383,
+      "shift_m": 104.9
+    },
+    {
+      "record_id": "chinko.kml#9.49",
+      "source_name": "DFC-Selim_Baa-Moi_58449ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Selim – Baa-Moi",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 582.651,
+      "km2": 582.727,
+      "shift_m": 75.5
+    },
+    {
+      "record_id": "chinko.kml#9.50",
+      "source_name": "DFC-Madabazouma_Voungou-Baa_50381ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Madabazouma – Voungou-Baa",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 501.726,
+      "km2": 501.672,
+      "shift_m": 120.2
+    },
+    {
+      "record_id": "chinko.kml#9.51",
+      "source_name": "DFC-KeteMo_Voungou-Atamba_42239ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "KeteMo – Voungou-Atamba",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 422.018,
+      "km2": 424.553,
+      "shift_m": 171.0
+    },
+    {
+      "record_id": "chinko.kml#9.52",
+      "source_name": "DFC-Yongofondo-Gbanga_Voungou-Name_45270ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Yongofondo-Gbanga – Voungou-Name",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 450.17,
+      "km2": 452.64,
+      "shift_m": 316.9
+    },
+    {
+      "record_id": "chinko.kml#9.53",
+      "source_name": "DFC-Vougba-Balifondo_Péné-Louga_50888ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Vougba-Balifondo – Péné-Louga",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 505.931,
+      "km2": 506.755,
+      "shift_m": 242.4
+    },
+    {
+      "record_id": "chinko.kml#9.54",
+      "source_name": "DFC-Rivière-Mbomou_Uele-Mbokou-Guigo_pêche-communautaire_21419ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Rivière-Mbomou – Uele-Mbokou-Guigo",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 213.319,
+      "km2": 233.311,
+      "shift_m": 466.6
+    },
+    {
+      "record_id": "chinko.kml#10.0",
+      "source_name": "DFC-Yalinga_Dji_49575ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Yalinga – Dji",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 493.888,
+      "km2": 493.928,
+      "shift_m": 105.3
+    },
+    {
+      "record_id": "chinko.kml#10.1",
+      "source_name": "DFC-Yalinga_Mbogo-Ngoumbele-Dji_50207ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Yalinga – Mbogo-Ngoumbele-Dji",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 502.023,
+      "km2": 502.064,
+      "shift_m": 54.0
+    },
+    {
+      "record_id": "chinko.kml#10.2",
+      "source_name": "DFC-Yalinga_Kobou-Gbouwou-Kpengbere_50532ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Yalinga – Kobou-Gbouwou-Kpengbere",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 502.801,
+      "km2": 502.735,
+      "shift_m": 92.7
+    },
+    {
+      "record_id": "chinko.kml#10.3",
+      "source_name": "DFC-Yalinga_Bas-Kobou_31449ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Yalinga – Bas-Kobou",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 312.755,
+      "km2": 312.795,
+      "shift_m": 15.7
+    },
+    {
+      "record_id": "chinko.kml#10.4",
+      "source_name": "DFC-Yalinga_Banguina_49959ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Yalinga – Banguina",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 497.787,
+      "km2": 497.987,
+      "shift_m": 120.0
+    },
+    {
+      "record_id": "chinko.kml#11.0",
+      "source_name": "DFC-Nzako_Ouaka_46896ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Nzako – Ouaka",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 466.827,
+      "km2": 466.993,
+      "shift_m": 71.2
+    },
+    {
+      "record_id": "chinko.kml#11.1",
+      "source_name": "DFC-Nzako_Ndolo_93507ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Nzako – Ndolo",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 929.532,
+      "km2": 930.509,
+      "shift_m": 478.8
+    },
+    {
+      "record_id": "chinko.kml#11.2",
+      "source_name": "DFC-Nzako-Ngoulia_Ouaka_26230ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Nzako-Ngoulia – Ouaka",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 261.151,
+      "km2": 261.349,
+      "shift_m": 234.1
+    },
+    {
+      "record_id": "chinko.kml#12.0",
+      "source_name": "DFC-Kitika_Bandigui-Mbari_18912ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Kitika – Bandigui-Mbari",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 188.283,
+      "km2": 188.33,
+      "shift_m": 38.0
+    },
+    {
+      "record_id": "chinko.kml#12.1",
+      "source_name": "DFC-Oua-Fode_Bandigui-Oua-Mbari_25144ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Oua-Fode – Bandigui-Oua-Mbari",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 250.336,
+      "km2": 250.294,
+      "shift_m": 107.2
+    },
+    {
+      "record_id": "chinko.kml#12.2",
+      "source_name": "DFC-Ounada_Bandigui_25090ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Ounada – Bandigui",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 249.782,
+      "km2": 249.868,
+      "shift_m": 52.9
+    },
+    {
+      "record_id": "chinko.kml#12.3",
+      "source_name": "DFC-Denguiro_Bandigui-Zako_22533ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Denguiro – Bandigui-Zako",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 224.374,
+      "km2": 224.408,
+      "shift_m": 30.0
+    },
+    {
+      "record_id": "chinko.kml#12.4",
+      "source_name": "DFC-Yakossi_Oua-Zako_19379ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Yakossi – Oua-Zako",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 192.959,
+      "km2": 192.852,
+      "shift_m": 71.8
+    },
+    {
+      "record_id": "chinko.kml#13.0",
+      "source_name": "DFC-Birao_Bhar-Oulou-Sud_28911ha",
+      "decision": "new_place",
+      "place_id": null,
+      "name": "Birao – Bhar-Oulou-Sud",
+      "designation": "Community Wildlife Area",
+      "designation_fr": "Domaine faunique communautaire",
+      "iucn_category": "VI",
+      "iso3": [
+        "CAF"
+      ],
+      "legal_status": "Proposed",
+      "status_year": 2026,
+      "source_km2": 287.952,
+      "km2": 287.975,
+      "shift_m": 14.3
+    },
+    {
+      "decision": "replaced",
+      "place_id": "767ef008-da40-4ad6-acf2-ff5a8da420ef",
+      "name": "Andre Felix",
+      "replaced_by": [
+        "chinko.kml#2.4"
+      ]
+    },
+    {
+      "decision": "replaced",
+      "place_id": "dc090eed-841b-4ee9-9923-ad5277ba0c09",
+      "name": "Avakaba Presidential Park",
+      "replaced_by": [
+        "chinko.kml#2.1"
+      ]
+    }
+  ]
+}

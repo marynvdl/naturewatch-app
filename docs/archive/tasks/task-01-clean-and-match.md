@@ -1,6 +1,6 @@
 # Task 01 — Clean and match
 
-Parcel: [Central African Units](../parcels/central-african-units.md).
+Parcel: [Central African Units](../../parcels/central-african-units.md).
 
 Repository: naturewatch-app. Branch `feat/task-01-clean-and-match` from `develop`, and open one pull request into `develop`. The parcel merged in #566.
 
