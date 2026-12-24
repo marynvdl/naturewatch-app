@@ -26,7 +26,7 @@ https://sooty.earth serves the app from its own Fly app. Every map layer and the
 
 Do one task at a time, in this order. Start a task only after the one above it has merged. Each task is one branch and one pull request into `develop`. Task files are written when a task starts.
 
-- [ ] [Task 01 — Beta app](../tasks/task-01-beta-app.md) — naturewatch-app
+- [x] [Task 01 — Beta app](../archive/tasks/task-01-beta-app.md) — naturewatch-app
   - *Goal:* The Fly config for `sooty-earth`, the noindex header, a manual deploy job in the workflow that does not also redeploy develop, and PostHog's hostname. After merge, the app is created and deployed once, and answers on its `.fly.dev` address.
 - [ ] Task 02 — Domain — naturewatch-app
   - *Goal:* Certificates for sooty.earth and www.sooty.earth, the DNS records at the registrar (done by the user), both origins in the tile bucket's CORS and the Mapbox token's restrictions, and a browser check of the map and the places list on sooty.earth.
