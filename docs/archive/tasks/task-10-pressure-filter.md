@@ -1,6 +1,6 @@
 # Task 10 — Filter places by pressure
 
-Parcel: [Stats Ledger](../parcels/stats-ledger.md).
+Parcel: [Stats Ledger](../../parcels/stats-ledger.md).
 
 Repository: both. naturewatch-app holds the migration, the list reads, the frontend, this file, the parcel and the docs. naturewatch-analysis holds the one change to the load. Task 09 merged in #571.
 
@@ -68,6 +68,13 @@ No Batch or Earth Engine work. The view adds one row a place, a few MB on the ho
 - The pressure load refreshes `place_intact_percent`, with its test.
 - The tests pass, the browser check shows what step 6 lists, and the docs and the parcel are updated.
 - The task is archived on this branch.
+
+## Result (24 December 2026)
+
+- Migration `20261224110000_intact_filter.sql` applied on the hosted database in 2 min 41 s. `place_intact_percent` holds 51,104 places, all for 2025, 4.7 MB.
+- Warm anonymous timings: window 0.75–0.79 s, with an Intact range or sort 0.76–0.77 s; count 0.74 s; rank 0.8 s; kept ids 0.73 s; extent 1.15 s; filter stats 1.4–1.5 s; the view 5 ms.
+- Three or more list reads at once slowed each past 1.5 s, so the app runs at most two at once and counts the dialog's draft after a 250 ms pause.
+- Browser check: three clean runs out of four. The first page load after 30 idle minutes timed out on filter stats; that is in the parcel's Deferred section.
 
 ## How to work
 
