@@ -97,6 +97,7 @@ vi.mock('@/places/stats', async importOriginal => {
   const actual = await importOriginal<typeof import('@/places/stats')>();
   return {
     ...actual,
+    loadIntactShare: vi.fn(async () => ({ year: 2025, share: 98.4 })),
     loadPlaceStats: vi.fn(async () => ({
       status: 'ok',
       rows: [
@@ -1899,19 +1900,39 @@ describe('Place profile', () => {
     expect(wrapper.find('.place-area').exists()).toBe(false);
   });
 
-  it('shows the stored stats under Landscape', async () => {
+  it('shows the latest Intact share in a token by the title', async () => {
     const wrapper = await mountProfile(kruger);
+    const token = wrapper.get('.intact-token');
+    expect(token.text()).toBe('98%Intact');
+    expect(token.attributes('aria-label')).toBe(
+      'Intact in 2025: 98% of the place'
+    );
+  });
+
+  it('shows the stored stats under Landscape', async () => {
+    const wrapper = await mountProfile(kruger, true);
     await openTab(wrapper, 'Landscape');
     await flushPromises();
 
     expect(loadPlaceStats).toHaveBeenCalledWith(kruger.id);
     const panel = wrapper.get('[role="tabpanel"]').text();
-    expect(panel).toContain('Cropland, 2024');
-    expect(panel).toContain('11.46 km²');
-    expect(panel).toContain('< 0.1%');
-    expect(panel).toContain('Tracks');
-    expect(panel).not.toContain('Main roads');
-    expect(panel).toContain('GLAD annual cropland 2024');
+    expect(panel).toContain('Cropland');
+    expect(panel).toContain('1,146 ha');
+    // The rows give areas, not shares.
+    expect(wrapper.get('.landscape-list').text()).not.toContain('%');
+    // Roads are one row, without their kinds.
+    expect(panel).toContain('Roads');
+    expect(panel).not.toContain('Tracks');
+    // The sources open in a panel from the info button.
+    expect(document.body.textContent).not.toContain(
+      'GLAD annual cropland 2024'
+    );
+    await wrapper
+      .get('button[aria-label="Sources and method"]')
+      .trigger('click');
+    await flushPromises();
+    expect(document.body.textContent).toContain('GLAD annual cropland 2024');
+    wrapper.unmount();
   });
 
   it('says the landscape has not been calculated when no stat is stored', async () => {

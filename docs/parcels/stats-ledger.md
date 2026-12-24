@@ -37,6 +37,7 @@ Every eligible place under the vertex cap has stats for crops, built, roads and 
 - Re-tallying the cells that a new cropland or mines corrections snapshot touches. The tallies of task 04 use the snapshots of 16 and 19 December 2026.
 - Applying the mines corrections to the mines tiles. The tallies apply them; the map does not yet.
 - Temporal built and roads. Built (2023) and the Overture layers (October 2026) are snapshots, so the dominant pressure carries them into every year from 2015 (task 07).
+- Mines and dams footprints with years. The ledger's mines and dams columns are one snapshot. Their sparklines on the profile use the dominant-pressure classes, which count from each feature's year but only where it is the first pressure (task 08). A mines column from sprout v1's `since` and a dams column from sprout v4's `since` would give their full footprint each year.
 - A reservoir filling over the years, such as Julius Nyerere. Global Surface Water's first flooded year per pixel (sampled in Dam Years task 01, `dams/gsw.py`) would give one dam record that grows year by year on the map, and a dams sprout v5 that counts each reservoir pixel from that year rather than the dam's year.
 
 ## Tasks
@@ -57,12 +58,12 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* The Landscape tab of the place profile shows every ledger stat from `place_stats_preferred`: area and share for each pressure with its kinds, a chart for each type with years, sparklines, and one list of sources. Update `docs/user/` and `docs/blueprint.md`. Run the tests and a browser check.
 - [x] [Task 07 — Dominant pressure](../archive/tasks/task-07-dominant-pressure.md) — naturewatch-analysis, with an app migration
   - *Goal:* On sample windows, build the dominant-pressure sprout for 2015–2025 in the order of the Design, and check it against the sprouts. Write the expected cost and stop for approval. Then build it, tally it and count it as a ledger column on Batch, register its stats, load it, and record the cost.
-- [ ] Task 08 — Pressure share on the profile — naturewatch-app
+- [x] [Task 08 — Pressure share on the profile](../archive/tasks/task-08-pressure-share.md) — naturewatch-app
   - *Goal:* The profile's chart gets a first button, All: a 100% stacked bar a year, 2015–2025, of every dominant pressure with the remainder as Old-growth, and an Old-growth sparkline. A year a class carries from a snapshot has its own shading and says "Carried from <year>", as cropland 2025 does. Tree loss on the chart is cumulative, each bar the loss since 2001, as in the dominant pressure.
 - [ ] Task 09 — Design of the stats — naturewatch-app
   - *Goal:* A careful design of how the profile shows the ledger and dominant-pressure stats, with the user, then the change and a browser check.
 - [ ] Task 10 — Filter places by pressure — both repos
-  - *Goal:* One materialized row a place with its dominant-pressure class shares for the latest year, refreshed by the load, and a filter on the places list, such as Old-growth at least 80%. A weighted score, the sum of a weight per class times its share, with the weights in a small table. It is a first proxy for intactness until the weighted, smoothed pressure of [Pressure and Cores](pressure-and-cores.md) replaces it.
+  - *Goal:* One materialized row a place with its dominant-pressure class shares for the latest year, refreshed by the load, and a filter on the places list, such as Intact at least 80%. The cards on the list show the place's Intact ring, as the profile does (task 08). A weighted score, the sum of a weight per class times its share, with the weights in a small table. It is a first proxy for intactness until the weighted, smoothed pressure of [Pressure and Cores](pressure-and-cores.md) replaces it.
 
 ## Done when
 
