@@ -34,7 +34,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
 
 - [x] [Task 01 — Clean and match](../archive/tasks/task-01-clean-and-match.md) — naturewatch-app
   - *Goal:* A laptop script cleans both files and writes the cleaned shapes, a report of each unit's change, and the match file with every unit's decision, name, designation, IUCN category and legal status. No database writes. Stops for the user to check the shapes and the match file.
-- [ ] Task 02 — Load — naturewatch-app, hosted
+- [ ] [Task 02 — Load](../tasks/task-02-load.md) — naturewatch-app, hosted
   - *Goal:* The source rows in a migration, and a script that submits the new boundaries, adds the new places and records the replaced ones. Then boundary QC, overlap, recognition and ecoregion links for them. Local stack first, then hosted.
 - [ ] Task 03 — Stats sweep and tiles — naturewatch-analysis
   - *Goal:* The ledger sweep, priced from a pilot's measured reads and approved, then loaded. The protected-area tiles rebuilt so the map shows the new units.
