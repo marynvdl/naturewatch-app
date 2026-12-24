@@ -1091,17 +1091,22 @@ describe('moves beside the open panels', () => {
     store.applyFilter({ size: [2000, null] });
     store.fitToKept();
     await vi.waitFor(() => expect(map.easeTo).toHaveBeenCalled());
-    expect(loadPlaceExtent).toHaveBeenCalledWith({
-      placeTypes: ['conservation_area'],
-      sizeMin: 2000,
-      sizeMax: null,
-      ecoregionIds: [],
-      countries: [],
-      designations: [],
-      photoSuggestions: false,
-      boundaryReview: null,
-      overlapReview: null,
-    });
+    expect(loadPlaceExtent).toHaveBeenCalledWith(
+      {
+        placeTypes: ['conservation_area'],
+        sizeMin: 2000,
+        sizeMax: null,
+        ecoregionIds: [],
+        countries: [],
+        designations: [],
+        photoSuggestions: false,
+        boundaryReview: null,
+        overlapReview: null,
+        intactMin: null,
+        intactMax: null,
+      },
+      expect.any(AbortSignal)
+    );
     expect(map.cameraForBounds).toHaveBeenLastCalledWith(
       [
         [10, -85],

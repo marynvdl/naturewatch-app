@@ -1988,6 +1988,53 @@ begin
     raise exception 'anon does not read the stored dominant-pressure rows of a place';
   end if;
   perform set_config('role', 'postgres', true);
+
+  -- Stats Ledger task 10: the list's Intact percent. Open water is Intact.
+  insert into public.place_stats (
+    stat_run_id, sprout_id, stat_method_id, place_id, boundary_id, stat_id,
+    period_start, period_end, value, calculated_at
+  ) values
+    (pressure_run, 'pressure-2019-v1', 'area-weighted-ledger-v1', pilot, current_boundary,
+     'dominant_water_area', date '2019-01-01', date '2019-12-31', 10, now());
+  if exists (select 1 from public.place_intact_percent where place_id = pilot) then
+    raise exception 'place_intact_percent changed before a refresh';
+  end if;
+  begin
+    perform set_config('role', 'anon', true);
+    perform public.refresh_place_intact_percent();
+    raise exception 'anon refreshed place_intact_percent';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+  perform set_config('role', 'service_role', true);
+  perform public.refresh_place_intact_percent();
+  perform set_config('role', 'postgres', true);
+  if (select abs(percent - 100 * 107.5 / 110) from public.place_intact_percent where place_id = pilot)
+      > 1e-9
+    or (select year from public.place_intact_percent where place_id = pilot) <> 2019
+    or exists (select 1 from public.place_intact_percent where place_id <> pilot) then
+    raise exception 'place_intact_percent is not no pressure and water over every class';
+  end if;
+
+  perform set_config('role', 'anon', true);
+  if (select intact_percent from public.place_window(array['conservation_area'], p_intact_min => 97))
+      is distinct from (select percent from public.place_intact_percent where place_id = pilot)
+    or (select place_window_count(array['conservation_area'], p_intact_min => 0, p_intact_max => 100))
+      <> (select place_window_count(array['conservation_area']))
+    or (select array_agg(id) from public.place_window(array['conservation_area'], p_intact_min => 97))
+      is distinct from array[pilot]
+    or exists (select 1 from public.place_window(array['conservation_area'], p_intact_min => 98))
+    or (select place_window_count(array['conservation_area'], p_intact_max => 98)) <> 1
+    or (select cardinality(place_kept_ids(array['conservation_area'], p_intact_min => 97))) <> 1
+    or (select place_rank(array['conservation_area'], pilot, p_sort => 'intact-asc')) <> 0
+    or (select (array_agg(id))[2] from public.place_window(array['conservation_area'], p_sort => 'intact-desc'))
+      = pilot
+    or (select intact_bins[40] from public.place_filter_stats(array['conservation_area'])) <> 1
+    or (select sum(n) from unnest((select intact_bins from public.place_filter_stats(array['conservation_area']))) as n) <> 1 then
+    raise exception 'the list reads do not filter, sort or bin by Intact';
+  end if;
+  perform set_config('role', 'postgres', true);
 end $$;
 
 \echo records fixture ok

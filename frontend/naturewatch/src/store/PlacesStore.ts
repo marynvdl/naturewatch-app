@@ -41,6 +41,8 @@ export interface MapSet {
 export interface PlaceFilter {
   /** Square kilometres. Null leaves an end open. */
   size?: SizeBounds;
+  /** Intact percent. Null leaves an end open. */
+  intact?: SizeBounds;
   /** Chosen country codes. */
   countries?: string[];
   /** Chosen designations. */
@@ -207,6 +209,8 @@ const usePlacesStore = defineStore('places', () => {
   );
   /** Applied size filter, in km². */
   const sizeKept = ref<SizeBounds>([null, null]);
+  /** Applied Intact filter, in percent. It applies to every place type. */
+  const intactKept = ref<SizeBounds>([null, null]);
   /** Applied Ecoregion filter, kept across place types. */
   const ecoregionsKept = ref<EcoregionName[]>([]);
   /**
@@ -251,18 +255,21 @@ const usePlacesStore = defineStore('places', () => {
    */
   const overlapReview = ref<OverlapReviewView | null>(null);
   /**
-   * Places of the listed types that the ecoregions, countries, designations,
-   * photo filter, and review filters keep, which the map draws. Null while none
+   * Places of the listed types that the Intact range, ecoregions, countries,
+   * designations, photo filter, and review filters keep, which the map draws. Null while none
    * of them applies.
    */
   const keptPlaceIds = ref<string[] | null>(null);
   let keptRequest = 0;
+  /** Drops a kept-ids read still waiting when a newer one replaces it. */
+  let keptAbort: AbortController | null = null;
 
   watch(
     [
       () =>
         JSON.stringify([
           listTypes.value,
+          intactKept.value,
           ecoregionIds.value,
           countryCodes.value,
           designationNames.value,
@@ -275,7 +282,11 @@ const usePlacesStore = defineStore('places', () => {
     ],
     async () => {
       const request = ++keptRequest;
+      keptAbort?.abort();
+      keptAbort = new AbortController();
       if (
+        intactKept.value[0] === null &&
+        intactKept.value[1] === null &&
         !ecoregionIds.value.length &&
         !countryCodes.value.length &&
         !designationNames.value.length &&
@@ -286,19 +297,24 @@ const usePlacesStore = defineStore('places', () => {
         keptPlaceIds.value = null;
         return;
       }
-      const result = await loadKeptPlaceIds({
-        placeTypes: [...listTypes.value],
-        sizeMin: null,
-        sizeMax: null,
-        cropMin: CROPLAND_FULL[0],
-        cropMax: CROPLAND_FULL[1],
-        ecoregionIds: [...ecoregionIds.value],
-        countries: [...countryCodes.value],
-        designations: [...designationNames.value],
-        photoSuggestions: photoSuggestions.value,
-        boundaryReview: boundaryReview.value,
-        overlapReview: overlapReview.value,
-      });
+      const result = await loadKeptPlaceIds(
+        {
+          placeTypes: [...listTypes.value],
+          sizeMin: null,
+          sizeMax: null,
+          cropMin: CROPLAND_FULL[0],
+          cropMax: CROPLAND_FULL[1],
+          intactMin: intactKept.value[0],
+          intactMax: intactKept.value[1],
+          ecoregionIds: [...ecoregionIds.value],
+          countries: [...countryCodes.value],
+          designations: [...designationNames.value],
+          photoSuggestions: photoSuggestions.value,
+          boundaryReview: boundaryReview.value,
+          overlapReview: overlapReview.value,
+        },
+        keptAbort.signal
+      );
       if (request !== keptRequest || result.status !== 'ok') return;
       keptPlaceIds.value = result.ids;
     }
@@ -309,6 +325,8 @@ const usePlacesStore = defineStore('places', () => {
     () =>
       sizeKept.value[0] !== null ||
       sizeKept.value[1] !== null ||
+      intactKept.value[0] !== null ||
+      intactKept.value[1] !== null ||
       ecoregionIds.value.length > 0 ||
       countryCodes.value.length > 0 ||
       designationNames.value.length > 0 ||
@@ -325,6 +343,7 @@ const usePlacesStore = defineStore('places', () => {
    */
   function applyFilter(filter: PlaceFilter) {
     if (filter.size) sizeKept.value = [...filter.size];
+    if (filter.intact) intactKept.value = [...filter.intact];
     if (filter.countries) countriesKept.value = [...filter.countries];
     if (filter.designations) designationsKept.value = [...filter.designations];
     if (filter.ecoregions) ecoregionsKept.value = [...filter.ecoregions];
@@ -337,6 +356,7 @@ const usePlacesStore = defineStore('places', () => {
   function clearFilter() {
     applyFilter({
       size: [null, null],
+      intact: [null, null],
       countries: [],
       designations: [],
       ecoregions: [],
@@ -567,6 +587,7 @@ const usePlacesStore = defineStore('places', () => {
     hoverPlace,
     sizeOnly,
     sizeKept,
+    intactKept,
     ecoregionsKept,
     countriesKept,
     countryCodes,
