@@ -29,7 +29,7 @@ const intact = computed<{ year: number | null; share: number } | null>(() => {
   return props.share == null ? null : { year: null, share: props.share };
 });
 
-const SIZE = computed(() => (props.small ? 40 : 52));
+const SIZE = computed(() => (props.small ? 44 : 52));
 const STROKE = computed(() => (props.small ? 4 : 5));
 const RADIUS = computed(() => (SIZE.value - STROKE.value) / 2);
 const CIRCUMFERENCE = computed(() => 2 * Math.PI * RADIUS.value);
@@ -37,8 +37,10 @@ const CIRCUMFERENCE = computed(() => 2 * Math.PI * RADIUS.value);
 /** Whole percent, with one decimal place below 10 or just short of 100. */
 const label = computed(() => {
   const share = intact.value?.share ?? 0;
-  if ((share > 0 && share < 10) || (share > 99 && share < 100))
-    return share.toFixed(1);
+  // Just short of 100 rounds down, so 99.97 is not shown as 100.
+  if (share > 99 && share < 100)
+    return (Math.floor(share * 10) / 10).toFixed(1);
+  if (share > 0 && share < 10) return share.toFixed(1);
   return String(Math.round(share));
 });
 const dash = computed(
@@ -115,8 +117,8 @@ const lead = computed(() =>
 }
 
 .is-small .intact-token-value {
-  top: 20px;
-  font-size: 11px;
+  top: 22px;
+  font-size: 10px;
 }
 
 .intact-token-label {
