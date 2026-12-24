@@ -49,6 +49,13 @@ After the interactive mockups, the user chose these on 24 December 2026 (option 
 - **Copy.** Right-clicking a figure, an Intact pill or a hover label copies the bare number, such as 1335, and a short message says so.
 - **Intact colour.** Intact is `#a3ad8e` everywhere: the chart, its row, its pills and the ring.
 
+After the first build, the user chose these on 24 December 2026:
+
+- **Scrolling.** The chart does not scroll. On a wide screen only the table of rows scrolls, with its column heads, and nothing scrolls sideways. The heads carry no shadow, so they read as the table's.
+- **Pills** sit under Intact's First and Latest figures, with a gap before the pressures.
+- **Citation.** The place's citation ends the table and scrolls with it.
+- **Copy** is a right-click menu with a Copy item. No hint text.
+
 ## Do not
 
 - Do not change the Overview tab, the header, or the Intact ring, apart from the Places list on a phone.
