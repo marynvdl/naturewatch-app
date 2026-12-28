@@ -45,6 +45,12 @@ Added by the user on 28 December 2026, after checking 1090×624:
 - **Measure becomes a ruler icon button** where Info was: the foot of the right-hand column. Hovering it reads "Measure". It opens the Measure panel, which has no heading, only its tools.
 - **The Places and Landscape headings are smaller when their panels are open,** and the Places circle no longer covers the search box.
 
+Added by the user on 28 December 2026, while #582 was open:
+
+- **Labels lines up with the basemap switch under it** (both 56px wide).
+- **The place name on the profile is smaller:** 22px, or 20px on a phone (was 28px and 24px).
+- **Design principle 11, Indispensable items,** added to the [design principles](../../design-principles.md). Applying it now removes the **Countries** button from Places (it listed nothing) and the **Species** tab from the profile (it said there was nothing yet).
+
 ## Do this
 
 1. **The status strip** (`CursorStrip.vue`, fed from `MapComponent.vue`). It is one row at the bottom right, `right: 4px; bottom: 0`, 16px tall, reading from left to right:

@@ -1193,9 +1193,10 @@ function addSourceAndLayer(
   /* 8px above the Mapbox logo, whose top is 29px up. */
   margin: 0 0 37px 12px;
 }
+/* As wide as the basemap switch under it, so the two line up. */
 #labelsButton {
   justify-content: center;
-  width: 50px;
+  width: 56px;
   background: #f8f9f9;
   color: #24312c;
   border: 1px solid var(--border);

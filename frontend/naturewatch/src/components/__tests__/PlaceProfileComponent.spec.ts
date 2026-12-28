@@ -661,7 +661,7 @@ describe('Place profile', () => {
       const wrapper = await mountProfile(kruger);
       expect(loadRelatedPlaces).toHaveBeenCalledWith(placeId);
       const tabs = wrapper.findAll('[role="tab"]').map(tab => tab.text());
-      expect(tabs).toEqual(['Overview', 'Related', 'Landscape', 'Species']);
+      expect(tabs).toEqual(['Overview', 'Related', 'Landscape']);
       expect(wrapper.find('.place-related').exists()).toBe(false);
       await openTab(wrapper, 'Related');
       expect(wrapper.get('.place-profile').classes()).toContain('is-list-tab');
@@ -715,7 +715,7 @@ describe('Place profile', () => {
       expect(loadPlaceLinks).not.toHaveBeenCalled();
     });
 
-    it('swaps Landscape and Species for Photos and Status in edit mode, and keeps the open tab', async () => {
+    it('swaps Landscape for Photos and Status in edit mode, and keeps the open tab', async () => {
       vi.mocked(loadPlaceLinks).mockResolvedValue({ status: 'ok', links: [] });
       const auth = useAuthStore();
       auth.isAdmin = true;
@@ -730,7 +730,7 @@ describe('Place profile', () => {
       expect(wrapper.find('.links').exists()).toBe(true);
       auth.editMode = false;
       await flushPromises();
-      expect(tabs()).toEqual(['Overview', 'Related', 'Landscape', 'Species']);
+      expect(tabs()).toEqual(['Overview', 'Related', 'Landscape']);
       expect(open()).toBe('Related');
       expect(wrapper.find('.links').exists()).toBe(false);
 
@@ -1829,7 +1829,7 @@ describe('Place profile', () => {
       'South Africa',
     ]);
     const tabs = wrapper.findAll('[role="tab"]').map(tab => tab.text());
-    expect(tabs).toEqual(['Overview', 'Related', 'Landscape', 'Species']);
+    expect(tabs).toEqual(['Overview', 'Related', 'Landscape']);
     const overview = wrapper.get('[role="tabpanel"]').text();
     expect(overview).toContain('19,485.20 km²');
     const source = wrapper.get('.place-source').text();
@@ -1871,7 +1871,6 @@ describe('Place profile', () => {
       'Overview',
       'Related',
       'Landscape',
-      'Species',
     ]);
   });
 
@@ -1964,15 +1963,6 @@ describe('Place profile', () => {
     );
     // The citation ends the tab's content.
     expect(wrapper.get('.landscape-citation').text()).toContain('WDPCA');
-  });
-
-  it('says there is nothing to show under Species without claiming none live there', async () => {
-    const wrapper = await mountProfile(kruger);
-    await openTab(wrapper, 'Species');
-
-    const panel = wrapper.get('[role="tabpanel"]').text();
-    expect(panel).toBe('Oops, we have nothing to show you yet.');
-    expect(panel.toLowerCase()).not.toMatch(/no species|none/);
   });
 
   it('shows the empty photograph state, and keeps the placeholder', async () => {

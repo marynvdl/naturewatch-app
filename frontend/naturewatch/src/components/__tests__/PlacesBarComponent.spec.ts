@@ -549,23 +549,6 @@ describe('Places panel', () => {
     expect(wrapper.text()).toContain('No places match.');
     expect(loadPlaceRelease).toHaveBeenCalledTimes(1);
 
-    await typeButton(wrapper, 'Countries').trigger('click');
-    expect(wrapper.text()).toContain(
-      'Well, this is awkward. We have nothing to show.'
-    );
-    expect(wrapper.text()).not.toContain('Kruger National Park');
-    expect(wrapper.find('.places-frame').classes()).not.toContain('has-detail');
-    expect(typeButton(wrapper, 'Countries').classes()).toContain('is-on');
-    expect(typeButton(wrapper, 'Conservation areas').classes()).not.toContain(
-      'is-on'
-    );
-
-    await typeButton(wrapper, 'Conservation areas').trigger('click');
-    await flushPromises();
-    expect(wrapper.text()).toContain('No places match.');
-    expect(loadPilotPlaceWindow).toHaveBeenCalled();
-    expect(loadPlaceRelease).toHaveBeenCalledTimes(1);
-
     await typeButton(wrapper, 'Conservation areas').trigger('click');
     expect(wrapper.text()).toContain('No places match.');
     expect(wrapper.text()).not.toContain('Kruger National Park');
@@ -582,12 +565,7 @@ describe('Places panel', () => {
 
     const labels = () =>
       wrapper.findAll('.places-types button').map(button => button.text());
-    expect(labels()).toEqual([
-      'Conservation areas',
-      'Ecoregions',
-      'Countries',
-      'More…',
-    ]);
+    expect(labels()).toEqual(['Conservation areas', 'Ecoregions', 'More…']);
 
     await typeButton(wrapper, 'Conservation areas').trigger('click');
     await flushPromises();
@@ -599,7 +577,6 @@ describe('Places panel', () => {
     expect(labels()).toEqual([
       'Conservation areas',
       'Ecoregions',
-      'Countries',
       'World Heritage',
       'Ramsar',
       'UNESCO-MAB',
@@ -677,28 +654,11 @@ describe('Places panel', () => {
       'biosphere_reserve',
     ]);
 
-    // Countries is on alone, and turns the others off
-    await typeButton(wrapper, 'Countries').trigger('click');
-    await flushPromises();
-    expect(store.listTypes).toEqual([]);
-    expect(store.visible).toBe(false);
-    expect(typeButton(wrapper, 'Ecoregions').classes()).not.toContain('is-on');
-    await typeButton(wrapper, 'UNESCO-MAB').trigger('click');
-    await flushPromises();
-    expect(store.listTypes).toEqual(['biosphere_reserve']);
-    expect(typeButton(wrapper, 'Countries').classes()).not.toContain('is-on');
-
     // Less hides the buttons and clears the selected recognition types
     await wrapper.get('.place-type-more').trigger('click');
     await flushPromises();
-    expect(labels()).toEqual([
-      'Conservation areas',
-      'Ecoregions',
-      'Countries',
-      'More…',
-    ]);
-    expect(store.listTypes).toEqual([]);
-    expect(store.visible).toBe(false);
+    expect(labels()).toEqual(['Conservation areas', 'Ecoregions', 'More…']);
+    expect(store.listTypes).toEqual(['conservation_area', 'ecoregion']);
   });
 
   it('offers the Intact sorts but no cropland sorts for a recognition list', async () => {

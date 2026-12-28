@@ -57,13 +57,11 @@ import useAuthStore from '@/store/AuthStore';
 const placesStore = usePlacesStore();
 const auth = useAuthStore();
 
-type PlaceTypeId =
-  'protected_area' | 'ecoregion' | 'country' | RecognitionButtonType;
+type PlaceTypeId = 'protected_area' | 'ecoregion' | RecognitionButtonType;
 
 const mainTypes: { id: PlaceTypeId; label: string }[] = [
   { id: 'protected_area', label: 'Conservation areas' },
   { id: 'ecoregion', label: 'Ecoregions' },
-  { id: 'country', label: 'Countries' },
 ];
 
 /** Whether More… has added the recognition buttons. */
@@ -77,9 +75,6 @@ const placeListKind = computed(() =>
     ? placesStore.adminList
     : null
 );
-/** Countries is chosen on its own. It lists nothing yet. */
-const ALONE: PlaceTypeId[] = ['country'];
-
 /** The type buttons that are on, in the order they were chosen. */
 const placeTypes = ref<PlaceTypeId[]>([]);
 /** Whether any type button is on. */
@@ -598,8 +593,8 @@ function clearPlaces() {
 /**
  * Turn a place type on, or off when it is on. Conservation areas, Ecoregions,
  * and the recognition types can be on together: the list holds them all, and
- * the map draws them all, ecoregions below the rest. Countries is on alone and
- * has no stored places. Turning a type off closes the open place.
+ * the map draws them all, ecoregions below the rest. Turning a type off closes
+ * the open place.
  */
 function selectPlaceType(type: PlaceTypeId) {
   placesStore.adminList = null;
@@ -610,17 +605,7 @@ function selectPlaceType(type: PlaceTypeId) {
     else if (!showList.value) hideBoundaries();
     return;
   }
-  if (ALONE.includes(type)) {
-    placeTypes.value = [type];
-    placesStore.clearSelection();
-    if (showList.value) showBoundaries();
-    else hideBoundaries();
-    return;
-  }
-  placeTypes.value = [
-    ...placeTypes.value.filter(id => !ALONE.includes(id)),
-    type,
-  ];
+  placeTypes.value = [...placeTypes.value, type];
   showBoundaries();
 }
 
@@ -1098,11 +1083,8 @@ watch(
         <p v-if="showNames && listStatus === 'error'" class="places-status">
           The places could not be loaded.
         </p>
-        <div v-if="anyType && !showList" class="places-list">
-          <p class="places-status">{{ nothingStored }}</p>
-        </div>
         <div
-          v-else-if="showNames && listStatus === 'ok'"
+          v-if="showNames && listStatus === 'ok'"
           ref="resultsList"
           class="places-list"
         >
