@@ -1,6 +1,6 @@
 # Task 01 — Fit the window
 
-Parcel: [Sooty Earth UI](../parcels/sooty-earth-ui.md).
+Parcel: [Sooty Earth UI](../../parcels/sooty-earth-ui.md).
 
 Repository: naturewatch-app.
 
@@ -66,10 +66,20 @@ No cloud work. The redeploy is one remote build and one Test suite run.
 ## Done when
 
 - All six sizes in the set show no overlap with each panel open, and with all of them open.
-- The after-change checks in the [design principles](../design-principles.md) are met: panels open and closed, every size in the set, several layers on, controls stay put, keyboard and touch work.
+- The after-change checks in the [design principles](../../design-principles.md) are met: panels open and closed, every size in the set, several layers on, controls stay put, keyboard and touch work.
 - Tests, type-check and lint pass.
 - The beta is redeployed after the user's go, and sooty.earth at 1090×624 matches the local check.
 
 ## How to work
 
 Plan from this file. It is the plan once approved. Show the screenshots that changed when reporting. Archive the task on this branch when the beta check is done.
+
+## Run record
+
+28 December 2026. Code merged in #581. Task 02 (#582) merged before the redeploy, so one beta redeploy shipped both, as the user chose.
+
+| | |
+| --- | --- |
+| Beta redeploy | workflow run 52272782741, manual on `develop` after the develop push run 52272024993 had succeeded. Test suite and Deploy Beta App succeeded; the other deploys skipped |
+| Checks | sooty.earth returns 200 with `x-robots-tag`. The browser check `--sizes set` against https://sooty.earth, with Places, Landscape, Measure and the lanes open one at a time and together: no console errors or failed requests at any size. At 1090×624 the Landscape panel stops above the right-hand column, the Measure tools open beside their button, and the timeline and status strip are clear, as in the local check |
+| Cost | one remote build and one Test suite run |
