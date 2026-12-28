@@ -15,6 +15,7 @@ Write each fact once.
 - `cookbook/recipes/` in naturewatch-analysis: the hand-edited layer catalog. The map reads `frontend/naturewatch/src/catalog/layers.json`. The app does not read STAC.
 - The step README in naturewatch-analysis: how to run that step, and what the run cost.
 - `README.md` here: the development commands.
+- `docs/design-principles.md`: how the interface should look and behave.
 
 ## Parcels and tasks
 
@@ -38,6 +39,8 @@ Build for today, design for tomorrow. Add a table, column, function, or feature 
 ## Screens
 
 Show each fact once on a screen. If a value is in a table or tab, do not repeat it in a header, card, or tag on the same screen.
+
+Follow `docs/design-principles.md` for any UI change, including its before and after checks.
 
 ## Secrets
 
