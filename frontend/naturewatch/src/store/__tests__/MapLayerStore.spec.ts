@@ -45,4 +45,27 @@ describe('map layer store', () => {
     expect(energy?.feature_groups_off).toEqual(['coal']);
     expect(energy?.raster_off).toBe(true);
   });
+
+  it('remembers the layers Turn all off hid, and turns them back on', () => {
+    const store = useMapLayerStore();
+    store.toggleLayerVisibility('Crops');
+    store.toggleLayerVisibility('Dams');
+    store.hideAllLayers();
+    expect(store.lastHidden).toEqual(['Crops', 'Dams']);
+    expect(store.getVisibleLayers()).toHaveLength(0);
+    store.restoreLayers(store.lastHidden);
+    expect(store.getVisibleLayers().map(l => l.title)).toEqual([
+      'Crops',
+      'Dams',
+    ]);
+    expect(store.lastHidden).toEqual([]);
+  });
+
+  it('forgets the hidden layers when one is turned on by hand', () => {
+    const store = useMapLayerStore();
+    store.toggleLayerVisibility('Crops');
+    store.hideAllLayers();
+    store.toggleLayerVisibility('Fire');
+    expect(store.lastHidden).toEqual([]);
+  });
 });

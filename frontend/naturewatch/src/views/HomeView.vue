@@ -8,7 +8,7 @@ const jsonLd = JSON.stringify(
     '@schema': 'https://json.schemastore.org/jsonld.json',
     '@context': 'http://schema.org',
     '@type': 'WebSite',
-    name: 'Project NatureWatch',
+    name: 'Sooty Earth',
     url: 'https://github.com/marynvdl/naturewatch-app',
     description:
       'A geospatial web application using Vue 3, Tailwind, and Mapbox',

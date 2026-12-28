@@ -1,11 +1,40 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Info, X } from '@lucide/vue';
-import { buildInfoCards, catalog } from '@/catalog';
+import { buildSourceRows, catalog } from '@/catalog';
 import LayerIcon from '@/components/LayerIcon.vue';
 
-/** Entries come from src/catalog/layers.json */
-const cardData = buildInfoCards(catalog);
+/** The published layers, from src/catalog/layers.json. */
+const layerRows = buildSourceRows(catalog);
+
+/** Where the places come from. Each profile names its own source as well. */
+const placeRows = [
+  {
+    title: 'Conservation areas, World Heritage, Ramsar and UNESCO-MAB sites',
+    years: '',
+    source: {
+      name: 'UNEP-WCMC and IUCN, World Database on Protected and Conserved Areas (WDPCA)',
+      url: 'https://www.protectedplanet.net/',
+    },
+  },
+  {
+    title:
+      'Units in eastern Central African Republic and Nord-Ubangi (DR Congo)',
+    years: '',
+    source: {
+      name: 'The 2026 land-use plan and the SSD-NUF/ADD-FNU units, named on each profile',
+    },
+  },
+  {
+    title: 'Ecoregions',
+    years: '2017',
+    source: {
+      name: 'RESOLVE Ecoregions 2017, Dinerstein et al.',
+      url: 'https://ecoregions.appspot.com/',
+    },
+  },
+];
+
 const dialog = ref<HTMLDialogElement | null>(null);
 
 /** Open the about dialog. */
@@ -27,82 +56,121 @@ function close() {
     aria-label="More info"
     @click="open"
   >
-    <Info :size="16" />
+    <Info :size="13" aria-hidden="true" />
   </button>
   <dialog ref="dialog" class="info-dialog" aria-labelledby="about-title">
     <header class="info-header">
-      <div>
-        <h2 id="about-title">About Nature Watch</h2>
-        <p>
-          We're all about presenting clear and accurate data layers of how we
-          interact with the Earth from space. Found a better or more recent
-          layer or have feedback? Send us an email at top.map4835@fastmail.com
-        </p>
-      </div>
+      <h2 id="about-title" class="panel-heading">About Sooty Earth</h2>
       <button
         type="button"
-        class="info-close"
+        class="map-control map-icon"
         aria-label="Close"
+        title="Close"
         @click="close"
       >
-        <X :size="18" />
+        <X aria-hidden="true" />
       </button>
     </header>
     <div class="info-body">
-      <template v-for="card in cardData" :key="card.title">
-        <details v-if="card.content" class="info-card">
-          <summary>
-            <LayerIcon :name="card.icon" />
-            <span>
-              <span class="info-title">{{ card.title }}</span>
-              <span class="info-subtitle">{{ card.subtitle }}</span>
-            </span>
-          </summary>
-          <div class="info-content">
-            <!-- eslint-disable vue/no-v-html -->
-            <div v-html="card.content" />
-            <!--eslint-enable-->
-            <img
-              v-if="card.image"
-              :src="card.image"
-              alt=""
-              class="card-image"
-            />
-          </div>
-        </details>
-        <div v-else class="info-card info-card-static">
-          <LayerIcon :name="card.icon" />
-          <span>
-            <span class="info-title">{{ card.title }}</span>
-            <span class="info-subtitle">{{ card.subtitle }}</span>
+      <p>
+        Sooty Earth maps the remaining old-growth biodiversity areas seen from
+        space, and the places set aside to protect it.
+      </p>
+      <p>
+        <strong>Landscape</strong>
+        turns the layers on: buildings, tree cover loss, fire, mines, cropland,
+        roads and railways, energy, oil and gas, and dams, and tree height. The
+        <strong>timeline</strong>
+        steps through the years from 2015.
+        <strong>Places</strong>
+        lists conservation areas, ecoregions, and World Heritage, Ramsar and
+        UNESCO-MAB sites, each with a profile of the land inside it. What each
+        layer shows, and where it stops, is in its settings card in Landscape.
+      </p>
+      <p>
+        Email
+        <a href="mailto:top.map4835@fastmail.com">top.map4835@fastmail.com</a>
+        with a better or more recent dataset, or anything that looks wrong.
+      </p>
+
+      <h3 class="map-section">Layers</h3>
+      <ul class="info-sources">
+        <li v-for="row in layerRows" :key="row.title" class="info-source">
+          <span class="info-source-title">
+            <LayerIcon v-if="row.icon" :name="row.icon" :size="16" />
+            {{ row.title }}
           </span>
-        </div>
-      </template>
+          <span class="info-source-years">{{ row.years }}</span>
+          <a
+            v-if="row.source.url"
+            class="info-source-name"
+            :href="row.source.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ row.source.name }}
+          </a>
+          <span v-else class="info-source-name">{{ row.source.name }}</span>
+        </li>
+      </ul>
+
+      <h3 class="map-section">Places</h3>
+      <ul class="info-sources">
+        <li v-for="row in placeRows" :key="row.title" class="info-source">
+          <span class="info-source-title">{{ row.title }}</span>
+          <span class="info-source-years">{{ row.years }}</span>
+          <a
+            v-if="row.source.url"
+            class="info-source-name"
+            :href="row.source.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ row.source.name }}
+          </a>
+          <span v-else class="info-source-name">{{ row.source.name }}</span>
+        </li>
+      </ul>
     </div>
   </dialog>
 </template>
 
 <style scoped>
+/* A small icon at the end of the status strip. */
 .info-trigger {
-  width: 31px;
-  height: 31px;
+  display: grid;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  place-items: center;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #f8f9f9;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
   color: #24312c;
   box-shadow: none;
   cursor: pointer;
 }
 
+.info-trigger:hover {
+  background: var(--accent);
+}
+
+.info-trigger:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 1px;
+}
+
+/* A map panel, read from the left like every other panel. */
 .info-dialog {
-  width: min(960px, calc(100vw - 32px));
-  max-height: min(80vh, 900px);
+  width: min(720px, calc(100vw - 24px));
+  max-height: min(85dvh, 900px);
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 16px;
-  background: #f8f9f9;
-  color: #3a3935;
+  border-radius: var(--map-panel-radius);
+  background: var(--background);
+  color: var(--foreground);
+  text-align: left;
 }
 
 .info-dialog::backdrop {
@@ -110,83 +178,86 @@ function close() {
 }
 
 .info-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   gap: 16px;
-  padding: 20px 20px 12px;
-}
-
-.info-header h2 {
-  margin: 0 0 8px;
-  font-size: 20px;
-  font-weight: 500;
-}
-
-.info-header p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: #64748b;
-}
-
-.info-close {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  flex: none;
-  place-items: center;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
+  padding: var(--map-panel-padding) var(--map-panel-padding) 12px;
+  background: var(--background);
 }
 
 .info-body {
-  max-height: 60vh;
-  overflow-y: auto;
-  padding: 0 12px 16px;
+  padding: 0 var(--map-panel-padding) var(--map-panel-padding);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.info-card {
+.info-body p {
+  max-width: 62ch;
+  margin: 0 0 12px;
+}
+
+.info-body a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 2px;
+}
+
+.info-body a:hover {
+  text-decoration-color: currentColor;
+}
+
+.info-body .map-section {
+  margin: 20px 0 6px;
+}
+
+.info-sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Layer, years, source: one row each, columns lined up. */
+.info-source {
+  display: grid;
+  grid-template-columns: 10rem 6rem minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 8px 0;
   border-top: 1px solid var(--border);
+  font-size: 13px;
 }
 
-.info-card summary,
-.info-card-static {
+.info-source-title {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 8px;
-  cursor: pointer;
+  gap: 8px;
+  font-weight: 500;
 }
 
-.info-card-static {
-  cursor: default;
+.info-source-years {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.info-title,
-.info-subtitle {
-  display: block;
+.info-source-name {
+  color: var(--muted-foreground);
 }
 
-.info-title {
-  font-size: 16px;
-}
+/* A phone: the layer and its years on one line, the source under them. */
+@media (max-width: 720px) {
+  .info-source {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
 
-.info-subtitle {
-  font-size: 13px;
-  color: #64748b;
-}
-
-.info-content {
-  padding: 0 8px 16px 36px;
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.card-image {
-  max-width: 350px;
-  padding-top: 12px;
+  .info-source-name {
+    grid-column: 1 / -1;
+  }
 }
 </style>

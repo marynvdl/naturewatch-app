@@ -41,7 +41,6 @@ import {
   ECOREGION_TYPE,
   RECOGNITION_LABEL,
   recognitionColour,
-  SPECIES_NOTHING_YET,
   countryNames,
   formatKm2,
 } from '@/places/display';
@@ -90,8 +89,7 @@ const auth = useAuthStore();
 /** The open tab, the history, and the Related sets live in the store. */
 const placesStore = usePlacesStore();
 
-type TabId =
-  'overview' | 'related' | 'landscape' | 'species' | 'photos' | 'status';
+type TabId = 'overview' | 'related' | 'landscape' | 'photos' | 'status';
 
 const status = ref<'loading' | 'ok' | 'missing' | 'unconfigured' | 'error'>(
   'loading'
@@ -145,8 +143,8 @@ const tabButtons = ref<HTMLButtonElement[]>([]);
 const title = computed(() => place.value?.name ?? props.name ?? '');
 const countries = computed(() => countryNames(place.value?.iso3 ?? null));
 /**
- * Every place type has the same tabs. Edit mode swaps Landscape and Species,
- * which have nothing to edit, for Photos and Status. A tab the other mode
+ * Every place type has the same tabs. Edit mode swaps Landscape, which has
+ * nothing to edit, for Photos and Status. A tab the other mode
  * lacks shows Overview, and comes back when the mode is switched back.
  */
 const tabs = computed<{ id: TabId; label: string }[]>(() => [
@@ -157,10 +155,7 @@ const tabs = computed<{ id: TabId; label: string }[]>(() => [
         { id: 'photos' as const, label: 'Photos' },
         { id: 'status' as const, label: 'Status' },
       ]
-    : [
-        { id: 'landscape' as const, label: 'Landscape' },
-        { id: 'species' as const, label: 'Species' },
-      ]),
+    : [{ id: 'landscape' as const, label: 'Landscape' }]),
 ]);
 /**
  * The ecoregions the place lies in, shown as tags in Overview, largest share
@@ -810,8 +805,6 @@ function onTabKey(event: KeyboardEvent, index: number) {
             :area-km2="place.areaKm2"
             :source="source"
           />
-
-          <p v-else class="place-note">{{ SPECIES_NOTHING_YET }}</p>
         </div>
         <p
           v-if="!relatedList && activeTab !== 'landscape'"
@@ -915,7 +908,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
 }
 
 .place-title {
-  font-size: 28px;
+  font-size: 22px;
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
@@ -1247,7 +1240,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
   }
 
   .place-title {
-    font-size: 24px;
+    font-size: 20px;
   }
 }
 </style>

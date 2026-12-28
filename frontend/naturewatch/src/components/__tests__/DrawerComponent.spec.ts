@@ -27,10 +27,12 @@ describe('DrawerComponent', () => {
     store.toggleLayerVisibility('Energy');
     store.toggleLayerVisibility('Mines');
     await wrapper.vm.$nextTick();
-    expect(wrapper.get('.hide-all').text()).toBe('Turn all off');
+    expect(wrapper.get('.hide-all').attributes('aria-label')).toBe(
+      'Turn all layers off'
+    );
   });
 
-  it('turns every layer and the timeline off in one click', async () => {
+  it('turns every layer and the timeline off in one click, and the same ones back on', async () => {
     const store = useMapLayerStore();
     const timeline = useTimelineStore();
     const wrapper = mount(DrawerComponent);
@@ -47,7 +49,19 @@ describe('DrawerComponent', () => {
     await wrapper.get('.hide-all').trigger('click');
     expect(store.getVisibleLayers()).toEqual([]);
     expect(timeline.visible).toBe(false);
-    expect(wrapper.find('.hide-all').exists()).toBe(false);
+    expect(wrapper.get('.hide-all').attributes('aria-label')).toBe(
+      'Turn the same layers back on'
+    );
+
+    await wrapper.get('.hide-all').trigger('click');
+    expect(store.getVisibleLayers().map(layer => layer.title)).toEqual([
+      'Mines',
+      'Energy',
+    ]);
+    expect(timeline.visible).toBe(true);
+    expect(wrapper.get('.hide-all').attributes('aria-label')).toBe(
+      'Turn all layers off'
+    );
   });
 
   it('offers Power lines in the Energy Kinds only, and turns the raster off', async () => {

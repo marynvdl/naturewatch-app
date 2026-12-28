@@ -97,9 +97,6 @@ export function countryNames(iso3: string | null): string[] {
 export const STATS_NOT_CALCULATED =
   'The landscape has not been calculated for this place yet.';
 
-/** Species tab. No species records are stored for any place. */
-export const SPECIES_NOTHING_YET = 'Oops, we have nothing to show you yet.';
-
 /**
  * Cropland percent, to one decimal place.
  * @param percent - Stored percent.

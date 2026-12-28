@@ -128,6 +128,7 @@
   --map-panel-radius: 16px;
   --map-panel-padding: 22px;
   --panel-heading-size: 25px;
+  --corner-heading-size: 20px;
   --map-control-height: 32px;
   --map-control-radius: 10px;
   --map-control-text: #24312c;
@@ -148,6 +149,7 @@
   :root {
     --map-panel-padding: 18px;
     --panel-heading-size: 21px;
+    --corner-heading-size: 18px;
     --map-control-height: 28px;
   }
 }

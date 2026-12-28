@@ -4,11 +4,12 @@ import schema from '../layers.schema.json';
 import rawCatalog from '../layers.json';
 import { catalogImages } from '../assets';
 import {
-  buildInfoCards,
+  buildSourceRows,
   buildMapLayers,
   catalog,
   getTimelineRange,
   layerUrl,
+  yearSpan,
   resolveLayerYear,
 } from '../index';
 import {
@@ -24,6 +25,12 @@ import {
   featureFilterOptions,
 } from '../featureLayers';
 import type { Catalog } from '../types';
+
+/** A layer's subtitle and description, as the Landscape panel shows them. */
+const layerInfo = (title: string) => {
+  const info = catalog.layers.find(layer => layer.title === title)?.info;
+  return { subtitle: info?.subtitle ?? '', content: info?.content ?? '' };
+};
 
 describe('layer catalog', () => {
   it('follows the JSON schema', () => {
@@ -144,19 +151,29 @@ describe('layer catalog', () => {
     expect(getTimelineRange(custom)).toEqual({ min: 2010, max: 2020 });
   });
 
-  it('builds one map layer and one info card per catalog layer, hidden by default', () => {
+  it('builds one map layer per catalog layer, hidden by default', () => {
     const layers = buildMapLayers(catalog);
-    const cards = buildInfoCards(catalog);
     expect(layers.map(layer => layer.title)).toEqual(
-      catalog.layers.map(layer => layer.title)
-    );
-    expect(cards.map(card => card.title)).toEqual(
       catalog.layers.map(layer => layer.title)
     );
     layers.forEach(layer => {
       expect(layer.visible).toBe(false);
       expect(layer.opacity).toBe(100);
     });
+  });
+
+  it('lists the published layers with their years and source for About, never a coming-soon one', () => {
+    const rows = buildSourceRows(catalog);
+    const titles = rows.map(row => row.title);
+    expect(titles).not.toContain('All');
+    expect(titles).not.toContain('Bare');
+    expect(titles).not.toContain('Rivers');
+    expect(rows.find(row => row.title === 'Built')?.years).toBe('2023');
+    expect(rows.find(row => row.title === 'Fire')?.years).toBe('2016–2025');
+    expect(rows.find(row => row.title === 'Crops')?.source.url).toBe(
+      'https://glad.umd.edu/dataset/annual-croplands'
+    );
+    expect(yearSpan([2015, 2020])).toBe('2015, 2020');
   });
 
   it('passes the tile zoom limit and resampling on to the map layer', () => {
@@ -246,13 +263,15 @@ describe('layer catalog', () => {
     expect(heightLayer?.tooltip).toBe('2020');
     expect(heightLayer?.year_meaning).toBe('static');
     expect(heightLayer?.active).toBe(true);
-    const cards = buildInfoCards(catalog);
-    const card = cards.find(entry => entry.title === 'Tree height');
-    expect(card?.subtitle).toBe('2020');
-    expect(card?.content).toContain('3 m');
-    expect(card?.content).toContain('30 m');
-    expect(card?.content).toContain('v2022');
-    expect(card?.content).toContain('CC BY 4.0');
+    const info = catalog.layers.find(entry => entry.title === 'Tree height')
+      ?.info?.content;
+    expect(
+      buildSourceRows(catalog).find(row => row.title === 'Tree height')?.years
+    ).toBe('2020');
+    expect(info).toContain('3 m');
+    expect(info).toContain('30 m');
+    expect(info).toContain('v2022');
+    expect(info).toContain('CC BY 4.0');
   });
 
   it('paints cropland share tiles graded below zoom 11 and solid from it', () => {
@@ -354,13 +373,13 @@ describe('layer catalog', () => {
     expect(mapLayer?.max_zoom).toBe(11);
     expect(mapLayer?.resampling).toBe('nearest');
     expect(mapLayer?.tooltip).toBeUndefined();
-    const card = buildInfoCards(catalog).find(entry => entry.title === 'Crops');
-    expect(card?.subtitle).toBe(
-      '2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024'
-    );
-    expect(card?.content).toContain('approved correction');
-    expect(card?.content).toContain('Faint orange');
-    expect(card?.content).toContain('From zoom 11');
+    const info = layer?.info?.content;
+    expect(
+      buildSourceRows(catalog).find(row => row.title === 'Crops')?.years
+    ).toBe('2015–2024');
+    expect(info).toContain('approved correction');
+    expect(info).toContain('Faint orange');
+    expect(info).toContain('From zoom 11');
   });
 
   it('paints roads share below zoom 11 and road levels from it', () => {
@@ -430,9 +449,7 @@ describe('layer catalog', () => {
       entry => entry.title === 'Transport'
     );
     expect(mapLayer?.share_paint).toEqual(spec);
-    const card = buildInfoCards(catalog).find(
-      entry => entry.title === 'Transport'
-    );
+    const card = layerInfo('Transport');
     expect(card?.subtitle).toContain('2026-10-21.0');
     expect(card?.content).toContain('OpenStreetMap contributors');
     expect(card?.content).toContain('Overture Maps Foundation');
@@ -471,9 +488,7 @@ describe('layer catalog', () => {
       entry => entry.title === 'Transport'
     );
     expect(mapLayer?.overlays).toEqual(overlays);
-    const card = buildInfoCards(catalog).find(
-      entry => entry.title === 'Transport'
-    );
+    const card = layerInfo('Transport');
     expect(card?.content).toContain('Railways');
     expect(card?.content).toContain('abandoned');
   });
@@ -603,9 +618,7 @@ describe('layer catalog', () => {
     );
     expect(mapLayer?.share_paint).toEqual(spec);
     expect(mapLayer?.features).toEqual(parts);
-    const card = buildInfoCards(catalog).find(
-      entry => entry.title === 'Energy'
-    );
+    const card = layerInfo('Energy');
     expect(card?.subtitle).toContain('2026-10-21.0');
     expect(card?.content).toContain('OpenStreetMap contributors');
     expect(card?.content).toContain('Overture Maps Foundation');
@@ -743,7 +756,7 @@ describe('layer catalog', () => {
     expect(mapLayer?.type).toBe('vector');
     expect(mapLayer?.url).toBe('');
     expect(mapLayer?.features).toEqual(parts);
-    const card = buildInfoCards(catalog).find(entry => entry.title === 'Dams');
+    const card = layerInfo('Dams');
     expect(card?.subtitle).toContain('Global Dam Watch v1.0');
     expect(card?.subtitle).toContain('2026-10-21.0');
     expect(card?.content).toContain('CC BY 4.0');
@@ -861,7 +874,7 @@ describe('layer catalog', () => {
     );
     expect(mapLayer?.type).toBe('vector');
     expect(mapLayer?.features).toEqual(parts);
-    const card = buildInfoCards(catalog).find(entry => entry.title === 'Mines');
+    const card = layerInfo('Mines');
     expect(card?.subtitle).toContain('Xu et al. 2026');
     expect(card?.content).toContain('CC BY 4.0');
     expect(card?.content).toContain('OpenStreetMap contributors');
@@ -1001,9 +1014,7 @@ describe('layer catalog', () => {
     );
     expect(mapLayer?.type).toBe('vector');
     expect(mapLayer?.features).toEqual(parts);
-    const card = buildInfoCards(catalog).find(
-      entry => entry.title === 'Oil and gas'
-    );
+    const card = layerInfo('Oil and gas');
     expect(card?.subtitle).toContain('OGIM v3.1');
     expect(card?.content).toContain('Global Energy Monitor');
     expect(card?.content).toContain('CC BY 4.0');
@@ -1049,7 +1060,7 @@ describe('layer catalog', () => {
     expect(mapLayer?.share_paint).toEqual(spec);
     expect(mapLayer?.tile_size).toBe(512);
     expect(mapLayer?.max_zoom).toBe(12);
-    const card = buildInfoCards(catalog).find(entry => entry.title === 'Built');
+    const card = layerInfo('Built');
     expect(card?.content).toContain('Open Buildings 2.5D Temporal');
     expect(card?.content).toContain('TEMPO');
     expect(card?.content).toContain('CC BY 4.0');

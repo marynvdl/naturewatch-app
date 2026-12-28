@@ -38,6 +38,12 @@ vi.mock('mapbox-gl', () => {
     getPadding() {
       return { top: 0, right: 0, bottom: 0, left: 0 };
     }
+    getCenter() {
+      return { lng: 20, lat: 2 };
+    }
+    getZoom() {
+      return 2.5;
+    }
   }
   class NavigationControl {}
   class GeolocateControl {}
@@ -45,7 +51,7 @@ vi.mock('mapbox-gl', () => {
 });
 
 describe('Map', () => {
-  it('mounts the round controls', () => {
+  it('mounts the round controls, the Measure button and the status strip', () => {
     class ResizeObserver {
       observe() {
         return undefined;
@@ -77,6 +83,7 @@ describe('Map', () => {
 
     expect(wrapper.text()).toContain('Places');
     expect(wrapper.text()).toContain('Landscape');
-    expect(wrapper.text()).toContain('Measure');
+    expect(wrapper.find('[aria-label="Measure"]').exists()).toBe(true);
+    expect(wrapper.get('.status-strip').text()).toContain('© Mapbox');
   });
 });

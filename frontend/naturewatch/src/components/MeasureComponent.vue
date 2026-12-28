@@ -436,11 +436,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    class="measure-panel map-panel nw"
-    :class="{ 'has-flag': auth.editMode }"
-  >
-    <h2 class="panel-heading">Measure</h2>
+  <div class="measure-panel map-panel nw">
     <div class="measure-tools">
       <button
         type="button"
@@ -525,10 +521,9 @@ onBeforeUnmount(() => {
   gap: 12px;
   width: max-content;
   margin: 0;
-}
-
-.measure-panel .panel-heading {
-  white-space: nowrap;
+  /* A toolbar beside its button: no heading, so a slim pill. */
+  padding: 6px;
+  border-radius: 999px;
 }
 
 /* Above the panel, so a message never widens it. */
@@ -545,19 +540,9 @@ onBeforeUnmount(() => {
   color: var(--muted-foreground);
 }
 
-/* On a narrow screen the Flag button would push the heading off the edge. */
-@media (max-width: 720px) {
-  .measure-panel.has-flag {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-}
-
 .measure-tools {
   display: flex;
   flex-direction: row;
   gap: 8px;
-  padding-right: 40px;
 }
 </style>

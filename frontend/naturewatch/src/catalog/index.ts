@@ -1,7 +1,7 @@
 import type MapLayer from '@/interfaces/MapLayerInterface';
 import rawCatalog from './layers.json';
 import { resolveCatalogImage } from './assets';
-import type { Catalog, CatalogYearMeaning, InfoCard } from './types';
+import type { Catalog, CatalogYearMeaning, SourceRow } from './types';
 
 /** The layer catalog. Edit src/catalog/layers.json, not this file. */
 export const catalog = rawCatalog as unknown as Catalog;
@@ -140,25 +140,34 @@ export function buildMapLayers(source: Catalog): MapLayer[] {
 }
 
 /**
- * Build the entries of the About dialog.
- * @param source - The catalog to read.
- * @returns One card per layer. The subtitle lists the available years unless the layer is coming soon or overrides it.
+ * Years as a reader says them: one year, a range, or a list when there are gaps.
+ * @param years - Available years, ascending.
+ * @returns For example "2023", "2015–2025" or "2015, 2020".
  */
-export function buildInfoCards(source: Catalog): InfoCard[] {
-  return source.layers.map(layer => {
-    let subtitle = layer.years.available.join(', ');
-    if (layer.status === 'coming-soon') subtitle = 'Coming soon';
-    if (layer.info?.subtitle) subtitle = layer.info.subtitle;
-    const card: InfoCard = {
+export function yearSpan(years: number[]): string {
+  if (years.length === 0) return '';
+  const first = years[0];
+  const last = years[years.length - 1];
+  if (years.length === 1) return String(first);
+  return last - first === years.length - 1
+    ? `${first}–${last}`
+    : years.join(', ');
+}
+
+/**
+ * The sources table of the About dialog: the published layers, in catalog order.
+ * @param source - The catalog to read.
+ * @returns One row per published layer: its title, icon, years and source.
+ */
+export function buildSourceRows(source: Catalog): SourceRow[] {
+  return source.layers
+    .filter(layer => layer.status !== 'coming-soon' && layer.source)
+    .map(layer => ({
       title: layer.title,
-      subtitle,
-      content: layer.info?.content ?? '',
-    };
-    if (layer.display.icon) card.icon = layer.display.icon;
-    const image = resolveCatalogImage(layer.info?.image);
-    if (image) card.image = image;
-    return card;
-  });
+      icon: layer.display.icon,
+      years: yearSpan(layer.years.available),
+      source: { name: layer.source!.name, url: layer.source!.url },
+    }));
 }
 
 /** Timeline range for the shipped catalog. */

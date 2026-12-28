@@ -54,7 +54,7 @@ function toggleList(id: (typeof lists)[number]['id']) {
     <PopoverTrigger as-child>
       <button
         type="button"
-        class="account-trigger"
+        class="account-trigger map-control map-icon"
         title="Account"
         aria-label="Account"
       >
@@ -116,22 +116,6 @@ function toggleList(id: (typeof lists)[number]['id']) {
     </PopoverContent>
   </Popover>
 </template>
-
-<style scoped>
-/* Matches More info. */
-.account-trigger {
-  display: grid;
-  width: 31px;
-  height: 31px;
-  padding: 0;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #f8f9f9;
-  color: #24312c;
-  cursor: pointer;
-}
-</style>
 
 <style>
 /* The panel renders in a portal, so these are not scoped. Radius, padding, and surface are utilities on the panel, so they replace the popover's own. */

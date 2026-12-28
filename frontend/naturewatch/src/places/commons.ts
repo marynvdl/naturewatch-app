@@ -32,7 +32,7 @@ export const IMAGE_LICENCES = [
 ] as const;
 
 /**
- * Licences that only let Nature Watch show an upload, such as one used with
+ * Licences that only let Sooty Earth show an upload, such as one used with
  * permission. `licences.allows_reuse` is false for them, and the photograph
  * stays on the places it was added to.
  */

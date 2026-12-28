@@ -666,6 +666,18 @@ onBeforeUnmount(() => {
   pointer-events: auto;
 }
 
+/*
+ * A panel with a circle on its corner (36px, 20px in): its heading is as tall
+ * as the circle, so what follows starts below it, and smaller than other titles.
+ */
+.is-corner :deep(.panel-heading) {
+  display: flex;
+  align-items: center;
+  min-height: calc(56px - var(--map-panel-padding));
+  padding-right: 40px;
+  font-size: var(--corner-heading-size);
+}
+
 .is-right :deep(.layer-panel) {
   max-height: var(--layers-panel-max, calc(100dvh - 150px));
   /* The list scrolls inside. The heading and the circle on its corner stay. */

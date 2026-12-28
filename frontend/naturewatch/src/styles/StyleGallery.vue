@@ -72,7 +72,7 @@ const samplePhotos: PlacePhoto[] = [
       <header class="nw:flex nw:flex-col nw:gap-control">
         <p class="nw:text-sm nw:text-muted-foreground">Visual system</p>
         <h1 class="nw:text-2xl nw:font-medium nw:tracking-tight">
-          Nature Watch
+          Sooty Earth
         </h1>
         <p
           class="nw:max-w-xl nw:text-sm nw:leading-relaxed nw:text-muted-foreground"

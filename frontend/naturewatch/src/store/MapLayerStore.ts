@@ -7,6 +7,8 @@ const useMapLayerStore = defineStore('mapLayer', () => {
   // State
   /** Layers come from src/catalog/layers.json */
   const MapLayers = ref<MapLayer[]>(buildMapLayers(catalog));
+  /** The layers the last Turn all off hid, until one is turned on by hand. */
+  const lastHidden = ref<string[]>([]);
 
   // Getters
   /** Get layers */
@@ -33,6 +35,7 @@ const useMapLayerStore = defineStore('mapLayer', () => {
     const layerToUpdate = MapLayers.value.find(layer => layer.title === title);
     if (layerToUpdate) {
       layerToUpdate.visible = !layerToUpdate.visible;
+      if (layerToUpdate.visible) lastHidden.value = [];
     }
   }
 
@@ -73,16 +76,32 @@ const useMapLayerStore = defineStore('mapLayer', () => {
     if (layer) layer.raster_off = !on;
   }
 
-  /** Turn every layer off. Opacity and Kinds stay as they are. */
+  /** Turn every layer off, and remember which were on. Opacity and Kinds stay as they are. */
   function hideAllLayers(): void {
+    lastHidden.value = MapLayers.value
+      .filter(layer => layer.visible)
+      .map(layer => layer.title);
     MapLayers.value.forEach(layer => {
       layer.visible = false;
     });
   }
 
+  /**
+   * Turn these layers back on, and forget the remembered set.
+   * @param titles - The layers to turn on.
+   */
+  function restoreLayers(titles: string[]): void {
+    MapLayers.value.forEach(layer => {
+      if (titles.includes(layer.title)) layer.visible = true;
+    });
+    lastHidden.value = [];
+  }
+
   return {
     MapLayers,
+    lastHidden,
     hideAllLayers,
+    restoreLayers,
     setFeatureGroups,
     setRasterShown,
     getVisibleLayers,

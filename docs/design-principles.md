@@ -70,6 +70,11 @@ Simplicity trumps complexity, consistency beats novelty, and clarity bests cleve
 
 - Don't build features or introduce complexity until they are needed. Always prefer the simplest effective solution.
 
+### 11. Indispensable items
+
+- Every item on the map must serve a function today. Don't have buttons that show "coming soon", as they serve no purpose.
+- Reduce redundancy: each feature or functionality should have only one place from where to access it.
+
 ## Implementation rules
 
 **Before making UI changes:**

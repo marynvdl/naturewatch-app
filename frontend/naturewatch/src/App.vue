@@ -190,10 +190,11 @@ html {
   cursor: pointer;
 }
 
+/* Zoom and locate: the right-hand column above Measure, which sits 24px up. */
 .mapboxgl-ctrl-bottom-right {
   position: absolute;
   right: 12px;
-  bottom: 56px;
+  bottom: calc(32px + var(--map-control-height));
   left: auto;
   top: auto;
   z-index: 5;
@@ -211,12 +212,18 @@ html {
   float: none;
 }
 
+/* The map-control look: round, one border, the panel background. Zoom and compass make one pill. */
 .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-group {
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #f8f9f9;
+  border-radius: 999px;
+  background: var(--background);
   box-shadow: none;
   overflow: hidden;
+}
+
+.mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-group button {
+  width: calc(var(--map-control-height) - 2px);
+  height: calc(var(--map-control-height) - 2px);
 }
 
 .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-group:has(.mapboxgl-ctrl-zoom-in) {
