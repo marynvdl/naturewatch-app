@@ -180,6 +180,11 @@ function handleButtonClick(title: string) {
 /** The layers Turn all off hid, which the same button turns back on. */
 const lastHidden = computed(() => mapLayerStore.lastHidden);
 
+/** The toggle has work only while a layer is on or a set is remembered. */
+const canToggleAll = computed(
+  () => visibleMapLayers.value.length > 0 || lastHidden.value.length > 0
+);
+
 /** Turn every layer off with the timeline, or turn the same layers back on. */
 function toggleAll() {
   if (visibleMapLayers.value.length > 0) {
@@ -206,9 +211,9 @@ function onOpacity(title: string, value: unknown) {
       <div class="layer-head">
         <h2 class="panel-heading">Landscape</h2>
         <button
-          v-if="visibleMapLayers.length > 0 || lastHidden.length > 0"
           type="button"
           class="hide-all map-control map-icon"
+          :class="{ 'is-idle': !canToggleAll }"
           :aria-label="
             visibleMapLayers.length > 0
               ? 'Turn all layers off'
@@ -394,6 +399,11 @@ function onOpacity(title: string, value: unknown) {
   align-items: center;
   gap: 8px;
   padding-right: 40px;
+}
+
+/* With nothing to toggle, it keeps its space, so the panel never changes width. */
+.hide-all.is-idle {
+  visibility: hidden;
 }
 
 .layer-panel .layer-head .panel-heading {
