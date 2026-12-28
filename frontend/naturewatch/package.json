@@ -86,7 +86,7 @@
     "stylelint-config-html": "^2.0.0",
     "stylelint-config-recommended-scss": "^17.0.1",
     "stylelint-config-recommended-vue": "^2.0.0",
-    "stylelint-order": "^8.1.3",
+    "stylelint-order": "^9.0.0",
     "tailwindcss": "^4.3.3",
     "tw-animate-css": "^1.5.0",
     "typescript": "~6.0.3",
