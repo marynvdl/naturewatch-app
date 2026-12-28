@@ -9,6 +9,8 @@ import {
   type Ref,
 } from 'vue';
 import * as mapboxgl from 'mapbox-gl';
+import { useMediaQuery } from '@vueuse/core';
+import { CalendarClock } from '@lucide/vue';
 import BasemapButtonComponent from '@/components/BasemapButtonComponent.vue';
 import DrawerComponent from '@/components/DrawerComponent.vue';
 import MeasureComponent from './MeasureComponent.vue';
@@ -72,6 +74,21 @@ const drawerVisible = computed(() => drawerStore.visible);
 const toggleDrawerVisibility = drawerStore.toggleDrawerVisibility;
 const placesOpen = ref(false);
 const measureOpen = ref(false);
+
+/** On a phone the timeline opens from a button showing the year. */
+const isPhone = useMediaQuery(PHONE);
+const phoneTimelineOpen = ref(false);
+const timelineShown = computed(
+  () => timelineStore.visible && (!isPhone.value || phoneTimelineOpen.value)
+);
+
+/** It closes when it has nothing to show, so it opens fresh next time. */
+watch(
+  () => timelineStore.visible,
+  visible => {
+    if (!visible) phoneTimelineOpen.value = false;
+  }
+);
 
 /** On a phone or a short window, one open panel would cover the others. */
 function closeOthers(current: 'places' | 'layers' | 'measure') {
@@ -164,12 +181,6 @@ const timelineRoom = ref(true);
 const MIN_SLIDER_WIDTH = 180;
 
 /**
- * Space the timeline takes at the bottom of the map, in px, or 0 while it is hidden.
- * On a narrow screen the corner controls sit above it.
- */
-const timelineClearance = ref(0);
-
-/**
  * How far left the timeline moves from the middle of the map, in px, so it
  * stays clear of where the Measure panel opens. Open or closed, the same.
  */
@@ -186,7 +197,7 @@ function measureLeftEdge(): number | null {
   return controls.getBoundingClientRect().left - 8 - card.offsetWidth;
 }
 
-/** Compare the drawn timeline with the map beside the place columns, and note how tall it stands. */
+/** Compare the drawn timeline with the map beside the place columns, and keep it clear of the Measure panel. */
 function measureTimelineRoom() {
   const frame = document.querySelector('.map-frame');
   const timeline = document.querySelector('.timeline');
@@ -194,10 +205,7 @@ function measureTimelineRoom() {
     return;
   }
   const box = timeline.getBoundingClientRect();
-  if (!box.width) {
-    timelineClearance.value = 0;
-    return;
-  }
+  if (!box.width) return;
   const frameBox = frame.getBoundingClientRect();
   const columns = [
     placesOpen.value ? document.querySelector('.places-bar') : null,
@@ -224,9 +232,6 @@ function measureTimelineRoom() {
   timelineRoom.value =
     !columns.length ||
     (placedLeft >= mapLeft && box.right <= frameBox.right && sliderWide);
-  timelineClearance.value = timelineRoom.value
-    ? Math.ceil(frameBox.bottom - box.top) + 8
-    : 0;
 }
 
 /** Follow the profile as it opens, closes, or the window changes. */
@@ -247,7 +252,7 @@ function observeProfile() {
 }
 
 watch(
-  () => [placesStore.selectedId, placesOpen.value, timelineStore.visible],
+  () => [placesStore.selectedId, placesOpen.value, timelineShown.value],
   observeProfile,
   { flush: 'post' }
 );
@@ -541,6 +546,10 @@ onMounted(() => {
 
   // Add the custom controls during map initialization
   mapInstance.addControl(nav, 'bottom-right');
+  // A click on the map hides a phone's open timeline.
+  mapInstance.on('click', () => {
+    phoneTimelineOpen.value = false;
+  });
 
   mapInstance.addControl(
     new mapboxgl.GeolocateControl({
@@ -937,7 +946,6 @@ function addSourceAndLayer(
     <div
       class="map-frame"
       :style="{
-        '--timeline-clearance': `${timelineClearance}px`,
         '--timeline-nudge': `${timelineNudge}px`,
         '--places-bar-height': placesBarHeight
           ? `${placesBarHeight}px`
@@ -1054,10 +1062,22 @@ function addSourceAndLayer(
       </div>
       <!-- Timeline Component -->
       <TimelineComponent
-        v-show="timelineVisibility"
+        v-show="timelineShown"
         class="timeline"
         :class="{ 'is-squeezed': !timelineRoom }"
+        :closable="isPhone"
+        @close="phoneTimelineOpen = false"
       />
+      <button
+        v-if="isPhone && timelineVisibility && !phoneTimelineOpen"
+        type="button"
+        class="timeline-pill map-control"
+        :aria-label="`Show the timeline, at ${activeYear}`"
+        @click="phoneTimelineOpen = true"
+      >
+        <CalendarClock :size="16" aria-hidden="true" />
+        {{ activeYear }}
+      </button>
     </div>
   </div>
   <!-- The right-click list -->
@@ -1326,27 +1346,32 @@ function addSourceAndLayer(
     height: calc(100dvh - var(--places-bar-height, 50dvh));
   }
 
-  /* The timeline spans the map beside any open column, above the Mapbox logo and the attribution line. */
+  /*
+   * The open timeline spans the map beside any open column, above the Mapbox
+   * logo and the attribution line, over the corner controls until it closes.
+   */
   .timeline {
     right: 8px;
     bottom: 30px;
     left: calc(var(--places-offset) + 8px);
+    z-index: 16;
     transform: none;
   }
 
-  /* The corner controls sit above the timeline, and rise with its lanes. */
+  /* The closed timeline: the year in a button, between the corner controls. */
+  .timeline-pill {
+    position: absolute;
+    bottom: 30px;
+    left: calc(var(--places-offset) + (100% - var(--places-offset)) / 2);
+    z-index: 12;
+    height: 44px;
+    padding: 0 16px;
+    font-variant-numeric: tabular-nums;
+    transform: translateX(-50%);
+  }
+
   .basemap-button {
     grid-column: 2;
-    margin-bottom: max(100px, var(--timeline-clearance));
-  }
-
-  /* Info first, then the zoom, compass and locate controls 40px over it. */
-  .map-frame :deep(.info-button-container) {
-    bottom: max(16px, var(--timeline-clearance));
-  }
-
-  .map-container :deep(.mapboxgl-ctrl-bottom-right) {
-    bottom: max(56px, calc(var(--timeline-clearance) + 40px));
   }
 
   /* The strip beside an open column holds the map controls, then Measure, then these. */
@@ -1366,7 +1391,7 @@ function addSourceAndLayer(
   /* 8px above the zoom, compass and locate column, which is 140px tall. */
   .blob-measure {
     right: 12px;
-    bottom: calc(max(56px, calc(var(--timeline-clearance) + 40px)) + 148px);
+    bottom: 204px;
   }
 
   /* An open Landscape panel covers the Measure circle, not the other way. */
@@ -1374,15 +1399,14 @@ function addSourceAndLayer(
     z-index: 13;
   }
 
-  /* Landscape keeps its phone place, under Places' row. */
+  /* The open panel ends 8px above the Measure circle, 268px up, when there is room. */
   .blob-layers {
-    top: 132px;
-    --panel-inset-top: 116px;
+    --layers-panel-max: max(200px, calc(100dvh - 52px - 276px));
   }
 
   /* Under the smaller Landscape circle. */
   .map-sets {
-    top: 204px;
+    top: 124px;
   }
 
   /* The strip beside an open column fits only the chips' buttons. */

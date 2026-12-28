@@ -28,6 +28,12 @@ The user chose on 28 December 2026:
 - **A compact tier** for short or small windows, and **all circles slightly smaller** in the full tier too.
 - **Account stays in the top right corner.** The Landscape circle moves up to just below it, in the same place whether or not Account shows.
 
+Added by the user on 28 December 2026, after trying the branch:
+
+- **The Landscape list's scrollbar starts below the heading and the corner circle.**
+- **On a phone the corner controls stay in their corners.** Labels and the basemap stay at the bottom left. The zoom column, Info and Measure stay at the bottom right, and none of them rise with the timeline. Landscape sits below Account, as in the other tiers, and its panel stops above the Measure circle.
+- **On a phone the timeline opens from a button.** A pill at the bottom shows the selected year. It opens the timeline across the map. The close button at its end, a click on the map, or Escape hides it.
+
 ## Do this
 
 1. **One place for the tiers.** `src/components/screenTiers.ts`, beside `startView.ts`, exports the phone and compact media queries. Every file that repeats `(max-width: 720px)` uses it. The CSS keeps literal `@media` lines, with one comment naming the module.

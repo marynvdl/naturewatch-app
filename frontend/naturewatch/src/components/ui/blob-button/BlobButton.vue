@@ -695,7 +695,6 @@ onBeforeUnmount(() => {
 
   .is-right :deep(.layer-panel) {
     max-width: calc(100vw - var(--blob-size) - 36px);
-    max-height: calc(100dvh - 210px);
   }
 }
 

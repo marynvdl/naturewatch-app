@@ -266,3 +266,23 @@ describe('TimelineComponent lanes', () => {
     expect(wrapper.get('.year-hover').text()).toBe('2020');
   });
 });
+
+describe('timeline close on a phone', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it('has no close button unless it can close', () => {
+    const wrapper = mount(TimelineComponent);
+    expect(wrapper.find('[aria-label="Hide the timeline"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('closes from its button and from Escape', async () => {
+    const wrapper = mount(TimelineComponent, { props: { closable: true } });
+    await wrapper.get('[aria-label="Hide the timeline"]').trigger('click');
+    await wrapper.get('.timeline-box').trigger('keydown', { key: 'Escape' });
+    expect(wrapper.emitted('close')).toHaveLength(2);
+  });
+});

@@ -404,6 +404,10 @@ function onOpacity(title: string, value: unknown) {
 }
 
 .layer-panel .panel-heading {
+  /* As tall as the corner circle (36px, 20px in), so the list and its scrollbar start below it. */
+  display: flex;
+  align-items: center;
+  min-height: calc(56px - var(--map-panel-padding));
   padding-right: 40px;
 }
 
@@ -412,9 +416,16 @@ function onOpacity(title: string, value: unknown) {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* Room for the focus outline inside the scrolling edge. */
-  padding: 3px;
-  margin: -3px;
+  /* Room for the focus outline, and a short fade where rows scroll out of view. */
+  padding: 8px 3px;
+  margin: 0 -3px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 8px,
+    #000 calc(100% - 8px),
+    transparent
+  );
   display: grid;
   grid-template-columns: max-content 20px;
   column-gap: 6px;
@@ -425,6 +436,10 @@ function onOpacity(title: string, value: unknown) {
 .group-label {
   grid-column: 1 / -1;
   margin: 8px 0 2px;
+}
+
+.group-label:first-child {
+  margin-top: 0;
 }
 
 .layer-button {
