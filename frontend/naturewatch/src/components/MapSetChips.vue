@@ -62,8 +62,8 @@ const placesStore = usePlacesStore();
 <style scoped>
 .map-set-chips {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin: 0;
   padding: 0;

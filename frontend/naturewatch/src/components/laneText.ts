@@ -1,5 +1,4 @@
-import { layerCoverage, type YearCoverage } from '@/catalog';
-import type MapLayer from '@/interfaces/MapLayerInterface';
+import type { YearCoverage } from '@/catalog';
 
 /** Consecutive years a layer shows the same way. */
 export interface LaneRun {
@@ -83,17 +82,6 @@ export function laneSummary(
   });
   const before = since === undefined ? '' : `, with data since ${since}`;
   return `${title}: ${parts.join(', ')}${before}.`;
-}
-
-/**
- * Layers that show another year, or nothing, in the selected year.
- * @param layers - The layers that are on.
- * @param year - The selected year.
- * @returns How many of them have no data of their own in that year.
- */
-export function layersWithoutYear(layers: MapLayer[], year: number): number {
-  return layers.filter(layer => layerCoverage(layer, [year])[0].kind !== 'data')
-    .length;
 }
 
 /** Width of the slider in px on a wide screen. Its first and last year marks sit MARK_INSET in from each end. */

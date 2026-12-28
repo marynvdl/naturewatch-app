@@ -8,6 +8,8 @@ const useTimelineStore = defineStore('timeline', () => {
   const visible: Ref<boolean> = ref(false);
   const activeYear: Ref<number> = ref(timelineRange.max);
   const lastActiveYear: Ref<number> = ref(timelineRange.min);
+  /** The lanes above the slider. Closed until asked for, and on a map click. */
+  const lanesOpen: Ref<boolean> = ref(false);
   let tileWait: () => Promise<void> = () => Promise.resolve();
 
   // Getters
@@ -19,6 +21,14 @@ const useTimelineStore = defineStore('timeline', () => {
    */
   function toggleTimelineVisibility(setVisible: boolean): void {
     visible.value = setVisible;
+  }
+
+  /**
+   * Open or close the lanes above the slider.
+   * @param open - True to open them.
+   */
+  function setLanesOpen(open: boolean): void {
+    lanesOpen.value = open;
   }
 
   /**
@@ -65,7 +75,9 @@ const useTimelineStore = defineStore('timeline', () => {
     visible,
     activeYear,
     lastActiveYear,
+    lanesOpen,
     toggleTimelineVisibility,
+    setLanesOpen,
     setActiveYear,
     previewActiveYear,
     setPreviousYear,

@@ -10,7 +10,7 @@ import {
 } from 'vue';
 import * as mapboxgl from 'mapbox-gl';
 import { useMediaQuery } from '@vueuse/core';
-import { CalendarClock } from '@lucide/vue';
+import { CalendarClock, Ruler } from '@lucide/vue';
 import BasemapButtonComponent from '@/components/BasemapButtonComponent.vue';
 import DrawerComponent from '@/components/DrawerComponent.vue';
 import MeasureComponent from './MeasureComponent.vue';
@@ -22,12 +22,11 @@ import TimelineComponent from '@/components/TimelineComponent.vue';
 import mark from '@/assets/logo_nw.png';
 import blobPlaces from '@/assets/blob-places.png';
 import blobLayers from '@/assets/blob-layers.png';
-import blobMeasure from '@/assets/blob-measure.png';
 import useBasemapStore from '@/store/BasemapStore';
 import useMapLayerStore from '@/store/MapLayerStore';
 import useTimelineStore from '@/store/TimelineStore';
 import type MapLayer from '@/interfaces/MapLayerInterface';
-import { layerUrl as getLayerUrl } from '@/catalog';
+import { catalog, layerUrl as getLayerUrl } from '@/catalog';
 import {
   classRasterPaint,
   sharePaintColor,
@@ -59,7 +58,9 @@ import { loadStartView, saveStartView } from '@/components/startView';
 import useDrawerStore from '@/store/DrawerStore';
 import SideButtonsComponent from '@/components/SideButtonsComponent.vue';
 import CoordinatesComponent from '@/components/CoordinatesComponent.vue';
-import CursorStrip from '@/components/CursorStrip.vue';
+import StatusStrip from '@/components/StatusStrip.vue';
+import { basemapCredit, statusSources } from '@/components/statusSources';
+import type { StripState } from '@/components/useCursor';
 import { useCursor } from '@/components/useCursor';
 import { PHONE, SHORT } from '@/components/screenTiers';
 
@@ -82,6 +83,20 @@ const timelineShown = computed(
   () => timelineStore.visible && (!isPhone.value || phoneTimelineOpen.value)
 );
 
+/**
+ * The phone's year button, while the timeline is closed. Measure or an open
+ * place column would cover it, and the timeline is hidden beside a column.
+ */
+const timelinePill = computed(
+  () =>
+    isPhone.value &&
+    timelineStore.visible &&
+    !phoneTimelineOpen.value &&
+    !measureOpen.value &&
+    !placesOpen.value &&
+    !placesStore.selectedId
+);
+
 /** It closes when it has nothing to show, so it opens fresh next time. */
 watch(
   () => timelineStore.visible,
@@ -91,11 +106,12 @@ watch(
 );
 
 /** On a phone or a short window, one open panel would cover the others. */
-function closeOthers(current: 'places' | 'layers' | 'measure') {
+function closeOthers(current: 'places' | 'layers' | 'measure' | 'timeline') {
   if (!window.matchMedia(`${PHONE}, ${SHORT}`).matches) return;
   if (current !== 'places') placesOpen.value = false;
   if (current !== 'layers' && drawerVisible.value) toggleDrawerVisibility();
   if (current !== 'measure') measureOpen.value = false;
+  if (current !== 'timeline') phoneTimelineOpen.value = false;
 }
 
 /** Open or close Places. An open profile stays where it is. */
@@ -118,6 +134,12 @@ watch(
 function toggleLayers() {
   toggleDrawerVisibility();
   if (drawerVisible.value) closeOthers('layers');
+}
+
+/** Open the phone's timeline, which closes the other panels. */
+function openPhoneTimeline() {
+  phoneTimelineOpen.value = true;
+  closeOthers('timeline');
 }
 
 /** Open or close Measure, and on a phone or a short window close the other panels. */
@@ -189,12 +211,9 @@ const timelineNudge = ref(0);
 /** Where the open Measure panel starts, in px from the left, or null on a phone. */
 function measureLeftEdge(): number | null {
   if (window.matchMedia(PHONE).matches) return null;
-  const controls = document.querySelector('.mapboxgl-ctrl-bottom-right');
+  // Laid out while closed too, so the timeline keeps one place.
   const card = document.querySelector('.measure-panel');
-  if (!(controls instanceof HTMLElement) || !(card instanceof HTMLElement)) {
-    return null;
-  }
-  return controls.getBoundingClientRect().left - 8 - card.offsetWidth;
+  return card instanceof HTMLElement ? card.getBoundingClientRect().left : null;
 }
 
 /** Compare the drawn timeline with the map beside the place columns, and keep it clear of the Measure panel. */
@@ -258,51 +277,7 @@ watch(
 );
 onMounted(observeProfile);
 
-/**
- * Where the map set chips start, in pixels from the map's top, while the
- * Landscape panel is open: just under it. Null keeps them under the circle.
- */
-const setsTop = ref<number | null>(null);
-let layersObserver: ResizeObserver | null = null;
-let layersTimer: ReturnType<typeof setTimeout> | null = null;
-
-/** Put the chips under the open Landscape panel, if there is room. */
-function measureLayersPanel() {
-  const panel = document.getElementById('layers-panel');
-  const container = document.querySelector('.map-container');
-  if (
-    !drawerVisible.value ||
-    !(panel instanceof HTMLElement) ||
-    !(container instanceof HTMLElement)
-  ) {
-    setsTop.value = null;
-    return;
-  }
-  const box = container.getBoundingClientRect();
-  const top = panel.getBoundingClientRect().bottom - box.top + 12;
-  // A panel that fills the height leaves no room. The chips stay under it.
-  setsTop.value = top < box.height - 48 ? top : null;
-}
-
-/** Follow the Landscape panel as it opens, grows, or closes. */
-function observeLayersPanel() {
-  layersObserver?.disconnect();
-  layersObserver = null;
-  if (layersTimer) clearTimeout(layersTimer);
-  measureLayersPanel();
-  if (!drawerVisible.value) return;
-  // Measure again once the panel has slid open.
-  layersTimer = setTimeout(measureLayersPanel, 350);
-  const panel = document.getElementById('layers-panel');
-  if (typeof ResizeObserver === 'undefined' || !panel) return;
-  layersObserver = new ResizeObserver(measureLayersPanel);
-  layersObserver.observe(panel);
-}
-
-watch(drawerVisible, observeLayersPanel, { flush: 'post' });
-
 // Timeline visibility from store
-const timelineVisibility = computed(() => timelineStore.visible);
 const activeYear = computed(() => timelineStore.activeYear);
 
 // Label visibility
@@ -315,6 +290,32 @@ const toggleSatelliteLayerVisibility =
 const cursor = useCursor(
   () => map.value as unknown as mapboxgl.Map | null,
   (found, point) => featureCard.open(found, point)
+);
+
+/** The map's centre and zoom, for the strip before the pointer moves and on touch screens. */
+const centreState = ref<StripState | null>(null);
+
+/** Note where the map is centred. */
+function noteCentre() {
+  const current = map.value as unknown as mapboxgl.Map | null;
+  if (!current) return;
+  const { lng, lat } = current.getCenter();
+  centreState.value = { lng, lat, zoom: current.getZoom(), name: null };
+}
+
+/** The strip's coordinates: the last pointer position, or the centre. */
+const statusState = computed(() => cursor.strip.value ?? centreState.value);
+
+/** The sources of what is on the map, credited in the strip. */
+const sources = computed(() =>
+  statusSources(
+    catalog,
+    visibleMapLayers.value.map(layer => layer.title),
+    placesStore.visible ? placesStore.notice : ''
+  )
+);
+const credit = computed(() =>
+  basemapCredit(currentBasemap.value.title === 'Satellite')
 );
 
 const monochromeConfig = {
@@ -546,8 +547,9 @@ onMounted(() => {
 
   // Add the custom controls during map initialization
   mapInstance.addControl(nav, 'bottom-right');
-  // A click on the map hides a phone's open timeline.
+  // A click on the map closes the lanes, and hides a phone's open timeline.
   mapInstance.on('click', () => {
+    timelineStore.setLanesOpen(false);
     phoneTimelineOpen.value = false;
   });
 
@@ -593,14 +595,14 @@ onMounted(() => {
 
   featureCard.bind(mapInstance);
   cursor.bind(mapInstance);
+  noteCentre();
+  mapInstance.on('moveend', noteCentre);
 
   timelineStore.bindTileWait(() => waitForVisibleTiles(mapInstance));
 });
 
 onBeforeUnmount(() => {
   profileObserver?.disconnect();
-  layersObserver?.disconnect();
-  if (layersTimer) clearTimeout(layersTimer);
   timelineStore.bindTileWait(() => Promise.resolve());
 });
 
@@ -993,30 +995,41 @@ function addSourceAndLayer(
         >
           <DrawerComponent />
         </BlobButton>
-        <MapSetChips
-          class="map-sets"
-          :style="setsTop !== null ? { top: `${setsTop}px` } : undefined"
-        />
-        <BlobButton
-          class="blob-measure"
-          label="Measure"
-          edge="bottom"
-          panel-id="measure-panel"
-          :image="blobMeasure"
-          :expanded="measureOpen"
-          corner
-          @toggle="toggleMeasure"
+        <MapSetChips class="map-sets" />
+        <!-- Measure: a button at the foot of the right-hand column, its tools to its left. -->
+        <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
+        <div
+          class="measure-dock"
+          :class="{ 'is-open': measureOpen }"
+          @keydown.esc="measureOpen = false"
         >
-          <MeasureComponent v-if="map" :map-instance="map" />
-        </BlobButton>
-        <div class="map-status">
-          <CursorStrip v-if="cursor.strip.value" :state="cursor.strip.value" />
-          <p
-            v-if="placesStore.visible && placesStore.notice"
-            class="place-notice"
+          <div
+            id="measure-panel"
+            class="measure-dock-panel"
+            :inert="measureOpen ? undefined : true"
+            :aria-hidden="measureOpen ? undefined : true"
           >
-            {{ placesStore.notice }}
-          </p>
+            <MeasureComponent v-if="map" :map-instance="map" />
+          </div>
+          <button
+            type="button"
+            class="measure-button map-control map-icon"
+            :class="{ 'is-on': measureOpen }"
+            title="Measure"
+            aria-label="Measure"
+            aria-controls="measure-panel"
+            :aria-expanded="measureOpen"
+            @click="toggleMeasure"
+          >
+            <Ruler aria-hidden="true" />
+          </button>
+        </div>
+        <div class="map-status">
+          <StatusStrip
+            :state="statusState"
+            :sources="sources"
+            :credit="credit"
+          />
         </div>
         <SideButtonsComponent />
         <!-- Places columns and the controls that sit beside them -->
@@ -1069,11 +1082,11 @@ function addSourceAndLayer(
         @close="phoneTimelineOpen = false"
       />
       <button
-        v-if="isPhone && timelineVisibility && !phoneTimelineOpen"
+        v-if="timelinePill"
         type="button"
         class="timeline-pill map-control"
         :aria-label="`Show the timeline, at ${activeYear}`"
-        @click="phoneTimelineOpen = true"
+        @click="openPhoneTimeline"
       >
         <CalendarClock :size="16" aria-hidden="true" />
         {{ activeYear }}
@@ -1158,31 +1171,15 @@ function addSourceAndLayer(
   height: 100%;
 }
 
+/* The status strip, along the bottom right, never under an open place column or the Mapbox logo (94px + 12px). */
 .map-status {
   position: absolute;
   right: 4px;
   bottom: 0;
   z-index: 4;
   display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  max-width: calc(100vw - 24px);
-  pointer-events: none;
-}
-
-.place-notice {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin: 0;
-  padding: 0 4px;
-  font-size: 9px;
-  line-height: 14px;
-  white-space: nowrap;
-  text-align: right;
-  color: #3a3935;
-  background: rgba(248, 249, 249, 0.72);
-  pointer-events: none;
+  justify-content: flex-end;
+  max-width: calc(100% - max(110px, var(--places-offset) + 8px));
 }
 
 .basemap-button {
@@ -1193,7 +1190,8 @@ function addSourceAndLayer(
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  margin: 0 0 16px 12px;
+  /* 8px above the Mapbox logo, whose top is 29px up. */
+  margin: 0 0 37px 12px;
 }
 #labelsButton {
   justify-content: center;
@@ -1216,7 +1214,8 @@ function addSourceAndLayer(
 .timeline {
   position: absolute;
   left: calc(var(--places-offset) + (100% - var(--places-offset)) / 2);
-  bottom: 18px;
+  /* 8px above the status strip. */
+  bottom: 24px;
   top: auto;
   width: auto;
   z-index: 12;
@@ -1265,26 +1264,51 @@ function addSourceAndLayer(
   z-index: 14;
   --panel-inset-top: 52px;
   --panel-inset-right: 12px;
-  /* The open panel ends 8px above the zoom, compass and locate column, whose top is 196px up. */
-  --layers-panel-max: calc(100dvh - 52px - 204px);
+  /*
+   * The open panel ends 8px above the right-hand column: Measure at 24px, then
+   * locate and the zoom pill, 8px apart, five buttons tall in all.
+   */
+  --layers-panel-max: max(
+    200px,
+    calc(100dvh - 52px - 48px - 5 * var(--map-control-height))
+  );
 }
 
 /* A place's name, above the pointer that rests on it. */
 /* Under the Landscape circle, or under the Landscape panel while it is open. */
 .map-sets {
   position: absolute;
-  top: 156px;
-  right: 12px;
+  /* Right of the 52px mark at the top centre, on its middle; clear of open place columns. */
+  top: 22px;
+  left: max(calc(50% + 34px), calc(var(--places-offset) + 12px));
+  /* Wraps before it reaches the Landscape circle. */
+  max-width: calc(50% - 150px);
   z-index: 13;
 }
 
-.blob-measure {
-  /* Two thirds of the other circles. */
-  --blob-size: 64px;
-  --blob-label: 11.5px;
-  right: 96px;
-  bottom: 18px;
+/* The foot of the right-hand column, 8px above the status strip. */
+.measure-dock {
+  position: absolute;
+  right: 12px;
+  bottom: 24px;
   z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Laid out while closed, so the timeline can keep clear of it. */
+.measure-dock-panel {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 160ms ease,
+    visibility 160ms;
+}
+
+.measure-dock.is-open .measure-dock-panel {
+  visibility: visible;
+  opacity: 1;
 }
 
 .map-parent {
@@ -1298,23 +1322,6 @@ function addSourceAndLayer(
   .blob-layers {
     --blob-size: 80px;
     --blob-label: 14px;
-  }
-
-  .blob-measure {
-    --blob-size: 53.333px;
-    --blob-label: 9.5px;
-  }
-
-  /* Under the smaller Landscape circle. */
-  .map-sets {
-    top: 140px;
-  }
-}
-
-/* Two open columns leave too little map for these beside Measure. */
-@media (max-width: 900px) {
-  .has-list.has-place .basemap-button {
-    margin-bottom: 100px;
   }
 }
 
@@ -1374,46 +1381,42 @@ function addSourceAndLayer(
     grid-column: 2;
   }
 
-  /* The strip beside an open column holds the map controls, then Measure, then these. */
+  /* The strip beside an open column holds the right-hand column, then these above it. */
   .has-list .basemap-button,
   .has-place .basemap-button {
-    margin-bottom: 276px;
+    margin-bottom: calc(48px + 5 * var(--map-control-height));
   }
 
   /* The circles take less of a phone: 64px, the size beside an open column. */
   .blob-places,
-  .blob-layers,
-  .blob-measure {
+  .blob-layers {
     --blob-size: 64px;
     --blob-label: 11px;
   }
 
-  /* 8px above the zoom, compass and locate column, which is 140px tall. */
-  .blob-measure {
-    right: 12px;
-    bottom: 204px;
-  }
-
-  /* An open Landscape panel covers the Measure circle, not the other way. */
-  .blob-measure {
-    z-index: 13;
-  }
-
-  /* The open panel ends 8px above the Measure circle, 268px up, when there is room. */
-  .blob-layers {
-    --layers-panel-max: max(200px, calc(100dvh - 52px - 276px));
-  }
-
-  /* Under the smaller Landscape circle. */
+  /* Under the mark at the top centre of the map. */
   .map-sets {
-    top: 124px;
+    top: 72px;
+    left: calc(var(--places-offset) + (100% - var(--places-offset)) / 2);
+    max-width: calc(100% - var(--places-offset) - 24px);
+    transform: translateX(-50%);
   }
 
-  /* The strip beside an open column fits only the chips' buttons. */
+  /* The strip beside an open column fits only the chips' buttons, under Landscape. */
   .has-list .map-sets,
   .has-place .map-sets {
+    top: 124px;
     right: 4px;
+    left: auto;
     z-index: 15;
+    max-width: none;
+    transform: none;
+  }
+
+  .has-list .map-sets :deep(.map-set-chips),
+  .has-place .map-sets :deep(.map-set-chips) {
+    flex-direction: column;
+    align-items: flex-end;
   }
 
   .has-list .map-sets :deep(.map-set-label),
@@ -1428,8 +1431,13 @@ function addSourceAndLayer(
 
   .has-list .blob-layers,
   .has-place .blob-layers,
-  .has-list .blob-measure,
-  .has-place .blob-measure {
+  .has-list .measure-dock,
+  .has-place .measure-dock {
+    right: 4px;
+  }
+
+  .has-list :deep(.mapboxgl-ctrl-bottom-right),
+  .has-place :deep(.mapboxgl-ctrl-bottom-right) {
     right: 4px;
   }
 }

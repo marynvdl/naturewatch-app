@@ -5,7 +5,7 @@ import useTimelineStore from '@/store/TimelineStore';
 import { useMediaQuery } from '@vueuse/core';
 import { PHONE } from '@/components/screenTiers';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
-import { Info, Settings } from '@lucide/vue';
+import { Eye, EyeOff, Info, Settings } from '@lucide/vue';
 import LayerIcon from '@/components/LayerIcon.vue';
 import {
   Popover,
@@ -177,10 +177,18 @@ function handleButtonClick(title: string) {
   toggleTimelineVisibility(visibleMapLayers.value.length > 0);
 }
 
-/** Turn every layer off, and the timeline with them. */
-function hideAll() {
-  mapLayerStore.hideAllLayers();
-  toggleTimelineVisibility(false);
+/** The layers Turn all off hid, which the same button turns back on. */
+const lastHidden = computed(() => mapLayerStore.lastHidden);
+
+/** Turn every layer off with the timeline, or turn the same layers back on. */
+function toggleAll() {
+  if (visibleMapLayers.value.length > 0) {
+    mapLayerStore.hideAllLayers();
+    toggleTimelineVisibility(false);
+    return;
+  }
+  mapLayerStore.restoreLayers(lastHidden.value);
+  toggleTimelineVisibility(visibleMapLayers.value.length > 0);
 }
 
 /** Keep the map opacity in step with the settings slider. */
@@ -195,7 +203,28 @@ function onOpacity(title: string, value: unknown) {
 <template>
   <div class="layer-column nw">
     <div ref="layerPanel" class="layer-panel map-panel">
-      <h2 class="panel-heading">Landscape</h2>
+      <div class="layer-head">
+        <h2 class="panel-heading">Landscape</h2>
+        <button
+          v-if="visibleMapLayers.length > 0 || lastHidden.length > 0"
+          type="button"
+          class="hide-all map-control map-icon"
+          :aria-label="
+            visibleMapLayers.length > 0
+              ? 'Turn all layers off'
+              : 'Turn the same layers back on'
+          "
+          :title="
+            visibleMapLayers.length > 0
+              ? 'Turn all layers off'
+              : 'Turn the same layers back on'
+          "
+          @click="toggleAll"
+        >
+          <EyeOff v-if="visibleMapLayers.length > 0" aria-hidden="true" />
+          <Eye v-else aria-hidden="true" />
+        </button>
+      </div>
       <div class="layer-list">
         <template v-for="group in layerGroups" :key="group.id">
           <h3 class="group-label map-section">{{ group.title }}</h3>
@@ -348,14 +377,6 @@ function onOpacity(title: string, value: unknown) {
           </template>
         </template>
       </div>
-      <button
-        v-if="visibleMapLayers.length > 0"
-        type="button"
-        class="hide-all map-control"
-        @click="hideAll"
-      >
-        Turn all off
-      </button>
     </div>
   </div>
 </template>
@@ -367,12 +388,17 @@ function onOpacity(title: string, value: unknown) {
   gap: 6px;
 }
 
-.hide-all {
-  align-self: flex-start;
-  height: 28px;
-  margin-top: 8px;
-  padding: 0 10px;
-  font-size: 12px;
+/* The heading, then the toggle, left of the corner circle. */
+.layer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 40px;
+}
+
+.layer-panel .layer-head .panel-heading {
+  flex: 1;
+  padding-right: 0;
 }
 
 .kind-toggle {
@@ -401,14 +427,6 @@ function onOpacity(title: string, value: unknown) {
   align-items: stretch;
   gap: 4px;
   width: max-content;
-}
-
-.layer-panel .panel-heading {
-  /* As tall as the corner circle (36px, 20px in), so the list and its scrollbar start below it. */
-  display: flex;
-  align-items: center;
-  min-height: calc(56px - var(--map-panel-padding));
-  padding-right: 40px;
 }
 
 .layer-list {

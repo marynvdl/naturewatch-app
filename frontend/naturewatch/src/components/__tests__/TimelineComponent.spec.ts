@@ -147,25 +147,25 @@ describe('TimelineComponent lanes', () => {
     expect(lanes[2].findAll('.lane-line.is-dotted')).toHaveLength(1);
   });
 
-  it('counts the layers without their own year on the badge', async () => {
+  it('shows no badge, and keeps the lanes open state in the store', async () => {
     const timeline = useTimelineStore();
-    expect(timeline.activeYear).toBe(2025);
     const wrapper = await mountWith(['Crops', 'Built', 'Treeloss']);
-    expect(wrapper.get('.lanes-badge').text()).toBe('2');
-    expect(wrapper.get('.lanes-toggle').attributes('aria-label')).toContain(
-      '2 layers show another year, or none, in 2025.'
-    );
-  });
-
-  it('counts Built carried back in 2016', async () => {
-    useTimelineStore().previewActiveYear(2016);
-    const wrapper = await mountWith(['Crops', 'Built', 'Treeloss']);
-    expect(wrapper.get('.lanes-badge').text()).toBe('1');
-  });
-
-  it('hides the badge when every layer has the year', async () => {
-    const wrapper = await mountWith(['Treeloss', 'Fire']);
     expect(wrapper.find('.lanes-badge').exists()).toBe(false);
+    expect(wrapper.get('.lanes-toggle').attributes('aria-label')).toBe(
+      'Show the years each layer covers'
+    );
+    await wrapper.get('.lanes-toggle').trigger('click');
+    expect(timeline.lanesOpen).toBe(true);
+    expect(wrapper.find('.lanes').exists()).toBe(true);
+  });
+
+  it('closes the lanes when the store closes them, as a map click does', async () => {
+    const timeline = useTimelineStore();
+    const wrapper = await mountWith(['Crops']);
+    await wrapper.get('.lanes-toggle').trigger('click');
+    timeline.setLanesOpen(false);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.lanes').exists()).toBe(false);
   });
 
   it('shows the text of a dot in place of the year label', async () => {

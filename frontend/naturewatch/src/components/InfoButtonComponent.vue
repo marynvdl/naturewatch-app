@@ -27,7 +27,7 @@ function close() {
     aria-label="More info"
     @click="open"
   >
-    <Info :size="16" />
+    <Info :size="13" aria-hidden="true" />
   </button>
   <dialog ref="dialog" class="info-dialog" aria-labelledby="about-title">
     <header class="info-header">
@@ -83,16 +83,29 @@ function close() {
 </template>
 
 <style scoped>
+/* A small icon at the end of the status strip. */
 .info-trigger {
-  width: 31px;
-  height: 31px;
+  display: grid;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  place-items: center;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #f8f9f9;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
   color: #24312c;
   box-shadow: none;
   cursor: pointer;
+}
+
+.info-trigger:hover {
+  background: var(--accent);
+}
+
+.info-trigger:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 1px;
 }
 
 .info-dialog {

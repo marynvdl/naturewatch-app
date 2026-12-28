@@ -113,10 +113,10 @@ export function useCursor(
     }, REST_DELAY);
   }
 
-  /** Hide the strip when the pointer leaves the map. */
+  /** Keep the last coordinates when the pointer leaves the map, without a place name. */
   function onMouseOut() {
     stopResting();
-    strip.value = null;
+    if (strip.value) strip.value = { ...strip.value, name: null };
   }
 
   /** A move changes the place under a still pointer, so the name goes. */

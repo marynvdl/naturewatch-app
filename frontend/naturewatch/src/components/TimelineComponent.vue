@@ -21,7 +21,6 @@ import TimelineLanes from '@/components/TimelineLanes.vue';
 import {
   MARK_INSET,
   SLIDER_WIDTH,
-  layersWithoutYear,
   markLeft,
   nearestYear,
   yearOffset,
@@ -46,8 +45,6 @@ function closeOnEscape(event: KeyboardEvent) {
 const timelineStore = useTimelineStore();
 const mapLayerStore = useMapLayerStore();
 const row = ref<HTMLElement | null>(null);
-/** The lanes above the slider. Closed until asked for. */
-const lanesOpen = ref(false);
 /** The slider's box, for placing the hover line. */
 const container = ref<HTMLElement | null>(null);
 /** The slider's width in px: 300 on a wide screen, what is left of the row on a narrow one. */
@@ -120,20 +117,14 @@ let playGeneration = 0;
 
 const layersOn = computed(() => mapLayerStore.getVisibleLayers());
 
-/** Layers that are on and show another year, or nothing, in the selected year. */
-const badge = computed(() =>
-  layersWithoutYear(layersOn.value, selectedYear.value)
-);
+/** The lanes live in the store, so a click on the map can close them. */
+const lanesOpen = computed(() => timelineStore.lanesOpen);
 
-const lanesLabel = computed(() => {
-  const action = lanesOpen.value
+const lanesLabel = computed(() =>
+  lanesOpen.value
     ? 'Hide the years each layer covers'
-    : 'Show the years each layer covers';
-  if (badge.value === 0) return action;
-  const layers =
-    badge.value === 1 ? '1 layer shows' : `${badge.value} layers show`;
-  return `${action}. ${layers} another year, or none, in ${selectedYear.value}.`;
-});
+    : 'Show the years each layer covers'
+);
 
 const yearKeys = new Set([
   'ArrowLeft',
@@ -426,12 +417,9 @@ onBeforeUnmount(() => {
         :class="{ 'is-open': lanesOpen }"
         :aria-label="lanesLabel"
         :aria-pressed="lanesOpen"
-        @click="lanesOpen = !lanesOpen"
+        @click="timelineStore.setLanesOpen(!lanesOpen)"
       >
         <ChartNoAxesGantt :size="16" />
-        <span v-if="badge > 0" class="lanes-badge" aria-hidden="true">
-          {{ badge }}
-        </span>
       </button>
       <button
         v-if="closable"
@@ -523,23 +511,6 @@ onBeforeUnmount(() => {
 
 .lanes-toggle.is-open {
   background: #e6e6e2;
-}
-
-.lanes-badge {
-  position: absolute;
-  top: -3px;
-  right: -4px;
-  min-width: 15px;
-  height: 15px;
-  box-sizing: border-box;
-  padding: 0 3px;
-  border-radius: 8px;
-  background: #6b6a66;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 15px;
-  text-align: center;
 }
 
 /* On a narrow screen the timeline spans the map, and the slider takes the width left over. */

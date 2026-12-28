@@ -81,7 +81,8 @@ describe('useCursor', () => {
     expect(cursor.strip.value?.name).toBeNull();
 
     map.fire('mouseout', {});
-    expect(cursor.strip.value).toBeNull();
+    expect(cursor.strip.value).not.toBeNull();
+    expect(cursor.strip.value?.name).toBeNull();
   });
 
   it('lists what is under a right-click, outlines a hovered row, and opens a chosen one', async () => {

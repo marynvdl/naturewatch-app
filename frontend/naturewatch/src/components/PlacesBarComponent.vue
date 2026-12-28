@@ -1199,10 +1199,6 @@ watch(
   min-width: 100%;
 }
 
-.places-title {
-  padding-right: 40px;
-}
-
 .places-search {
   display: flex;
   align-items: center;
