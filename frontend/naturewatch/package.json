@@ -79,7 +79,7 @@
     "postcss-html": "^2.0.1",
     "postcss-scss": "^4.0.9",
     "prettier": "^3.10.1",
-    "rimraf": "^6.1.4",
+    "rimraf": "^6.1.6",
     "rollup-plugin-visualizer": "^7.3.0",
     "sass": "^1.108.2",
     "stylelint": "^17.16.0",
