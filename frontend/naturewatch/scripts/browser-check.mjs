@@ -17,6 +17,8 @@
  *   --full            Save full-page screenshots instead of the viewport.
  *   --base <url>      Use a server that is already running instead of starting
  *                     the dev server. Default http://localhost:5173.
+ *   --sizes set       Use the size set of the Sooty Earth UI parcel instead of
+ *                     the wide and narrow sizes.
  *
  * Without --base, the script reuses a server already answering on
  * http://localhost:5173, or starts `vite` on that port and stops it at the end.
@@ -32,6 +34,15 @@ const VIEWPORTS = [
   { name: 'wide', width: 1440, height: 900 },
   { name: 'narrow', width: 390, height: 844 },
 ];
+/** Common windows in CSS px, after OS scaling and the browser's own bars. */
+const SIZE_SET = [
+  { name: '1440x900', width: 1440, height: 900 },
+  { name: '1536x730', width: 1536, height: 730 },
+  { name: '1366x650', width: 1366, height: 650 },
+  { name: '1280x600', width: 1280, height: 600 },
+  { name: '1090x624', width: 1090, height: 624 },
+  { name: '390x844', width: 390, height: 844 },
+];
 const DEFAULT_BASE = 'http://localhost:5173';
 
 /** Does nothing. Used where a step may be skipped. */
@@ -43,7 +54,13 @@ const noop = () => undefined;
  * @returns {object} The routes and options.
  */
 function parseArgs(argv) {
-  const options = { routes: [], clicks: [], wait: 1500, full: false };
+  const options = {
+    routes: [],
+    clicks: [],
+    wait: 1500,
+    full: false,
+    viewports: VIEWPORTS,
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--out') options.out = argv[++i];
@@ -52,7 +69,10 @@ function parseArgs(argv) {
     else if (arg === '--wait') options.wait = Number(argv[++i]);
     else if (arg === '--full') options.full = true;
     else if (arg === '--base') options.base = argv[++i];
-    else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
+    else if (arg === '--sizes') {
+      if (argv[++i] !== 'set') throw new Error('--sizes takes "set"');
+      options.viewports = SIZE_SET;
+    } else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
     else options.routes.push(arg);
   }
   if (!options.out) throw new Error('--out <dir> is required');
@@ -136,7 +156,7 @@ async function main() {
   const report = [];
   try {
     for (const route of options.routes) {
-      for (const viewport of VIEWPORTS) {
+      for (const viewport of options.viewports) {
         const context = await browser.newContext({
           viewport: { width: viewport.width, height: viewport.height },
         });

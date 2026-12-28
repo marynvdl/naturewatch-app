@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
+import { PHONE } from '@/components/screenTiers';
 import { ChevronRight, Copy, Info, Leaf } from '@lucide/vue';
 import {
   ContextMenuContent,
@@ -67,7 +68,7 @@ const props = defineProps<{
 
 const timeline = useTimelineStore();
 /** A phone: the line column is narrower. */
-const narrow = useMediaQuery('(max-width: 720px)');
+const narrow = useMediaQuery(PHONE);
 const LINE_WIDTH = computed(() => (narrow.value ? 56 : 88));
 
 const status = ref<'loading' | 'ok' | 'unconfigured' | 'error'>('loading');

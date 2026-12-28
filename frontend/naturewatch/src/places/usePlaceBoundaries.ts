@@ -4,6 +4,7 @@ import useBasemapStore from '@/store/BasemapStore';
 import usePlacesStore from '@/store/PlacesStore';
 import { useMeasureStore } from '@/store/MeasureStore';
 import { featureAt } from '@/catalog/featureLayers';
+import { PHONE } from '@/components/screenTiers';
 import { correctionAt } from '@/corrections/outlines';
 import {
   PLACE_TYPE,
@@ -58,8 +59,6 @@ export const ECOREGION_FILL = 'ecoregions-fill';
 const ECOREGION_SELECT_LINE = 'ecoregions-select-line';
 const ECOREGION_HOVER_LINE = 'ecoregions-hover-line';
 
-/** Below this width the Places columns stack over the map, so a move leaves no room for them. */
-const NARROW = '(max-width: 720px)';
 /** The least free map, in pixels, that a move leaves room for the panels in. */
 const MIN_FREE = 80;
 
@@ -529,7 +528,7 @@ export function usePlaceBoundaries(getMap: () => PlaceMap | null): {
    */
   function panelsPadding(mapInstance: mapboxgl.Map): Padding {
     const none: Padding = { top: 0, right: 0, bottom: 0, left: 0 };
-    if (window.matchMedia?.(NARROW).matches) return none;
+    if (window.matchMedia?.(PHONE).matches) return none;
     const width = mapInstance.getCanvas().getBoundingClientRect().width;
     const left = Math.min(panelCover(mapInstance), width);
     if (width - left < MIN_FREE) return none;

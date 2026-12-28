@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
+import { PHONE } from '@/components/screenTiers';
 import {
   ArrowDownUp,
   Check,
@@ -292,7 +293,7 @@ function showBoundaries() {
  * @param place - The chosen card's place.
  */
 /** A phone. */
-const narrow = useMediaQuery('(max-width: 720px)');
+const narrow = useMediaQuery(PHONE);
 /** The search was used since the open place was chosen. */
 const searching = ref(false);
 watch(
@@ -1261,6 +1262,7 @@ watch(
   overscroll-behavior: contain;
 }
 
+/* The phone tier (src/components/screenTiers.ts). */
 /* The half-height column is too short to keep the header and a scrolling list. */
 @media (max-width: 720px) {
   .places-results {

@@ -127,6 +127,8 @@
   /* Map panels are flat 16px cards. Quiet controls match the Places buttons. */
   --map-panel-radius: 16px;
   --map-panel-padding: 22px;
+  --panel-heading-size: 25px;
+  --map-control-height: 32px;
   --map-control-radius: 10px;
   --map-control-text: #24312c;
   --map-section: #7a8680;
@@ -138,6 +140,16 @@
   --blob-hover: 2px;
   --blob-breathe: 0.006;
   --blob-duration: 280ms;
+}
+
+/* The compact tier (src/components/screenTiers.ts): tighter panels and controls. */
+@media (min-width: 721px) and (max-height: 820px),
+  (min-width: 721px) and (max-width: 1366px) {
+  :root {
+    --map-panel-padding: 18px;
+    --panel-heading-size: 21px;
+    --map-control-height: 28px;
+  }
 }
 
 @layer base {
@@ -169,7 +181,7 @@
   .panel-heading {
     margin: 0;
     font-family: var(--nw-font-serif);
-    font-size: 25px;
+    font-size: var(--panel-heading-size);
     font-weight: 400;
     line-height: 1;
     letter-spacing: 0;
@@ -219,7 +231,7 @@ select:not(:disabled),
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: var(--map-control-height);
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -249,7 +261,7 @@ select:not(:disabled),
 
 .map-control.map-icon {
   display: grid;
-  width: 32px;
+  width: var(--map-control-height);
   padding: 0;
   place-items: center;
 }
