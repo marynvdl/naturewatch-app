@@ -305,6 +305,7 @@ async function load(id: string) {
     emit('moved', result.place.id);
     return;
   }
+  placesStore.trackOpened(result.place.placeTypeId);
   await Promise.all([loadPhotos(id), loadLinked(id, result.place.placeTypeId)]);
 }
 

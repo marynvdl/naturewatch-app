@@ -1,6 +1,6 @@
 # Task 03 — PostHog events and feedback
 
-Parcel: [Sooty Earth UI](../parcels/sooty-earth-ui.md).
+Parcel: [Sooty Earth UI](../../parcels/sooty-earth-ui.md).
 
 Repository: naturewatch-app. Task 02 merged in #582, and the beta was redeployed on 28 December 2026.
 
@@ -22,7 +22,7 @@ From the code on 28 December 2026:
   - play starts in `togglePlay`;
   - the previous-year button goes through `jumpToPreviousYear`.
 - **Place search** is the text box in `PlacesBarComponent.vue`. The list query waits for typing to pause, and `refreshList` sets `matchTotal` from the result.
-- **Places open** through `PlacesStore.open(id, source)`, where `source` is `list` or `map`. `goBack` steps through the history.
+- **Places open** through `PlacesStore.open(id, source)`, where `source` is `list` or `map`. `goBack` steps through the history. The store does not know a place's type. The profile (`PlaceProfileComponent.vue`) reads it when it loads the place.
 - **Measure** turns a length or area tool on in `toggleMode` (`MeasureComponent.vue`).
 - **Surveys.** `posthog.displaySurvey(id)` shows a survey as a popover. It needs a survey whose type is "API" or "Feedback button".
 
@@ -41,7 +41,7 @@ The user chose on 28 December 2026: feedback goes through PostHog Surveys, opene
    | Which layers matter?                      | `layer_toggled`  | `layer` (title), `on`                                       | `toggleLayerVisibility`. The eye toggle sends nothing.                                                   |
    | Is the timeline used?                     | `year_changed`   | `year`, `via`: slider, lane, play, previous                 | `endGesture`, `pickYear`, `jumpToPreviousYear`, and `togglePlay` once when play starts, not at each step |
    | Do they find places, and what is missing? | `place_searched` | `results` (count). No search text.                          | `refreshList`, when a search box query returns, once for each settled query                              |
-   |                                           | `place_opened`   | `type`, `via`: list, map, back                              | `PlacesStore.open` and `goBack`                                                                          |
+   |                                           | `place_opened`   | `type`, `via`: list, map, back                              | the profile, once it has read the place's type. `open` and `goBack` record `via`.                        |
    | Is Measure worth its corner?              | `measure_used`   | `tool`: length, area                                        | `toggleMode`, when a tool turns on                                                                       |
 
    The search text stays out, because testers can type anything into it.
@@ -51,7 +51,7 @@ The user chose on 28 December 2026: feedback goes through PostHog Surveys, opene
 5. **`docs/analytics.md`** (new) holds the event table and how to add an event. It is the one place for that list. `docs/user/using-the-map.md` gets one sentence on Send feedback.
 6. **Tests:**
    - `track` does nothing without PostHog, and passes the event when PostHog is there;
-   - `place_opened` from `open` and from `goBack`;
+   - `place_opened` after `open` and after `goBack`;
    - the Send feedback button is hidden without a survey id.
 
 ## Done when

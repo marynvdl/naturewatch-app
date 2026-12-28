@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Info, X } from '@lucide/vue';
 import { buildSourceRows, catalog } from '@/catalog';
 import LayerIcon from '@/components/LayerIcon.vue';
+import { canSendFeedback, openFeedback, track } from '@/plugins/posthog';
 
 /** The published layers, from src/catalog/layers.json. */
 const layerRows = buildSourceRows(catalog);
@@ -37,9 +38,19 @@ const placeRows = [
 
 const dialog = ref<HTMLDialogElement | null>(null);
 
+/** Shown only where the feedback survey can open. */
+const feedback = canSendFeedback();
+
 /** Open the about dialog. */
 function open() {
   dialog.value?.showModal();
+  track('panel_opened', { panel: 'about' });
+}
+
+/** Close About and open the feedback survey in its place. */
+function sendFeedback() {
+  close();
+  openFeedback();
 }
 
 /** Close the about dialog. */
@@ -91,6 +102,13 @@ function close() {
         Email
         <a href="mailto:top.map4835@fastmail.com">top.map4835@fastmail.com</a>
         with a better or more recent dataset, or anything that looks wrong.
+      </p>
+      <p v-if="feedback">
+        Or
+        <button type="button" class="info-link" @click="sendFeedback">
+          send feedback
+        </button>
+        from here, about anything that got in your way.
       </p>
 
       <h3 class="map-section">Layers</h3>
@@ -200,14 +218,24 @@ function close() {
   margin: 0 0 12px;
 }
 
-.info-body a {
+.info-body a,
+.info-link {
   color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--border);
   text-underline-offset: 2px;
 }
 
-.info-body a:hover {
+.info-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.info-body a:hover,
+.info-link:hover {
   text-decoration-color: currentColor;
 }
 

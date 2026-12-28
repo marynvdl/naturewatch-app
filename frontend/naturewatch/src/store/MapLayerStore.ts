@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import type MapLayer from '@/interfaces/MapLayerInterface';
 import { buildMapLayers, catalog } from '@/catalog';
+import { track } from '@/plugins/posthog';
 
 const useMapLayerStore = defineStore('mapLayer', () => {
   // State
@@ -36,6 +37,7 @@ const useMapLayerStore = defineStore('mapLayer', () => {
     if (layerToUpdate) {
       layerToUpdate.visible = !layerToUpdate.visible;
       if (layerToUpdate.visible) lastHidden.value = [];
+      track('layer_toggled', { layer: title, on: layerToUpdate.visible });
     }
   }
 

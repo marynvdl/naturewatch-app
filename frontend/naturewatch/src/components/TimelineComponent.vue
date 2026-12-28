@@ -27,6 +27,7 @@ import {
 } from '@/components/laneText';
 import { timelineRange } from '@/catalog';
 import { Slider } from '@/components/ui/slider';
+import { track } from '@/plugins/posthog';
 
 const props = defineProps<{
   /** On a phone the timeline opens from a button, and closes again. */
@@ -177,6 +178,7 @@ function endGesture() {
     void sendYear(year);
     if (origin !== null && origin !== year) {
       timelineStore.setPreviousYear(origin);
+      track('year_changed', { year, via: 'slider' });
     }
   });
 }
@@ -189,6 +191,7 @@ function jumpToPreviousYear() {
   pendingPrevious = null;
   timelineStore.setPreviousYear(current);
   selectedYear.value = previous;
+  track('year_changed', { year: previous, via: 'previous' });
   jumpYearIcon.value = jumpYearIcon.value === 'rest' ? 'moved' : 'rest';
 }
 
@@ -237,6 +240,7 @@ function pickYear(year: number) {
   pendingPrevious = null;
   timelineStore.setPreviousYear(selectedYear.value);
   selectedYear.value = year;
+  track('year_changed', { year, via: 'lane' });
 }
 
 /** Stop the automatic year steps. */
@@ -291,6 +295,7 @@ function togglePlay() {
     timelineStore.setPreviousYear(selectedYear.value);
     selectedYear.value = timelineRange.min;
   }
+  track('year_changed', { year: selectedYear.value, via: 'play' });
   void runPlay();
 }
 

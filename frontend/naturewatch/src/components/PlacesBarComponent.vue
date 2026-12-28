@@ -53,6 +53,7 @@ import { loadSuggestedCounts } from '@/places/images';
 import { mainPhotoOf, requestMainPhotos } from '@/places/mainPhotos';
 import usePlacesStore from '@/store/PlacesStore';
 import useAuthStore from '@/store/AuthStore';
+import { track } from '@/plugins/posthog';
 
 const placesStore = usePlacesStore();
 const auth = useAuthStore();
@@ -412,6 +413,20 @@ async function ensureStats() {
   intactBins.value = result.stats.intactBins;
 }
 
+/** The search text last counted, so a map move or a filter does not count it again. */
+let lastSearched = '';
+
+/**
+ * Count a search once its results arrive. The text itself is never sent.
+ * @param text - The search text the results are for.
+ * @param results - How many places match.
+ */
+function countSearch(text: string, results: number) {
+  if (text === lastSearched) return;
+  lastSearched = text;
+  if (text) track('place_searched', { results });
+}
+
 /** Load the names that match the current list query. */
 async function refreshList() {
   if (!showList.value && !searchingAll.value) return;
@@ -423,10 +438,12 @@ async function refreshList() {
   const first = listStatus.value === 'idle';
   if (first) listStatus.value = 'loading';
   if (showList.value) await ensureStats();
-  const result = await loadWindow(listQuery(0), signal);
+  const args = listQuery(0);
+  const result = await loadWindow(args, signal);
   if (request !== listRequest) return;
   listStatus.value = result.status === 'ok' ? 'ok' : result.status;
   if (result.status === 'ok') {
+    countSearch(args.search, result.total);
     places.value = result.places;
     windowStart.value = 0;
     matchTotal.value = result.total;

@@ -63,6 +63,7 @@ import { basemapCredit, statusSources } from '@/components/statusSources';
 import type { StripState } from '@/components/useCursor';
 import { useCursor } from '@/components/useCursor';
 import { PHONE, SHORT } from '@/components/screenTiers';
+import { track } from '@/plugins/posthog';
 
 /** Using stores */
 const basemapStore = useBasemapStore();
@@ -117,7 +118,9 @@ function closeOthers(current: 'places' | 'layers' | 'measure' | 'timeline') {
 /** Open or close Places. An open profile stays where it is. */
 function togglePlaces() {
   placesOpen.value = !placesOpen.value;
-  if (placesOpen.value) closeOthers('places');
+  if (!placesOpen.value) return;
+  closeOthers('places');
+  track('panel_opened', { panel: 'places' });
 }
 
 /** Opening an admin list, from the Profile panel, opens Places to list it. */
@@ -133,19 +136,24 @@ watch(
 /** Open or close Layers, and on a phone or a short window close the other panels. */
 function toggleLayers() {
   toggleDrawerVisibility();
-  if (drawerVisible.value) closeOthers('layers');
+  if (!drawerVisible.value) return;
+  closeOthers('layers');
+  track('panel_opened', { panel: 'landscape' });
 }
 
 /** Open the phone's timeline, which closes the other panels. */
 function openPhoneTimeline() {
   phoneTimelineOpen.value = true;
   closeOthers('timeline');
+  track('panel_opened', { panel: 'timeline' });
 }
 
 /** Open or close Measure, and on a phone or a short window close the other panels. */
 function toggleMeasure() {
   measureOpen.value = !measureOpen.value;
-  if (measureOpen.value) closeOthers('measure');
+  if (!measureOpen.value) return;
+  closeOthers('measure');
+  track('panel_opened', { panel: 'measure' });
 }
 
 /** Props */

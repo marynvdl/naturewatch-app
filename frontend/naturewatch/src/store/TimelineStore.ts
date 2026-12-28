@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, type Ref } from 'vue';
 import { timelineRange } from '@/catalog';
+import { track } from '@/plugins/posthog';
 
 const useTimelineStore = defineStore('timeline', () => {
   // State
@@ -28,6 +29,7 @@ const useTimelineStore = defineStore('timeline', () => {
    * @param open - True to open them.
    */
   function setLanesOpen(open: boolean): void {
+    if (open && !lanesOpen.value) track('panel_opened', { panel: 'lanes' });
     lanesOpen.value = open;
   }
 
