@@ -1,6 +1,6 @@
 # Task 02 — Map controls
 
-Parcel: [Sooty Earth UI](../parcels/sooty-earth-ui.md).
+Parcel: [Sooty Earth UI](../../parcels/sooty-earth-ui.md).
 
 Repository: naturewatch-app. Task 01 merged in #581. Its beta redeploy and record are still to come.
 
@@ -108,7 +108,7 @@ No cloud work. The beta redeploy waits for the user's go.
 
 - At every size in the set, nothing touches the strip, the Mapbox logo, or another control, with the panels open or closed and the lanes open.
 - The toggle turns the same layers off and on. The lanes close on a map click. Measure opens from its button, measures, and closes again. Info opens the About dialog from the strip.
-- The after-change checks in the [design principles](../design-principles.md) are met: panels open and closed, every size in the set, several layers on, controls stay put, keyboard and touch work.
+- The after-change checks in the [design principles](../../design-principles.md) are met: panels open and closed, every size in the set, several layers on, controls stay put, keyboard and touch work.
 - Tests, type-check and lint pass.
 
 ## How to work

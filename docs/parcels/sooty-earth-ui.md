@@ -31,7 +31,7 @@ Do one task at a time, in this order. Start a task only after the one above it h
 
 - [ ] [Task 01 — Fit the window](../tasks/task-01-fit-the-window.md) — naturewatch-app
   - *Goal:* Tier queries in one module. The compact tier, and slightly smaller circles. Landscape just below Account. The Landscape panel stops above the Measure row. Short windows open one panel at a time. `browser-check.mjs` runs the size set.
-- [ ] [Task 02 — Map controls](../tasks/task-02-map-controls.md) — naturewatch-app
+- [x] [Task 02 — Map controls](../archive/tasks/task-02-map-controls.md) — naturewatch-app
   - *Goal:* Info and the Mapbox controls share the round button style in one column. Nothing covers the Mapbox logo, and the cursor strip clears every panel. The timeline is centred. "Turn all off" becomes an icon toggle at the top right of the Landscape panel that turns the same layers back on. The lanes button loses its badge, and the lanes close on a map click. The map-set chips keep one place per layout.
 - [ ] Task 03 — PostHog events and feedback — naturewatch-app
   - *Goal:* A `track` helper and six named events, listed in `docs/analytics.md`. A "Send feedback" button in the Info dialog opens the PostHog survey.
