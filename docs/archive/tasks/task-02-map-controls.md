@@ -50,6 +50,8 @@ Added by the user on 28 December 2026, while #582 was open:
 - **Labels lines up with the basemap switch under it** (both 56px wide).
 - **The place name on the profile is smaller:** 22px, or 20px on a phone (was 28px and 24px).
 - **Design principle 11, Indispensable items,** added to the [design principles](../../design-principles.md). Applying it now removes the **Countries** button from Places (it listed nothing) and the **Species** tab from the profile (it said there was nothing yet).
+- **The credits in the status strip are smaller** (8.5px). The coordinates and zoom keep 10px.
+- **About is rebuilt under the principles:** left-aligned in the map-panel style, with a short current intro, the feedback email, and two source lists (published layers with year ranges and linked sources, and the places' sources). The layer descriptions it repeated stay only in Landscape's settings cards, and "coming soon" layers are gone.
 
 ## Do this
 

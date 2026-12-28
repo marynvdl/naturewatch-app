@@ -198,10 +198,10 @@ export interface Catalog {
 }
 
 /** One entry in the About dialog. */
-export interface InfoCard {
+/** One row of the About dialog's sources table. */
+export interface SourceRow {
   title: string;
-  subtitle: string;
   icon?: string;
-  content: string;
-  image?: string;
+  years: string;
+  source: { name: string; url?: string };
 }

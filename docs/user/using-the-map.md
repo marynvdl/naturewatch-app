@@ -42,11 +42,13 @@ A colour means the source dataset recorded something in that square or at that p
 | Mines | Land that mines and quarries have dug, dumped on or built over, coloured by kind: mines, quarries, mine waste, ash dumps and landfills. Overlapping footprints are drawn once. A mine is a dot to zoom 7, then its outline. The timeline year shows the mines dated up to that year, and every footprint without a year. From zoom 10 a click on a footprint opens a small card with its details, as for Energy. **Kinds** in the settings card turns each kind on or off. | Not how a mine grew: a year is when it first appeared. Years before 2015 cannot be chosen, although many mines are older. Not every mine: OpenStreetMap is thinner in some regions, and the satellite sources stop in 2022. |
 | Oil and gas | Pipelines, facilities and gas flares at every zoom, and wells from zoom 9, in one slate grey. Proposed pipelines are dashed and proposed sites are rings. The timeline year shows what there was by that year, and every feature without a year. From zoom 10 a click on a feature opens a small card with its details, as for Energy. **Kinds** in the settings card turns pipelines, wells, flares and facilities on or off. | Not every well: wells are mapped in 27 countries, most of them in the United States and Canada. Some lines are schematic where governments do not publish them. Not gas distribution mains or oil fields. Years before 2015 cannot be chosen. |
 
-All, bare ground, and rivers are marked “Coming soon”. They are not published layers.
+All, bare ground, and rivers are in the catalog but not published, so the map and About leave them out.
 
-## Reading the About text
+## About and layer descriptions
 
-Each layer’s About text is the `info` field in `frontend/naturewatch/src/catalog/layers.json`. “Coming soon” on a card replaces the year list. A custom subtitle does the same, which is why Dams names its two releases instead of 2025. Tree height has no custom subtitle, so the card shows 2020. The legend, source and limits are in that card.
+More info, at the end of the status strip, opens About: what the map shows, how to send a better dataset or report something wrong, and two lists of sources. **Layers** lists each published layer with its years, as a range such as 2015–2025, and its source, linked. **Places** names where conservation areas, recognitions, the Central African units and ecoregions come from. Layers that are not published are not listed.
+
+Each layer’s description is the `info` field in `frontend/naturewatch/src/catalog/layers.json`, shown in that layer's settings card in Landscape. Its subtitle replaces the year list there, which is why Dams names its two releases instead of 2025. Tree height has no custom subtitle, so the card shows 2020. The legend, source and limits are in that card.
 
 ## Measure
 

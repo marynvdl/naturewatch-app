@@ -83,6 +83,12 @@ const sourcesTitle = computed(() =>
   line-height: 16px;
 }
 
+/* The credits are smaller than the coordinates and zoom. */
+.status-sources,
+.status-credit {
+  font-size: 8.5px;
+}
+
 .status-sources {
   overflow: hidden;
   min-width: 0;
