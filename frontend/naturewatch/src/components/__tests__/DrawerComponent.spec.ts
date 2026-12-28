@@ -19,14 +19,15 @@ describe('DrawerComponent', () => {
     setActivePinia(createPinia());
   });
 
-  it('shows Turn all off only while a layer is on', async () => {
+  it('shows Turn all off only while a layer is on, keeping its space when idle', async () => {
     const store = useMapLayerStore();
     const wrapper = mount(DrawerComponent);
-    expect(wrapper.find('.hide-all').exists()).toBe(false);
+    expect(wrapper.get('.hide-all').classes()).toContain('is-idle');
 
     store.toggleLayerVisibility('Energy');
     store.toggleLayerVisibility('Mines');
     await wrapper.vm.$nextTick();
+    expect(wrapper.get('.hide-all').classes()).not.toContain('is-idle');
     expect(wrapper.get('.hide-all').attributes('aria-label')).toBe(
       'Turn all layers off'
     );
