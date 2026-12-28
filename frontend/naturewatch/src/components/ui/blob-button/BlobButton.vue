@@ -667,8 +667,9 @@ onBeforeUnmount(() => {
 }
 
 .is-right :deep(.layer-panel) {
-  max-height: calc(100dvh - 150px);
-  overflow: auto;
+  max-height: var(--layers-panel-max, calc(100dvh - 150px));
+  /* The list scrolls inside. The heading and the circle on its corner stay. */
+  overflow: hidden;
 }
 
 @keyframes blob-breathe {
@@ -682,6 +683,7 @@ onBeforeUnmount(() => {
   }
 }
 
+/* The phone tier (src/components/screenTiers.ts). */
 @media (max-width: 720px) {
   .is-left :deep(.places-bar) {
     max-width: min(360px, calc(100vw - 72px));
@@ -693,7 +695,6 @@ onBeforeUnmount(() => {
 
   .is-right :deep(.layer-panel) {
     max-width: calc(100vw - var(--blob-size) - 36px);
-    max-height: calc(100dvh - 210px);
   }
 }
 

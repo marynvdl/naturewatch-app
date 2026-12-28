@@ -3,6 +3,7 @@ import { catalog } from '@/catalog';
 import useMapLayerStore from '@/store/MapLayerStore';
 import useTimelineStore from '@/store/TimelineStore';
 import { useMediaQuery } from '@vueuse/core';
+import { PHONE } from '@/components/screenTiers';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { Info, Settings } from '@lucide/vue';
 import LayerIcon from '@/components/LayerIcon.vue';
@@ -63,7 +64,7 @@ const infoByTitle = new Map(
 const infoTitle = ref<string | null>(null);
 const layerPanel = ref<HTMLElement | null>(null);
 const settingsSideOffset = ref(8);
-const isNarrow = useMediaQuery('(max-width: 720px)');
+const isNarrow = useMediaQuery(PHONE);
 /** Sit next to the gear while info is open so the wider card can use the viewport. */
 const popoverSideOffset = computed(() =>
   infoTitle.value || isNarrow.value ? 8 : settingsSideOffset.value
@@ -403,10 +404,28 @@ function onOpacity(title: string, value: unknown) {
 }
 
 .layer-panel .panel-heading {
+  /* As tall as the corner circle (36px, 20px in), so the list and its scrollbar start below it. */
+  display: flex;
+  align-items: center;
+  min-height: calc(56px - var(--map-panel-padding));
   padding-right: 40px;
 }
 
 .layer-list {
+  /* Scrolls when the panel is capped, so the heading stays in view. */
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for the focus outline, and a short fade where rows scroll out of view. */
+  padding: 8px 3px;
+  margin: 0 -3px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 8px,
+    #000 calc(100% - 8px),
+    transparent
+  );
   display: grid;
   grid-template-columns: max-content 20px;
   column-gap: 6px;
@@ -417,6 +436,10 @@ function onOpacity(title: string, value: unknown) {
 .group-label {
   grid-column: 1 / -1;
   margin: 8px 0 2px;
+}
+
+.group-label:first-child {
+  margin-top: 0;
 }
 
 .layer-button {

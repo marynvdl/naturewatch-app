@@ -7,7 +7,14 @@ import {
   ref,
   watch,
 } from 'vue';
-import { ChartNoAxesGantt, Hourglass, Pause, Play, Timer } from '@lucide/vue';
+import {
+  ChartNoAxesGantt,
+  Hourglass,
+  Pause,
+  Play,
+  Timer,
+  X,
+} from '@lucide/vue';
 import useTimelineStore from '@/store/TimelineStore';
 import useMapLayerStore from '@/store/MapLayerStore';
 import TimelineLanes from '@/components/TimelineLanes.vue';
@@ -21,6 +28,20 @@ import {
 } from '@/components/laneText';
 import { timelineRange } from '@/catalog';
 import { Slider } from '@/components/ui/slider';
+
+const props = defineProps<{
+  /** On a phone the timeline opens from a button, and closes again. */
+  closable?: boolean;
+}>();
+
+const emit = defineEmits<{
+  close: [];
+}>();
+
+/** Escape closes a timeline that can close. */
+function closeOnEscape(event: KeyboardEvent) {
+  if (props.closable && event.key === 'Escape') emit('close');
+}
 
 const timelineStore = useTimelineStore();
 const mapLayerStore = useMapLayerStore();
@@ -337,6 +358,7 @@ onBeforeUnmount(() => {
     @pointermove="onBoxMove"
     @pointerleave="clearHover"
     @click="onBoxClick"
+    @keydown="closeOnEscape"
   >
     <template v-if="hoverLeft">
       <span
@@ -410,6 +432,16 @@ onBeforeUnmount(() => {
         <span v-if="badge > 0" class="lanes-badge" aria-hidden="true">
           {{ badge }}
         </span>
+      </button>
+      <button
+        v-if="closable"
+        type="button"
+        class="timeline-icon"
+        aria-label="Hide the timeline"
+        title="Hide the timeline"
+        @click="emit('close')"
+      >
+        <X :size="16" />
       </button>
     </div>
   </div>

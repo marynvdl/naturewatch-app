@@ -18,7 +18,7 @@ The check runs `frontend/naturewatch/scripts/browser-check.mjs` with Playwright'
    ```
 
    - The script reuses a server on `http://localhost:5173` or starts `vite` there and stops it afterwards. The dev server reads `.env`, so the data comes from the hosted Supabase project. The tile bucket allows that origin.
-   - Each route is opened at 1440×900 (wide) and 390×844 (narrow).
+   - Each route is opened at 1440×900 (wide) and 390×844 (narrow). `--sizes set` opens it at the six sizes of the Sooty Earth UI parcel instead.
    - `--click "<text>"` clicks the first element with that text, in order. `--wait <ms>` sets the pause after loading and after each click (default 1500). `--full` takes full-page screenshots.
    - For anything more, such as clicking a boundary on the map or typing a search, write a steps module in the scratchpad that exports `default async (page, { route, viewport }) => { … }` and pass it with `--steps <file>`.
 3. Read every screenshot it prints. Describe what each one shows, wide and narrow, against what the task expects: text, layout, wrapping, and anything cut off or overlapping.
