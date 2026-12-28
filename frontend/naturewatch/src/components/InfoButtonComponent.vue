@@ -60,7 +60,7 @@ function close() {
   </button>
   <dialog ref="dialog" class="info-dialog" aria-labelledby="about-title">
     <header class="info-header">
-      <h2 id="about-title" class="panel-heading">About Nature Watch</h2>
+      <h2 id="about-title" class="panel-heading">About Sooty Earth</h2>
       <button
         type="button"
         class="map-control map-icon"
@@ -73,8 +73,8 @@ function close() {
     </header>
     <div class="info-body">
       <p>
-        Nature Watch maps the pressures on nature that can be seen from space,
-        and the places set aside to protect it.
+        Sooty Earth maps the remaining old-growth biodiversity areas seen from
+        space, and the places set aside to protect it.
       </p>
       <p>
         <strong>Landscape</strong>

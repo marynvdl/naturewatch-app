@@ -51,6 +51,7 @@ Added by the user on 28 December 2026, while #582 was open:
 - **The place name on the profile is smaller:** 22px, or 20px on a phone (was 28px and 24px).
 - **Design principle 11, Indispensable items,** added to the [design principles](../../design-principles.md). Applying it now removes the **Countries** button from Places (it listed nothing) and the **Species** tab from the profile (it said there was nothing yet).
 - **The credits in the status strip are smaller** (8.5px). The coordinates and zoom keep 10px.
+- **"Nature Watch" becomes "Sooty Earth"** wherever the app shows its name: About, the mark's alt text, the style gallery and the page's structured data. About opens with "Sooty Earth maps the remaining old-growth biodiversity areas seen from space, and the places set aside to protect it."
 - **About is rebuilt under the principles:** left-aligned in the map-panel style, with a short current intro, the feedback email, and two source lists (published layers with year ranges and linked sources, and the places' sources). The layer descriptions it repeated stay only in Landscape's settings cards, and "coming soon" layers are gone.
 
 ## Do this

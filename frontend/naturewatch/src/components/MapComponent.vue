@@ -968,7 +968,7 @@ function addSourceAndLayer(
         />
         <DamEditForm />
         <div class="map-logo">
-          <img :src="mark" alt="Nature Watch" />
+          <img :src="mark" alt="Sooty Earth" />
         </div>
         <BlobButton
           class="blob-places"
