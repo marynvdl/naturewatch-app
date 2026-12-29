@@ -27,6 +27,8 @@ FROM node:22 AS naturewatch-frontend
 
 # Accept the build argument for PostHog token
 ARG VITE_APP_POSTHOG_TOKEN
+# The feedback survey's id. Public, not a secret.
+ARG VITE_APP_POSTHOG_FEEDBACK_SURVEY
 # Places page. Names only; the values come from the deploy environment.
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY
@@ -42,6 +44,7 @@ COPY ./frontend/naturewatch/ ./
 
 # The VITE_* values are injected here by Vite during the build.
 ENV VITE_APP_POSTHOG_TOKEN=$VITE_APP_POSTHOG_TOKEN
+ENV VITE_APP_POSTHOG_FEEDBACK_SURVEY=$VITE_APP_POSTHOG_FEEDBACK_SURVEY
 ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
 ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
 RUN npm run build

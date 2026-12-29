@@ -77,7 +77,7 @@ jobs:
         uses: superfly/flyctl-actions/setup-flyctl@master
 
       - name: Deploy test app using flyctl
-        run: flyctl deploy --build-arg VITE_APP_POSTHOG_TOKEN=${{ secrets.POSTHOG_TOKEN }} --build-arg VITE_SUPABASE_URL=${{ secrets.SUPABASE_URL }} --build-arg VITE_SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --app naturewatch --remote-only
+        run: flyctl deploy --build-arg VITE_APP_POSTHOG_TOKEN=${{ secrets.POSTHOG_TOKEN }} --build-arg VITE_APP_POSTHOG_FEEDBACK_SURVEY=${{ vars.POSTHOG_FEEDBACK_SURVEY }} --build-arg VITE_SUPABASE_URL=${{ secrets.SUPABASE_URL }} --build-arg VITE_SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --app naturewatch --remote-only
 
   deploy_beta_app:
     name: Deploy Beta App
@@ -97,7 +97,7 @@ jobs:
         uses: superfly/flyctl-actions/setup-flyctl@master
 
       - name: Deploy beta app using flyctl
-        run: flyctl deploy --config fly.sooty-earth.toml --build-arg VITE_APP_POSTHOG_TOKEN=${{ secrets.POSTHOG_TOKEN }} --build-arg VITE_SUPABASE_URL=${{ secrets.SUPABASE_URL }} --build-arg VITE_SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --app sooty-earth --remote-only --ha=false
+        run: flyctl deploy --config fly.sooty-earth.toml --build-arg VITE_APP_POSTHOG_TOKEN=${{ secrets.POSTHOG_TOKEN }} --build-arg VITE_APP_POSTHOG_FEEDBACK_SURVEY=${{ vars.POSTHOG_FEEDBACK_SURVEY }} --build-arg VITE_SUPABASE_URL=${{ secrets.SUPABASE_URL }} --build-arg VITE_SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --app sooty-earth --remote-only --ha=false
 
   deploy_demo_app:
     name: Deploy Demo App
@@ -117,4 +117,4 @@ jobs:
         uses: superfly/flyctl-actions/setup-flyctl@master
 
       - name: Deploy demo app using flyctl
-        run: flyctl deploy --build-arg VITE_APP_POSTHOG_TOKEN=${{ secrets.POSTHOG_TOKEN }} --app naturewatch-demo --remote-only
+        run: flyctl deploy --build-arg VITE_APP_POSTHOG_TOKEN=${{ secrets.POSTHOG_TOKEN }} --build-arg VITE_APP_POSTHOG_FEEDBACK_SURVEY=${{ vars.POSTHOG_FEEDBACK_SURVEY }} --app naturewatch-demo --remote-only

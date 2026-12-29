@@ -27,6 +27,44 @@ export function usePosthog() {
   return posthogInstance;
 }
 
+/** The named events and their properties, listed in docs/analytics.md. */
+export interface TrackedEvents {
+  panel_opened: {
+    panel: 'places' | 'landscape' | 'measure' | 'timeline' | 'lanes' | 'about';
+  };
+  layer_toggled: { layer: string; on: boolean };
+  year_changed: { year: number; via: 'slider' | 'lane' | 'play' | 'previous' };
+  place_searched: { results: number };
+  place_opened: { type: string | null; via: 'list' | 'map' | 'back' };
+  measure_used: { tool: 'length' | 'area' };
+}
+
+/**
+ * Send a named event. It does nothing where PostHog did not start.
+ * @param event - The event name.
+ * @param properties - Its properties.
+ */
+export function track<E extends keyof TrackedEvents>(
+  event: E,
+  properties: TrackedEvents[E]
+): void {
+  posthogInstance?.capture(event, properties);
+}
+
+/** The feedback survey's id, or an empty string when this build has none. */
+export const feedbackSurveyId: string =
+  import.meta.env.VITE_APP_POSTHOG_FEEDBACK_SURVEY ?? '';
+
+/** Whether this page can open the feedback survey. */
+export function canSendFeedback(): boolean {
+  return !!posthogInstance && feedbackSurveyId !== '';
+}
+
+/** Open the feedback survey as a popover. */
+export function openFeedback(): void {
+  if (canSendFeedback()) posthogInstance.displaySurvey(feedbackSurveyId);
+}
+
 // Export the plugin
 export default {
   install: (app: App): void => {

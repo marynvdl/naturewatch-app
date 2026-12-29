@@ -21,6 +21,7 @@ import useMapLayerStore from '@/store/MapLayerStore';
 import useTimelineStore from '@/store/TimelineStore';
 import useCorrectionsStore from '@/store/CorrectionsStore';
 import * as mapboxgl from 'mapbox-gl';
+import { track } from '@/plugins/posthog';
 
 /** Using stores */
 const basemapStore = useBasemapStore();
@@ -180,8 +181,10 @@ function toggleMode(next: 'draw_line_string' | 'draw_polygon') {
     draw.changeMode('simple_select');
   } else if (next === 'draw_line_string') {
     draw.changeMode('draw_line_string');
+    track('measure_used', { tool: 'length' });
   } else {
     draw.changeMode('draw_polygon');
+    track('measure_used', { tool: 'area' });
   }
   syncMode();
 }

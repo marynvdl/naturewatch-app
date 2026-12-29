@@ -3,7 +3,10 @@ import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { loadKeptPlaceIds } from '@/places/api';
 import { CROPLAND_FULL } from '@/places/display';
+import { track } from '@/plugins/posthog';
 import usePlacesStore from '@/store/PlacesStore';
+
+vi.mock('@/plugins/posthog', () => ({ track: vi.fn() }));
 
 vi.mock('@/places/api', () => ({
   loadKeptPlaceIds: vi.fn(),
@@ -309,5 +312,28 @@ describe('Places store, navigation', () => {
     store.openFromAdminList('p2');
     expect(store.profileTab).toBe('status');
     expect(store.history.map(entry => entry.tab)).toEqual(['photos']);
+  });
+});
+
+describe('Places store, place_opened', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  it('sends how each place was reached once its type is read', () => {
+    const store = usePlacesStore();
+    store.selectPlace('park1', 'map');
+    store.trackOpened('conservation_area');
+    store.selectPlace('park2');
+    store.trackOpened('ramsar_site');
+    store.goBack();
+    store.trackOpened('conservation_area');
+
+    expect(vi.mocked(track).mock.calls).toEqual([
+      ['place_opened', { type: 'conservation_area', via: 'map' }],
+      ['place_opened', { type: 'ramsar_site', via: 'list' }],
+      ['place_opened', { type: 'conservation_area', via: 'back' }],
+    ]);
   });
 });

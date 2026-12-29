@@ -3,6 +3,7 @@ import type { BoundaryReviewView } from '@/places/boundaryReview';
 import type { OverlapReviewView } from '@/places/overlapReview';
 import type { MultiPolygon } from 'geojson';
 import { computed, ref, shallowRef, watch } from 'vue';
+import { track } from '@/plugins/posthog';
 import {
   loadKeptPlaceIds,
   loadPlaceRelease,
@@ -80,6 +81,8 @@ const usePlacesStore = defineStore('places', () => {
   const notice = ref('');
   const selectedId = ref<string | null>(null);
   const selectedFrom = ref<'list' | 'map' | null>(null);
+  /** How the open place was reached, for its place_opened event. */
+  let openedVia: 'list' | 'map' | 'back' = 'list';
   /**
    * Stored place types the list shows and the map draws: any of
    * `conservation_area`, `ecoregion`, and the recognition button types.
@@ -409,6 +412,7 @@ const usePlacesStore = defineStore('places', () => {
     selectedName.value = '';
     selectedId.value = id;
     selectedFrom.value = source;
+    openedVia = source;
   }
 
   /**
@@ -454,6 +458,15 @@ const usePlacesStore = defineStore('places', () => {
     selectedName.value = entry.name;
     selectedId.value = entry.id;
     selectedFrom.value = 'list';
+    openedVia = 'back';
+  }
+
+  /**
+   * Count the open place, once its profile has read its type.
+   * @param type - Its place type.
+   */
+  function trackOpened(type: string | null) {
+    track('place_opened', { type, via: openedVia });
   }
 
   /** Close the place column. Pinned sets stay on the map. */
@@ -571,6 +584,7 @@ const usePlacesStore = defineStore('places', () => {
     notice,
     selectedId,
     selectedFrom,
+    trackOpened,
     listTypes,
     withdrawnIds,
     loadWithdrawn,
