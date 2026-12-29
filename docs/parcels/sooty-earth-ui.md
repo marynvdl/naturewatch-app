@@ -37,3 +37,5 @@ Do one task at a time, in this order. Start a task only after the one above it h
   - *Goal:* A `track` helper and six named events, listed in `docs/analytics.md`. A "Send feedback" button in the Info dialog opens the PostHog survey.
 - [ ] Task 04 — What's new — naturewatch-app
   - *Goal:* `whatsNew.json` and a dismissible card that shows entries newer than the browser last saw, with a link to feedback.
+- [ ] Task 05 — PostHog reverse proxy — naturewatch-app
+  - *Goal:* PostHog's requests go through the app's own address (`/ingest`, passed on by FastAPI), so Safari's tracking protection and ad blockers no longer drop testers' events and replays. `plugins/posthog.ts` points at it in place of the old `app.posthog.com`. *Added on 29 December 2026, after the user's own Safari session sent nothing while Chrome recorded.*
