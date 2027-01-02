@@ -19,7 +19,7 @@ The eye toggle in Landscape sends no `layer_toggled`, and the steps of play send
 
 ## Feedback
 
-**Send feedback** in About opens the PostHog survey whose id the build gets as `VITE_APP_POSTHOG_FEEDBACK_SURVEY`. The deploys in `.github/workflows/fly.yml` set it from the repository variable `POSTHOG_FEEDBACK_SURVEY`. The id is public. Without it, or off the hosts above, the link is not shown.
+**Send feedback** in About opens the PostHog survey whose id the build gets as `VITE_APP_POSTHOG_FEEDBACK_SURVEY`. The deploys in `.github/workflows/fly.yml` set it from the repository variable `POSTHOG_FEEDBACK_SURVEY`. The id is public. Without it, or off the hosts above, the link is not shown. The link opens the survey every time and skips the survey's page and repeat rules. In PostHog the survey is limited to a page that does not exist (`/feedback-only`), so it never shows by itself.
 
 ## Adding an event
 
