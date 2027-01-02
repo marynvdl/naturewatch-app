@@ -46,7 +46,7 @@ All, bare ground, and rivers are in the catalog but not published, so the map an
 
 ## About and layer descriptions
 
-More info, at the end of the status strip, opens About: what the map shows, how to send a better dataset or report something wrong, and two lists of sources. On the beta, **send feedback** closes About and opens a short feedback form. **Layers** lists each published layer with its years, as a range such as 2015–2025, and its source, linked. **Places** names where conservation areas, recognitions, the Central African units and ecoregions come from. Layers that are not published are not listed.
+More info, at the end of the status strip, opens About: what the map shows, how to send a better dataset or report something wrong, and two lists of sources. On the beta, the **Send feedback** button closes About and opens a short feedback form. **Layers** lists each published layer with its years, as a range such as 2015–2025, and its source, linked. **Places** names where conservation areas, recognitions, the Central African units and ecoregions come from. Layers that are not published are not listed.
 
 Each layer’s description is the `info` field in `frontend/naturewatch/src/catalog/layers.json`, shown in that layer's settings card in Landscape. Its subtitle replaces the year list there, which is why Dams names its two releases instead of 2025. Tree height has no custom subtitle, so the card shows 2020. The legend, source and limits are in that card.
 
