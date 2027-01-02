@@ -9,20 +9,20 @@ vi.mock('@/plugins/posthog', () => ({
   track: vi.fn(),
 }));
 
-/** The send feedback link in About, if it is there. */
+/** The Send feedback button in About, if it is there. */
 function feedbackLink(wrapper: ReturnType<typeof mount>) {
   return wrapper
     .findAll('button')
-    .find(button => button.text() === 'send feedback');
+    .find(button => button.text() === 'Send feedback');
 }
 
 describe('About dialog', () => {
-  it('has no send feedback link without a survey', () => {
+  it('has no Send feedback button without a survey', () => {
     const wrapper = mount(InfoButtonComponent);
     expect(feedbackLink(wrapper)).toBeUndefined();
   });
 
-  it('opens the survey from send feedback', async () => {
+  it('opens the survey from Send feedback', async () => {
     vi.mocked(canSendFeedback).mockReturnValue(true);
     HTMLDialogElement.prototype.close ??= vi.fn();
     const wrapper = mount(InfoButtonComponent);

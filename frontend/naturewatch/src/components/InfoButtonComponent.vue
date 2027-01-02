@@ -103,13 +103,14 @@ function close() {
         <a href="mailto:top.map4835@fastmail.com">top.map4835@fastmail.com</a>
         with a better or more recent dataset, or anything that looks wrong.
       </p>
-      <p v-if="feedback">
-        Or
-        <button type="button" class="info-link" @click="sendFeedback">
-          send feedback
-        </button>
-        from here, about anything that got in your way.
-      </p>
+      <button
+        v-if="feedback"
+        type="button"
+        class="map-control info-feedback"
+        @click="sendFeedback"
+      >
+        Send feedback
+      </button>
 
       <h3 class="map-section">Layers</h3>
       <ul class="info-sources">
@@ -210,37 +211,32 @@ function close() {
 .info-body {
   padding: 0 var(--map-panel-padding) var(--map-panel-padding);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 .info-body p {
   max-width: 62ch;
-  margin: 0 0 12px;
+  margin: 0 0 16px;
 }
 
-.info-body a,
-.info-link {
+.info-feedback {
+  margin: 4px 0 0;
+  cursor: pointer;
+}
+
+.info-body a {
   color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--border);
   text-underline-offset: 2px;
 }
 
-.info-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-
-.info-body a:hover,
-.info-link:hover {
+.info-body a:hover {
   text-decoration-color: currentColor;
 }
 
 .info-body .map-section {
-  margin: 20px 0 6px;
+  margin: 32px 0 8px;
 }
 
 .info-sources {
