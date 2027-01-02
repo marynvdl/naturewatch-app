@@ -4,7 +4,10 @@ const capture = vi.fn();
 const displaySurvey = vi.fn();
 const init = vi.fn(() => ({ capture, displaySurvey }));
 
-vi.mock('posthog-js', () => ({ default: { init } }));
+vi.mock('posthog-js', () => ({
+  default: { init },
+  DisplaySurveyType: { Popover: 'popover' },
+}));
 
 /** Load the plugin afresh, as the page at this hostname would. */
 async function loadAt(hostname: string, survey = '') {
@@ -49,6 +52,10 @@ describe('PostHog plugin', () => {
     const withId = await loadAt('sooty.earth', 'survey-1');
     expect(withId.canSendFeedback()).toBe(true);
     withId.openFeedback();
-    expect(displaySurvey).toHaveBeenCalledWith('survey-1');
+    expect(displaySurvey).toHaveBeenCalledWith('survey-1', {
+      displayType: 'popover',
+      ignoreConditions: true,
+      ignoreDelay: true,
+    });
   });
 });

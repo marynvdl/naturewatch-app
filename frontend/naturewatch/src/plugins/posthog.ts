@@ -1,5 +1,5 @@
 /* eslint-disable import-x/no-named-as-default */
-import PostHog from 'posthog-js';
+import PostHog, { DisplaySurveyType } from 'posthog-js';
 /* eslint-enable import-x/no-named-as-default */
 import type { App } from 'vue';
 
@@ -60,9 +60,18 @@ export function canSendFeedback(): boolean {
   return !!posthogInstance && feedbackSurveyId !== '';
 }
 
-/** Open the feedback survey as a popover. */
+/**
+ * Open the feedback survey as a popover, every time it is asked for.
+ * The survey's own page and repeat rules in PostHog are skipped: they only
+ * keep it from showing by itself.
+ */
 export function openFeedback(): void {
-  if (canSendFeedback()) posthogInstance.displaySurvey(feedbackSurveyId);
+  if (!canSendFeedback()) return;
+  posthogInstance.displaySurvey(feedbackSurveyId, {
+    displayType: DisplaySurveyType.Popover,
+    ignoreConditions: true,
+    ignoreDelay: true,
+  });
 }
 
 // Export the plugin
